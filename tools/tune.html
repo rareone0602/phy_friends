@@ -3,89 +3,402 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>phy's fwiends · tune</title>
+<meta name="theme-color" content="#fbf9f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#3d3c39" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../lib/style/site/icon.svg" type="image/svg+xml">
+<link rel="icon" href="../lib/style/site/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../lib/style/site/apple-touch-icon.png">
+<script>
+  // The face starts loading before the stylesheet asks for it (lib/style/site/notebook.css), but not on a page opened
+  // from disk, where a browser refuses a font fetched this way and the stylesheet loads it instead.
+  if (location.protocol !== 'file:') document.head.append(Object.assign(document.createElement('link'),
+    { rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: '', href: '../lib/style/site/fonts/ShantellSans-Latin.woff2' }));
+</script>
+<link rel="stylesheet" href="../lib/style/site/notebook.css">
+<link rel="stylesheet" href="../lib/style/site/pencil.css">
 <style>
-  :root { --paper: #fbf9f3; --ink: #3d3c39; --ink-2: #6d6a63; --rule: #d6d1c5; --accent: #5b6f8a; --card: #fffdf8; }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.45 -apple-system, "Helvetica Neue", Arial, sans-serif; }
-  main { max-width: 1280px; margin: 0 auto; padding: 16px 16px 40px; }
-  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
-  h2 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
-  p.intro { margin: 0 0 16px; color: var(--ink-2); max-width: 46em; }
-  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
-  .stage { position: sticky; top: 0; background: var(--paper); padding-top: 4px; z-index: 1; }
-  .controls { display: flex; flex-direction: column; gap: 12px; }
-  section.box { background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px; }
-  .slider { margin: 10px 0 0; }
-  .slider:first-of-type { margin-top: 0; }
-  .slider .row { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
-  .slider output { font-variant-numeric: tabular-nums; color: var(--ink-2); }
-  .hint { font-size: 12px; color: var(--ink-2); }
-  .slider .hint { margin-top: -2px; }
-  .slider select { margin: 4px 0 2px; }
-  input[type=range] { width: 100%; margin: 4px 0 2px; accent-color: var(--accent); }
-  select, button { font: inherit; font-size: 14px; }
-  select { width: 100%; padding: 6px; border: 1px solid var(--rule); border-radius: 6px; background: #fff; color: var(--ink); }
-  button { padding: 6px 12px; border: 1px solid var(--rule); border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; }
-  button:hover { border-color: var(--ink-2); }
-  button.main { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-  .picker { display: flex; flex-wrap: wrap; gap: 6px; }
-  .picker label { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 6px; border: 1px solid var(--rule); border-radius: 999px; background: #fff; font-size: 13px; cursor: pointer; }
-  .picker input { margin: 0; accent-color: var(--accent); }
-  .friend { margin-bottom: 10px; }
-  .friend h2 { margin: 0; padding-bottom: 2px; border-bottom: 1px solid var(--rule); }
-  .cells { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 4px; }
-  .cell { aspect-ratio: 340 / 450; }
-  .cell svg { display: block; width: 100%; height: 100%; }
-  .caption { text-align: center; font-size: 12px; color: var(--ink-2); padding-bottom: 2px; }
-  .empty { color: var(--ink-2); font-size: 14px; padding: 24px 0; }
-  pre { margin: 8px 0 0; padding: 10px; background: #fff; border: 1px solid var(--rule); border-radius: 6px; font-size: 11.5px;
-        line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .copied { font-size: 13px; color: var(--accent); align-self: center; }
-  @media (max-width: 760px) {
-    main { padding: 12px 12px 32px; }
-    h1 { font-size: 20px; }
-    .layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-    .stage { max-height: 46vh; overflow-y: auto; border-bottom: 1px solid var(--rule); padding-bottom: 4px; }
-    .caption { font-size: 11px; }
+  /* The tuning page: one friend, large, over one measure of the shared body plan at a time. Every block is a whole
+     number of rules tall, as the kit's are, and the first screen (the desk) is as tall as the window, to the rule, so
+     that the friend and the measure are never a scroll apart. --head and --bench are the heights of the desk's header
+     and of its controls, in rules. */
+  :root { --head: 7; --bench: 8; }
+  [hidden] { display: none !important; }
+  /* Safari lays a grey box over whatever is tapped; the pencil says enough. */
+  html { -webkit-tap-highlight-color: transparent; }
+  /* The kit's sheet is as tall as the largest window (100vh), which in Safari on a phone lies partly under its
+     toolbar; the smallest window is what is always in view. */
+  body { min-height: 100svh; }
+  /* A drawing may reach out of its box, as the gallery's do, but never widens the page: the sheet's edge cuts it. */
+  main { max-width: none; padding-top: 0; overflow-x: clip; }
+  /* Words for a screen reader alone. */
+  .unseen { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* ---- The desk: the header, the stage and the bench, stacked on a screen held upright. */
+  .desk { display: grid; grid-template: "head" auto "stage" minmax(0, 1fr) "bench" auto / minmax(0, 1fr);
+    height: 100svh; min-height: calc(var(--L) * (var(--head) + 7 + var(--bench))); }
+  /* To the rule, less the few pixels by which the last row's words hang below their rule. */
+  @supports (height: round(down, 100svh, 1px)) { .desk { height: round(down, 100svh - 12px, var(--L)); } }
+  .desk > header { grid-area: head; height: calc(var(--L) * var(--head)); padding-top: calc(var(--L) * 2); }
+  /* The intro keeps to one line, so it says the whole of it only where a line holds the whole. */
+  .intro { white-space: nowrap; }
+  .intro .long, .intro .short, .intro .touch { display: none; }
+  @media (min-width: 1360px) { .intro .long { display: inline; } .intro .mid { display: none; } }
+  @media (hover: none) { .intro .mouse { display: none; } .intro .touch { display: inline; } }
+
+  /* ---- A finger's room. A row is one rule tall, 30 px on a phone, and a finger wants 44 px either way. So no row
+     of controls lies against another: each has a row of words, or the drawing's empty edge, on either side of it, and
+     every control reaches into those by --up and --down, which its row sets (::after; the kit's buttons draw nothing
+     there). A button's box hangs below its row by as much as its words do (--shift), so of itself it reaches that
+     far down and no further up than its row. The rows of controls lie over the rows of words, so that the reach is
+     theirs. */
+  .desk .btn, .desk .step, .under .btn { --up: 7px; --down: 7px; --shift: var(--sit); -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; touch-action: manipulation; }
+  .desk .btn::after, .desk .step::after, .under .btn::after { content: ''; position: absolute;
+    left: min(0px, (100% - 44px) / 2); right: min(0px, (100% - 44px) / 2);
+    top: calc(0px - var(--up) - var(--shift)); bottom: calc(var(--shift) - var(--down)); }
+  .who, .bodies, .pager, .ends, .actions { position: relative; z-index: 1; }
+  .desk .btn.quiet { top: var(--sit); white-space: nowrap; }
+  .desk .btn.quiet:active { top: calc(var(--sit) + 1px); }
+  /* A button with nothing to do for now keeps its place under the keyboard, so that the focus is never left on
+     nothing; it says so to a screen reader, and takes the lightest ink. */
+  .desk [aria-disabled="true"], .under [aria-disabled="true"] { color: var(--ink-3); cursor: default; }
+  .desk .btn.quiet[aria-disabled="true"]:active { top: var(--sit); }
+  /* The ring goes round the one chosen of a few (STYLE.md §3: "this one"): the body, a measure that is one of a few
+     words, the measure in hand in a list and the friend on the stage. */
+  .choices [aria-pressed="true"], .list [aria-current="true"] { color: var(--ink); }
+  .desk .choices [aria-pressed="true"]::before, .desk .list [aria-current="true"]::before, .cast [aria-pressed="true"] .name::after { content: '';
+    position: absolute; inset: 0 -14px -3px -12px; pointer-events: none; transform: none; filter: none;
+    background: var(--mark-ring) 0 0 / 100% 100% no-repeat; }
+
+  /* ---- The stage: over the friend, its name between two carets that step through the friends, with what the friend
+     can be asked to do at either side; the friend on its ground, the bottom edge of its box; and under it the two
+     bodies, of which the ring is round the one drawn. */
+  .stage { grid-area: stage; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
+  .figures { position: relative; min-height: 0; }
+  .figures > .loading, .figures > .error { position: absolute; left: 0; bottom: 0; margin: 0; line-height: var(--L); top: auto;
+    transform: translateY(var(--sit)); }
+  .figure { position: absolute; top: 0; bottom: 0; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; }
+  .figure svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  /* The ground, the kit's mark over the rule at the box's bottom edge, through the graphite filter (STYLE.md §3). */
+  .figure::after, .cast .box::after { content: ''; position: absolute; left: -4%; right: -4%; top: calc(100% - 4.8px); height: 8px;
+    pointer-events: none; background: var(--mark-ground) 0 0 / 100% 8px no-repeat; filter: url(#graphite); }
+  .figure::after { left: var(--ground-left, 0); right: var(--ground-right, 0); }
+  /* The ring goes round the part that the measure changes, until the measure is changed. */
+  .ring { position: absolute; pointer-events: none; background: var(--mark-ring) 0 0 / 100% 100% no-repeat; filter: url(#graphite); }
+  .who { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; height: var(--L); }
+  .who > .stepper { justify-self: center; }
+  .pair .who > #stance { visibility: hidden; }  /* A wide stage shows the friend seated and standing side by side. */
+  /* A stage too narrow for the three side by side, and for the two bodies side by side (beside the bench, on a small
+     phone held sideways): the friend's name over the friend, what the friend can be asked to do under it, level with
+     the bench's last row, and the two bodies over the bench, where its column is empty beside the title. So no row of
+     controls lies against another here either. */
+  .desk { position: relative; }
+  .stage.tight { grid-template: var(--L) minmax(0, 1fr) var(--L) / 1fr 1fr; }
+  .tight .who { display: contents; }
+  .tight .who > * { z-index: 1; }
+  .tight .who > .stepper { grid-area: 1 / 1 / 2 / 3; position: relative; }
+  .tight .figures { grid-area: 2 / 1 / 3 / 3; }
+  .tight .who > .btn { grid-row: 3; --up: 0px; --down: 14px; }
+  .tight .who > #stance { grid-column: 1; justify-self: start; }
+  .tight .who > #move { grid-column: 2; justify-self: end; }
+  .tight .bodies { position: absolute; right: 0; bottom: calc(var(--L) * var(--bench)); width: min(22em, 62%); justify-content: start;
+    flex-wrap: nowrap; }
+  .stepper { display: flex; align-items: start; height: var(--L); }
+  .stepper .name { --hand: 50; font: 300 22px/var(--L) var(--face); min-width: 3.2em; text-align: center; white-space: nowrap;
+    position: relative; top: var(--sit); }
+  /* A caret turned to point the way a step goes: the kit's mark, in a button with a name of its own. */
+  .caret-left, .caret-right, .caret-down { display: inline-block; width: 14px; height: 10px; background: var(--mark-caret) center / contain no-repeat; }
+  .caret-left { transform: rotate(90deg); margin-right: .3em; }
+  .caret-right { transform: rotate(-90deg); margin-left: .3em; }
+  .caret-down { margin-left: .4em; }
+  .desk .step { --shift: 0px; position: relative; font: inherit; color: var(--ink-2); background: none; border: 0; margin: 0; padding: 0;
+    width: 44px; height: var(--L); cursor: pointer; display: grid; place-items: center; }
+  .stepper .step { z-index: 1; }  /* A caret's reach lies over the name between the two. */
+  .step .caret-left, .step .caret-right { margin: 0; position: relative; top: 2px; }
+  .step:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: 3px; border-radius: 3px; }  /* Clear of it, as the kit's is. */
+  /* The two bodies stand under the friend as its caption: the row under them holds only the measure's name. */
+  .bodies { display: flex; flex-wrap: wrap; justify-content: center; align-items: start; column-gap: 2em; min-height: var(--L); }
+  .bodies .btn { --up: 0px; --down: 14px; }
+  .bodies .worked { font-weight: 600; }  /* A body that holds changes of the reader's own is pressed harder, as a changed number is. */
+
+  /* ---- The bench: one measure. Each row is one rule tall, and the line to drag along is the rule between two. */
+  .bench { grid-area: bench; display: grid; grid-auto-rows: var(--L); min-width: 0; }
+  .bench > * { margin: 0; min-width: 0; }
+  .pager, .ends, .actions, .what { display: flex; align-items: start; justify-content: space-between; column-gap: 12px; }
+  .what .title { --hand: 50; margin: 0; min-width: 0; font: 300 22px/var(--L) var(--face); white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; position: relative; top: var(--sit); }
+  /* A number is measured, so it is set at the exact end of the dial (STYLE.md §1); one that the reader has changed
+     is pressed harder. */
+  .value { --informal: 0; font: 300 22px/var(--L) var(--face); font-variant-numeric: tabular-nums; white-space: nowrap;
+    position: relative; top: var(--sit); }
+  .value.changed, .list .changed { font-weight: 600; }
+  /* Between the way to the measure before and the way to the next: where the measure is among its part's, which is
+     also the menu of every measure. The menu is the system's own, laid unseen over the words, so that a tap on them
+     opens it; its type is 16 px, under which Safari would zoom in on it. */
+  .pager .btn.quiet { background: none; }  /* The caret says that the word is a button. */
+  .where { flex: 1 1 0; min-width: 0; height: var(--L); position: relative; display: flex; justify-content: center; }
+  .where .words { min-width: 0; font-size: 15px; color: var(--ink-2); line-height: var(--L); white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; position: relative; top: var(--sit); }
+  .where select { position: absolute; left: 0; top: -7px; width: 100%; height: calc(100% + 14px); margin: 0; opacity: 0; font-size: 16px;
+    cursor: pointer; }
+  .where:has(select:focus-visible), .slide:has(input:focus-visible) { outline: 1.5px dashed var(--ink-2); outline-offset: 3px; border-radius: 3px; }
+  .hint, .said { font-size: 15px; color: var(--ink-2); line-height: var(--L); white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; position: relative; top: var(--sit); }
+  .said { color: var(--ink); min-height: var(--L); }
+
+  /* The line: the rule between the slide's two rows, gone over in pencil. The ring on it is the thumb, with paper
+     inside it so that the line stops at its edge, and the caret over the line marks where the body in hand had the
+     measure. The range input beneath them takes the keyboard and a screen reader; the pointer is the page's own to
+     follow, since Safari hears a touch only on a range input's thumb. A drag along the line is the page's, and one
+     down the page is the browser's, to scroll with. */
+  .slide { grid-row: span 2; position: relative; --thumb: 34px; --at: 0; --was: 0; cursor: pointer; touch-action: pan-y;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .slide::before { content: ''; position: absolute; left: 0; right: 0; top: calc(var(--L) - 5px); height: 8px; pointer-events: none;
+    background: var(--mark-ground) 0 0 / 100% 8px no-repeat; filter: url(#graphite); }
+  .slide input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+  .slide .thumb, .slide .was { position: absolute; pointer-events: none; }
+  .slide .thumb { left: calc(var(--at) * (100% - var(--thumb))); top: calc(var(--L) - 1px - var(--thumb) / 2); width: var(--thumb);
+    height: var(--thumb); background: var(--mark-ring) 0 0 / 100% 100% no-repeat, radial-gradient(closest-side, var(--paper) 80%, transparent 84%); }
+  .slide .was { left: calc(var(--was) * (100% - var(--thumb)) + var(--thumb) / 2 - 7px); top: calc(var(--L) - 17px); width: 14px;
+    height: 10px; background: var(--mark-caret) center / contain no-repeat; }
+  /* A measure that is one of a few words rather than a number: the words, with the ring round the one chosen. */
+  .bench > .choices { grid-row: span 2; display: flex; align-items: center; column-gap: 1.6em; }
+  .bench > .choices .btn.quiet { --shift: 0px; top: 0; }
+  .bench > .choices .btn.quiet:active { top: 1px; }
+  /* Under the line, a word at each end for one step, and between them the way back to what the measure was, or to a
+     friend on whom the measure shows. The row under them holds only what the page has to say. */
+  .ends .btn { --up: 0px; --down: 14px; }
+  .ends .middle { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; }
+  /* The kit's row of buttons wraps; this one is one rule tall, so it never does. */
+  .actions { justify-content: start; flex-wrap: nowrap; }
+  .actions #redo { margin-left: calc(1.4em - 12px); }
+  .actions .btn:not(.quiet) { margin-left: auto; top: var(--sit); white-space: nowrap; }
+  .actions .btn:not(.quiet):active { top: calc(var(--sit) + 1px); }
+  /* The measures of the part in hand, with their values: for a screen with room beside the friend and a pointer
+     finer than a finger, since its rows lie one against the next. */
+  .list { display: none; grid-row: span 9; list-style: none; padding: calc(var(--L) * 2) 0 0; }
+  .list li { height: var(--L); display: flex; justify-content: space-between; column-gap: 12px; }
+  .list .btn { --up: 0px; --down: 0px; }
+  .list .btn.quiet { background: none; }
+  .list .number { --informal: 0; font-variant-numeric: tabular-nums; color: var(--ink-2); line-height: var(--L); position: relative; top: var(--sit); }
+  .desk:not(.ready) :is(.bench, .who, .bodies) { visibility: hidden; }
+
+  /* ---- Under the desk: every friend on the same numbers, the way to start a body again, and the code. */
+  .doc.wide { max-width: none; }
+  .under .btn { --shift: 0px; }
+  .doc .cast { list-style: none; padding: 0; display: flex; flex-wrap: wrap; column-gap: calc(var(--L) * 2); position: relative; top: calc(-1 * var(--lift)); }
+  /* Each friend stands in the gallery's box, five rules a side, with two rules above it for a standing friend's ears
+     and its name on the rule below: a row is eight rules. */
+  .cast button { font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: calc(var(--L) * 2) 0 0; display: block;
+    cursor: pointer; width: calc(var(--L) * var(--box, 5)); border-radius: 3px; touch-action: manipulation; }
+  .cast button:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: 3px; }
+  .cast .box { display: block; position: relative; height: calc(var(--L) * var(--box, 5)); }
+  .cast .box svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .cast .name { --hand: 50; display: block; width: fit-content; margin: 0 auto; height: var(--L); font: 300 22px/var(--L) var(--face);
+    white-space: nowrap; position: relative; top: var(--sit); }
+  .doc .btn.quiet:not([aria-disabled="true"]) { color: var(--ink); }
+  /* The code is the page's workings, so it is in blue pencil, and shown only when the reader asks (STYLE.md §3). */
+  .workings pre, .workings pre code { color: var(--blue-pencil); }
+  .workings #letter { color: var(--ink-2); }  /* A message to copy by hand is no workings. */
+
+  /* ---- A phone held upright: the header is the title and one line, from the sheet's top edge. */
+  @media (max-width: 720px) {
+    :root { --head: 3; --band: 1; }
+    .desk > header { padding-top: 0; }
+    .intro { min-height: var(--L); }
+    .stepper .name { font-size: 20px; }
+    .who .btn.quiet, .pager .btn.quiet { font-size: 16px; }
+    .actions #resume { font-size: 15px; }  /* The offer stands beside "send to phy", in the size of the line over it. */
+    .doc .cast { column-gap: var(--L); }
+    .cast .name { font-size: 20px; }
+  }
+  /* Most phones: the pager closes up, so that the measure's place is never cut short. */
+  @media (max-width: 419px) {
+    .pager { column-gap: 4px; }
+    .pager .btn.quiet { font-size: 15px; }
+    .pager .caret-left { margin-right: .2em; }
+    .pager .caret-right { margin-left: .2em; }
+  }
+  /* A phone 375 px wide: what the friend can be asked to do is said in one word each (a screen reader hears the
+     whole), so that the longest name has room between them, and everyone still stands two to a row. */
+  @media (max-width: 389px) {
+    .who .spare, .actions .spare { display: none; }  /* The offer of the work left here is made in fewer words, too. */
+    .doc .cast { column-gap: calc(var(--L) * .7); }
+  }
+  /* Narrower than that: the pager names the measure's part without its place in it, and everyone stands in boxes of
+     four rules, as on the gallery's narrowest phones. */
+  @media (max-width: 374px) {
+    .where .place { display: none; }
+    .cast button { --box: 4; }
+  }
+  /* The narrowest phones: smaller words in the rows of controls. */
+  @media (max-width: 359px) {
+    .intro .mid { display: none; }
+    .intro .short { display: inline; }
+    .what .title { font-size: 18px; }  /* The longest name, "seated shoulder height", beside its value. */
+    .who .btn.quiet, .pager .btn.quiet, .ends .btn.quiet, .actions .btn.quiet, .bench > .choices .btn.quiet { font-size: 15px; }
+    .actions .btn:not(.quiet) { font-size: 16px; }
+    .bench > .choices { column-gap: 1.2em; }
+    .bodies { column-gap: 1.4em; }
+  }
+  /* ---- A screen with room: the friend at the left, seated and standing where the stage is wide enough, and the
+     bench at the right, with the measures of the part in hand listed under it where a mouse is at hand. */
+  @media (min-width: 900px) and (min-height: 600px) {
+    .desk { grid-template: "head head" auto "stage bench" auto / minmax(0, 1fr) minmax(0, 24em); column-gap: calc(var(--L) * 2);
+      height: auto; min-height: 0; }
+    /* The stage is sixteen rules tall, or as many as a lower window leaves over the header, and never under twelve. */
+    .stage { height: calc(var(--L) * 16); }
+    @supports (height: round(down, 100svh, 1px)) {
+      .stage { height: clamp(var(--L) * 12, round(down, 100svh - var(--L) * 8, var(--L)), var(--L) * 16); }
+    }
+    .bench { align-self: start; }
+  }
+  /* The list wants nine rules under the bench, which a window under 800 px tall has not got on its first screen. */
+  @media (min-width: 900px) and (min-height: 800px) and (hover: hover) and (pointer: fine) { .list { display: block; } }
+  /* ---- A phone on its side: the friend at the left under the title, and the bench at the right. */
+  @media (max-height: 599px) and (orientation: landscape) and (min-width: 568px) {
+    :root { --head: 3; --band: 1; }
+    .desk { grid-template: "head bench" auto "stage bench" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, min(22em, 62%)); column-gap: var(--L);
+      min-height: calc(var(--L) * 10); }
+    .desk > header { padding-top: 0; }
+    .desk h1 { font-size: 45px; height: calc(var(--L) * 2); line-height: calc(var(--L) * 2); top: calc(var(--sit) + var(--L) / 2); }
+    .desk .intro { font-size: 18px; margin-top: 0; min-height: var(--L); }
+    .intro .mid, .intro .long { display: none; }
+    .intro .short { display: inline; }
+    .who .btn.quiet, .bodies .btn.quiet, .actions #resume { font-size: 15px; }
+    .who .spare, .actions .spare { display: none; }
+    .stepper .step { width: 30px; }
+    .bench { align-self: end; }
+    /* The bench is no wider here than a phone held upright, so its pager closes up as it does there. */
+    .pager { column-gap: 4px; }
+    .pager .btn.quiet { font-size: 15px; }
+    .pager .caret-left { margin-right: .2em; }
+    .pager .caret-right { margin-left: .2em; }
+  }
+  /* The lowest of them has no rule to spare beside the bench, so the title stands alone. */
+  @media (max-height: 359px) and (orientation: landscape) and (min-width: 568px) {
+    :root { --head: 2; }
+    .desk .intro { display: none; }
+  }
+  @media print { .desk { height: auto; } .stage { height: calc(var(--L) * 12); } }
+  /* Forced colors drop the pencil, which is drawn as pictures, so the line, its thumb, the mark of what the measure
+     was, the rings and the carets are drawn in the system's own, and what is chosen takes the system's highlight. */
+  @media (forced-colors: active) {
+    .slide::before { background: CanvasText; height: 1px; top: calc(var(--L) - 1px); filter: none; }
+    .slide .thumb { background: Canvas; border: 2px solid CanvasText; border-radius: 50%; }
+    .slide .was { background: CanvasText; width: 2px; height: 10px; left: calc(var(--was) * (100% - var(--thumb)) + var(--thumb) / 2 - 1px); }
+    .ring { background: none; border: 2px solid Highlight; border-radius: 50%; filter: none; }
+    .figure::after, .cast .box::after { background: CanvasText; height: 1px; top: calc(100% - 1px); filter: none; }
+    .desk .choices [aria-pressed="true"]::before, .desk .list [aria-current="true"]::before, .cast [aria-pressed="true"] .name::after { background: none;
+      border: 2px solid Highlight; border-radius: 50%; }
+    .choices [aria-pressed="true"], .list [aria-current="true"], .cast [aria-pressed="true"] .name { color: Highlight; }
+    .desk [aria-disabled="true"], .under [aria-disabled="true"] { color: GrayText; }
+    .caret-left, .caret-right, .caret-down { background: none; border: solid CanvasText; border-width: 0 0 2px 2px; width: 8px; height: 8px; }
+    .caret-left { transform: rotate(45deg); }
+    .caret-right { transform: rotate(-135deg); }
+    .caret-down { transform: rotate(-45deg); position: relative; top: -3px; }
   }
 </style>
 </head>
 <body>
+<script src="../lib/style/site/graphite.js"></script>
+
 <main>
-  <h1>tune the fwiends’ bodies</h1>
-  <p class="intro">All of phy’s fwiends share one body plan for sitting, standing and turning round. Move the sliders until they look
-    right to you, then press “copy the values” at the bottom and send what you copied to phy.</p>
-  <div class="layout">
-    <div class="stage" id="stage" aria-live="off"></div>
-    <div class="controls">
-      <section class="box">
-        <h2>sitting or standing</h2>
-        <div class="slider"><div class="row"><label for="rise">how far up (the second picture of each)</label><output id="riseOut"></output></div>
-          <input type="range" id="rise" min="0" max="1" step="0.01" value="0.5">
-          <div class="hint">from sitting, on the left, to standing, on the right</div></div>
-      </section>
-      <section class="box">
-        <h2>fwiends to show</h2>
-        <div class="picker" id="picker"></div>
-        <div class="hint" style="margin-top:6px">lorem is a plain placeholder fwiend, with nobody’s markings.</div>
-      </section>
-      <section class="box">
-        <h2>start from</h2>
-        <select id="preset" aria-label="start from"></select>
-        <div class="buttons"><button type="button" id="reset">back to this starting point</button></div>
-      </section>
-      <div id="sliders" class="controls"></div>
-      <section class="box">
-        <h2>when you are happy</h2>
-        <div class="hint" style="font-size:13px;color:var(--ink-2)">copy these values and send them to phy; they go straight into the code.</div>
-        <div class="buttons"><button type="button" class="main" id="copy">copy the values</button><span class="copied" id="copied" role="status"></span></div>
-        <pre id="values"></pre>
-      </section>
+  <div class="desk" id="desk">
+    <header>
+      <h1>by eye</h1>
+      <p class="intro"><span class="long">all of phy's fwiends share one body. pick one of the two,
+        <span class="touch">tap</span><span class="mouse">click</span> what looks wrong, drag, and send it to phy.</span><span
+        class="mid">pick a body, <span class="touch">tap</span><span class="mouse">click</span> what looks wrong.</span><span
+        class="short">pick a body, <span class="touch">tap</span><span class="mouse">click</span> a part.</span></p>
+    </header>
+
+    <section class="stage" id="stage" aria-label="the friend and the body">
+      <div class="who">
+        <button type="button" class="btn quiet" id="stance" aria-label="stand up">stand<span class="spare"> up</span></button>
+        <span class="stepper">
+          <button type="button" class="step" id="before" aria-label="the friend before"><span class="caret-left"></span></button>
+          <span class="name" id="name"></span>
+          <button type="button" class="step" id="after" aria-label="the next friend"><span class="caret-right"></span></button>
+        </span>
+        <button type="button" class="btn quiet" id="move" aria-label="see it move"><span class="spare">see it </span>move</button>
+      </div>
+      <div class="figures" id="figures"><p class="loading" id="loading">drawing…</p></div>
+      <div class="bodies choices" id="bodies" role="group" aria-label="the body"></div>
+    </section>
+
+    <section class="bench" id="bench" aria-label="the measure">
+      <div class="what">
+        <h2 class="title" id="title"></h2>
+        <span class="value" id="value"></span>
+      </div>
+      <div class="pager">
+        <button type="button" class="btn quiet" id="previous"><span class="caret-left"></span>previous</button>
+        <span class="where"><span class="words"><span id="where"></span><span class="caret-down"></span></span><select
+          id="measure" aria-label="go to a measure"></select></span>
+        <button type="button" class="btn quiet" id="next">next<span class="caret-right"></span></button>
+      </div>
+      <p class="hint" id="hint"></p>
+      <div class="slide" id="slide">
+        <input type="range" id="range">
+        <span class="was" aria-hidden="true"></span><span class="thumb" aria-hidden="true"></span>
+      </div>
+      <div class="choices" id="choices" role="group" hidden></div>
+      <div class="ends">
+        <button type="button" class="btn quiet" id="less"></button>
+        <span class="middle">
+          <button type="button" class="btn quiet" id="back" hidden></button>
+          <button type="button" class="btn quiet" id="other" hidden>try another friend</button>
+        </span>
+        <button type="button" class="btn quiet" id="more"></button>
+      </div>
+      <p class="said" id="said" role="status"></p>
+      <div class="actions">
+        <button type="button" class="btn quiet" id="resume" aria-label="pick up where you left off" hidden><span
+          class="spare">pick up </span>where you left off</button>
+        <button type="button" class="btn quiet" id="undo">undo</button>
+        <button type="button" class="btn quiet" id="redo">redo</button>
+        <button type="button" class="btn" id="send">send to phy</button>
+      </div>
+      <ol class="list" id="list"></ol>
+    </section>
+  </div>
+
+  <div class="doc wide">
+    <h2 id="everyone">everyone</h2>
+    <p>Every friend that stands, on the body chosen above. Pick one to look at it closely.</p>
+    <ul class="cast" id="cast"></ul>
+  </div>
+
+  <div class="doc under">
+    <h2 id="again">start again</h2>
+    <p><button type="button" class="btn quiet" id="afresh"></button></p>
+    <p id="left" hidden><button type="button" class="btn quiet" id="pickup">pick up where you left off</button></p>
+  </div>
+
+  <div class="doc under workings">
+    <h2 id="code-title">the code</h2>
+    <p>For phy: the body in hand, as lib/fwiends/src/phyfriends.js writes it.</p>
+    <p><button type="button" class="btn quiet" id="show" aria-expanded="false" aria-controls="workings">show the code</button></p>
+    <div id="workings" hidden>
+      <pre><code id="code"></code></pre>
+      <p><button type="button" class="btn quiet" id="copy">copy the code</button></p>
     </div>
+    <pre id="letter" hidden></pre>
   </div>
 </main>
+
+<footer>
+  <ul>
+    <li>lorem is a plain placeholder, with nobody's markings</li>
+    <li>characters belong to the people named under them on <a href="../index.html">phy's fwiends</a></li>
+    <li>thirty-four numbers, each of them an opinion</li>
+  </ul>
+</footer>
+
 <script src="../lib/fwiends/src/phyfriends.js"></script>
 <script src="../lib/fwiends/characters/howdi/howdi.js"></script>
 <script src="../lib/fwiends/characters/yuanyuan/yuanyuan.js"></script>
@@ -113,80 +426,125 @@
 <script src="../lib/fwiends/src/anim.js"></script>
 <script src="lorem.js"></script>
 <script>
-// A page for tuning the friends' shared body plan by eye, for an artist who draws rather than codes. It shows every
-// friend that stands (all but Claude), after the lorem placeholder (lorem.js), Terry and phy, each seated, in between,
-// standing and moving, then turned: side-on, from behind and turning round. Each control changes one of the core's
-// shared defaults in the page (PhyFriends.STAND_FIT, STAND_DEFAULT's arms and legs, ONIGIRI, BODY and TURN), and the
-// friends are redrawn from fresh copies of their specs, since the core works out a friend's figure once per spec. The
-// values block prints those five objects as lib/fwiends/src/phyfriends.js writes them, to paste back there. The page opens on the
-// values in the code, so it is never out of date.
-// `python3 tools/pf.py tune` writes it out as one file (out/tune.html) that can be sent to someone without the repository.
+// A page for tuning the friends' shared body plan by eye, for an artist who draws rather than codes and who holds a
+// phone. One friend stands large on the stage, and the bench under it holds one measure at a time: a line to drag
+// along, a word at each end for a single step, and the way to the measure before and the next. A tap on a part of the
+// friend goes to the first measure of that part. The friend takes the pose that shows the measure in hand (seated or
+// standing, toward the viewer, side-on or away), and is redrawn at every movement of the line.
+//
+// There are two bodies to start from: the current one, which is the values in the code, and Fable 5.2 (FABLE). One
+// is in hand, and a tap on the other's name under the friend draws the friend on it, at the same scale and on the
+// same ground, so that the two are compared by going from one to the other. Each body keeps the reader's own changes
+// to it, and its own undo, whichever is in hand, so nothing is lost by the going. What the reader has changed is
+// told against the body it was changed on; what goes to phy is told against the code as well.
+//
+// Each measure changes one of the core's shared defaults in the page (PhyFriends.STAND_FIT, STAND_DEFAULT's arms and
+// legs, ONIGIRI, BODY and TURN), and the friends are redrawn from fresh copies of their specs, since the core works out
+// a friend's figure once per spec. The page opens on the values in the code, so it is never out of date. The numbers
+// of the body in hand are written into the core before every drawing, and printed as lib/fwiends/src/phyfriends.js
+// writes them (values), to paste back there. They also go into the page's address, so that a reload keeps them and a
+// link carries them: "send to phy" shares what changed on each body, in words, and each body's link. The device keeps
+// them too, and a visit that comes without them is offered the work left there.
+// `python3 tools/pf.py tune` writes the page out as one file (out/tune.html) that can be sent to someone without the
+// repository.
 (function () {
   'use strict';
+  const $ = id => document.getElementById(id);
+  const desk = $('desk'), stage = $('stage'), figures = $('figures');
+  if (!(window.PhyFriends && PhyFriends.anim && PhyFriends.cast)) {
+    figures.innerHTML = '<p class="error">the fwiends did not arrive. reload the page to try again.</p>';
+    return;
+  }
   const PF = PhyFriends, A = PF.anim;
-  // Each slider: the parameter it sets (a key of PARAMS below), its label for an artist, its range and step, and a hint
-  // shown under it; or, for a menu, its choices in place of the range, then its hint. They are grouped under a title each.
-  const SLIDERS = [
-    ['the body (a rice ball)', [
-      ['height', 'taller body', 0.7, 1.6, 0.01, 'how tall the body is, as a share of each fwiend’s own: it grows downward from under the chin, and the legs, the paws and the ground move down with it'],
-      ['taper', 'narrower at the top', 0, 1, 0.05, 'how much narrower the body is under the chin than at its base'],
-      ['square', 'flatter at the base', 0, 4, 0.1, 'how square and flat the bottom of the body is, rather than round'],
-    ]],
-    ['legs and feet', [
-      ['legs', 'leg length', 8, 50, 1, 'how much leg shows below the body when standing'],
-      ['legWidth', 'leg thickness', 16, 38, 1, ''],
-      ['footRx', 'foot width', 8, 22, 0.5, ''],
-      ['footRy', 'foot height', 6, 18, 0.5, ''],
-      ['hip', 'legs apart', 0.2, 0.6, 0.01, 'how far apart the legs are, as a share of the body’s width'],
-    ]],
-    ['arms and paws', [
-      ['armLength', 'arm length', 18, 60, 1, ''],
-      ['armWidth', 'arm thickness', 14, 30, 1, ''],
-      ['paw', 'paw size', 7, 16, 0.5, ''],
-      ['shoulder', 'shoulder height', -24, 10, 1, 'where the arms join the body: higher to the left, lower to the right'],
-      ['out', 'arms held out', -10, 35, 1, 'how far the arms hang away from the body’s sides, in degrees'],
-      ['tuck', 'arm hidden at the shoulder', 0, 1, 0.05, 'how much of the arm hides under the ruff or the chin at the shoulder'],
-      ['forelegs', 'top of the arms when sitting', -0.5, 0.6, 0.05, 'where the arms start on the body when sitting, hanging down to the paws: higher to the left, lower to the right'],
-    ]],
-    ['turned side-on', [
-      ['turnEye', 'eye forward', 0.2, 0.9, 0.01, 'how far forward the one eye that shows side-on sits, with the face round it'],
-      ['turnReach', 'face forward', 0.5, 1.2, 0.01, 'how far forward the front of the face comes side-on: with the eye, it sets how narrow the face is'],
-      ['turnPatch', 'face patch width', 0.2, 1, 0.05, 'how wide a white face or muzzle stays side-on, and the least a blaze or a mark across the face keeps'],
-      ['turnHead', 'head width', 0.7, 1.1, 0.01, ''],
-      ['turnEars', 'ears apart', 0, 0.8, 0.01, 'how far apart the two ears are side-on'],
-      ['turnEarBack', 'ears set back', -0.3, 0.6, 0.01, 'how far behind the middle of the head the ears sit'],
-      ['turnEarTilt', 'ears tilted out', 0, 1, 0.05, 'how much of their tilt the ears keep side-on'],
-      ['turnEarWidth', 'ear width', 0.3, 1, 0.05, ''],
-      ['turnBody', 'body width', 0.5, 1, 0.01, ''],
-      ['turnFront', 'chest width', 0.2, 1, 0.05, 'how wide what lies on the chest and the back is side-on: a chest, a hood'],
-      ['turnScarf', 'ruff width', 0.2, 1, 0.05, 'how wide a ruff, a bib or a scarf round the neck is side-on'],
-      ['turnLimbs', 'arms and legs apart', 0, 0.8, 0.01, 'how far apart the near and far arms, and legs, are side-on'],
-      ['turnToes', 'feet pointing forward', 0, 0.8, 0.05, ''],
-      ['turnPaws', 'paws forward when sitting', 0, 1, 0.05, ''],
-      ['turnFeet', 'feet forward when sitting', -0.3, 0.8, 0.05, ''],
-      ['turnTailRoot', 'tail root at the back', 0.3, 1.1, 0.05, 'how far out to the back of the body the tail grows from, side-on'],
-    ]],
-    ['turned away', [
-      ['turnTail', 'tail root from the middle', 0, 1, 0.05, 'how far out from the middle of the back the tail grows from, seen from behind'],
-      ['turnCrown', 'hair that covers the head', 0.3, 1, 0.05, 'hair at least this wide, as a share of the head’s, covers the crown and lies over the head from behind; narrower hair, a forelock or a crest, lies behind it'],
-      ['turnBackHair', 'hair seen from behind', ['auto', 'over', 'under', 'none'], 'over the head for hair that covers it and behind it for a forelock (auto), or the one or the other for all, or not at all'],
-    ]],
-  ];
-  // The starting points: the values in the code, which the page opens on, and earlier picks, each given in full. Terry's
-  // owner chose Terry's pick on this page; the code keeps all of it but the taper, which is phy's (0.8).
-  const PRESETS = [
-    ['the values in the code', {}],
-    ['Terry’s pick (2 oct 2026)', { height: 1.1, taper: 1, square: 0, legs: 30, legWidth: 26, footRx: 15, footRy: 11, hip: 0.3,
-      armLength: 42, armWidth: 22, paw: 11.5, shoulder: -12, out: 12, tuck: 0.6, forelegs: 0 }],
-    ['the earlier pick, V10 (1 oct 2026)', { height: 1, taper: 0.6, square: 2, legs: 22, legWidth: 28, footRx: 15, footRy: 12, hip: 0.4,
-      armLength: 30, armWidth: 22, paw: 11.5, shoulder: -12, out: 12, tuck: 0.6, forelegs: 0 }],
-  ];
-  // The friends listed first, before the rest in the cast's order, and those on show when the page opens.
-  const FIRST = ['lorem', 'terry', 'phy'], SHOWN = ['lorem', 'terry', 'phy'];
   const D = PF.STAND_DEFAULT, F = PF.STAND_FIT, O = PF.ONIGIRI, B = PF.BODY, T = PF.TURN;
-  // Every friend that stands, as [the spec's name, the name as its owner writes it]: FIRST, then the cast's order.
+
+  // ---- The measures
+
+  // The measures, part by part, in the order the page steps through them. Each part: its title, the way the friend
+  // faces for it (pose.facing) and its measures. Each measure: the parameter it sets (a key of PARAMS below), its name
+  // for an artist, its range and step, the word at each end of its line, the stance that shows it, the parts of the
+  // friend it changes (the first takes the ring; see REGIONS), the movement that shows it (see moving) and a hint. A
+  // name says what changes on the drawing, and the word at an end what the drawing does as the thumb goes that way,
+  // whatever the number does. A measure with a list of choices in place of its range is one of a few words: the
+  // choices are the values as the code spells them, and WORDS gives each the plain word that the page shows for it.
+  const FRONT = 0, SIDE = 90, BACK = 180;
+  const PARTS = [
+    ['body', FRONT, [
+      ['height', 'body height', 0.7, 1.6, 0.01, 'shorter', 'taller', 'sit', 'body', 'all', 'it grows down from under the chin.'],
+      ['taper', 'narrower at the top', 0, 1, 0.05, 'straighter', 'narrower', 'sit', 'body', 'all', 'under the chin, against its base.'],
+      ['square', 'flatter at the base', 0, 4, 0.1, 'rounder', 'flatter', 'sit', 'body', 'all', 'how square the bottom is.'],
+    ]],
+    ['legs and feet', FRONT, [
+      ['legs', 'leg length', 8, 50, 1, 'shorter', 'longer', 'stand', 'legs', 'walk', 'how much leg shows below the body.'],
+      ['legWidth', 'leg thickness', 16, 38, 1, 'thinner', 'thicker', 'stand', 'legs', 'walk', ''],
+      ['footRx', 'foot width', 8, 22, 0.5, 'narrower', 'wider', 'stand', 'legs', 'walk', ''],
+      ['footRy', 'foot height', 6, 18, 0.5, 'flatter', 'taller', 'stand', 'legs', 'walk', ''],
+      ['hip', 'legs apart', 0.2, 0.6, 0.01, 'closer', 'wider', 'stand', 'legs', 'walk', 'as a share of the body\'s width.'],
+    ]],
+    ['arms and paws', FRONT, [
+      ['armLength', 'arm length', 18, 60, 1, 'shorter', 'longer', 'stand', 'arms', 'wave', ''],
+      ['armWidth', 'arm thickness', 14, 30, 1, 'thinner', 'thicker', 'stand', 'arms', 'wave', ''],
+      ['paw', 'paw size', 7, 16, 0.5, 'smaller', 'larger', 'stand', 'arms', 'wave', ''],
+      ['shoulder', 'shoulder height', -24, 10, 1, 'higher', 'lower', 'stand', 'arms', 'wave', 'where the arms join the body.'],
+      ['out', 'arms held out', -10, 35, 1, 'closer', 'wider', 'stand', 'arms', 'wave', 'how far they hang from the sides.'],
+      ['tuck', 'arm tucked in', 0, 1, 0.05, 'showing', 'hidden', 'stand', 'arms', 'wave', 'how much the chin or a ruff hides.'],
+      ['forelegs', 'seated shoulder height', -0.5, 0.6, 0.05, 'higher', 'lower', 'sit', 'arms', 'rise', 'where the arms join, when sitting.'],
+    ]],
+    ['side-on: head', SIDE, [
+      ['turnEye', 'eye forward', 0.2, 0.9, 0.01, 'back', 'forward', 'stand', 'head', 'turn', 'the one eye, and the face round it.'],
+      ['turnReach', 'face forward', 0.5, 1.2, 0.01, 'back', 'forward', 'stand', 'head', 'turn', 'with the eye, it narrows the face.'],
+      ['turnPatch', 'face patch width', 0.2, 1, 0.05, 'narrower', 'wider', 'stand', 'head', 'turn', 'a white face, a muzzle or a blaze.'],
+      ['turnHead', 'head width', 0.7, 1.1, 0.01, 'narrower', 'wider', 'stand', 'head', 'turn', ''],
+    ]],
+    ['side-on: ears', SIDE, [
+      ['turnEars', 'ears apart', 0, 0.8, 0.01, 'closer', 'wider', 'stand', 'ears', 'turn', 'one ear from the other.'],
+      ['turnEarBack', 'ears set back', -0.3, 0.6, 0.01, 'forward', 'back', 'stand', 'ears', 'turn', 'behind the middle of the head.'],
+      ['turnEarTilt', 'ears tilted out', 0, 1, 0.05, 'upright', 'tilted', 'stand', 'ears', 'turn', 'how much tilt the ears keep.'],
+      ['turnEarWidth', 'ear width', 0.3, 1, 0.05, 'narrower', 'wider', 'stand', 'ears', 'turn', ''],
+    ]],
+    ['side-on: body', SIDE, [
+      ['turnBody', 'body width', 0.5, 1, 0.01, 'narrower', 'wider', 'stand', 'body', 'turn', ''],
+      ['turnFront', 'chest width', 0.2, 1, 0.05, 'narrower', 'wider', 'stand', 'body', 'turn', 'a chest marking, or a hood.'],
+      ['turnScarf', 'ruff width', 0.2, 1, 0.05, 'narrower', 'wider', 'stand', 'body', 'turn', 'a ruff, a bib or a scarf.'],
+      ['turnTailRoot', 'tail set back', 0.3, 1.1, 0.05, 'middle', 'back', 'stand', 'tail', 'turn', 'how far back the tail grows from.'],
+    ]],
+    ['side-on: limbs', SIDE, [
+      ['turnLimbs', 'arms and legs apart', 0, 0.8, 0.01, 'closer', 'wider', 'stand', 'legs arms', 'walk', 'the near limbs from the far ones.'],
+      ['turnToes', 'toes forward', 0, 0.8, 0.05, 'less', 'more', 'stand', 'legs', 'walk', 'how far the feet point forward.'],
+      ['turnPaws', 'seated paws forward', 0, 1, 0.05, 'back', 'forward', 'sit', 'arms', 'rise', ''],
+      ['turnFeet', 'seated feet forward', -0.3, 0.8, 0.05, 'back', 'forward', 'sit', 'legs', 'rise', ''],
+    ]],
+    ['from behind', BACK, [
+      ['turnTail', 'tail to one side', 0, 1, 0.05, 'middle', 'side', 'stand', 'tail', 'turn', 'how far off the middle it grows.'],
+      // The number is how wide hair must be to lie over the head, so the words at its ends say what the drawing does
+      // as it grows: hair that lay over the head goes under it.
+      ['turnCrown', 'hair over or under', 0.3, 1, 0.05, 'over', 'under', 'stand', 'head', 'turn', 'narrow hair goes under the head.'],
+      ['turnBackHair', 'hair from behind', ['auto', 'over', 'under', 'none'], null, null, '', '', 'stand', 'head', 'turn',
+        'wide over: narrow hair goes under.'],
+    ]],
+  ];
+  const WORDS = new Map([['auto', 'wide over'], ['over', 'over'], ['under', 'under'], ['none', 'none']]);
+  const MEASURES = PARTS.flatMap(([part, facing, items]) => items.map(([key, name, min, max, step, less, more, stance, parts, move, hint], i) => ({
+    key, name, part, facing, stance, move, hint, regions: parts.split(' '), place: `${i + 1} of ${items.length}`,
+    ...(Array.isArray(min) ? { choices: min } : { min, max, step, less, more }),
+  })));
+  const BY_KEY = new Map(MEASURES.map(m => [m.key, m]));
+  // The second body: the 34 measures as Fable 5.2 chose them by eye on 16 November 2026, without sight of the values
+  // in the code. Every value lies on its measure's steps. It stays as it was chosen: `python3 tools/pf.py test` holds
+  // it to a copy of its own (TUNE_FABLE in tools/pf.py).
+  const FABLE = { height: 1.08, taper: 0.35, square: 2, legs: 30, legWidth: 27, footRx: 17.5, footRy: 10.5, hip: 0.41,
+    armLength: 36, armWidth: 22, paw: 12, shoulder: -8, out: 10, tuck: 0.8, forelegs: 0.15,
+    turnEye: 0.56, turnReach: 0.96, turnPatch: 0.7, turnHead: 0.88, turnEars: 0.3, turnEarBack: 0.2, turnEarTilt: 0.4, turnEarWidth: 0.7,
+    turnBody: 0.76, turnFront: 0.5, turnScarf: 0.7, turnTailRoot: 0.85, turnLimbs: 0.4, turnToes: 0.5, turnPaws: 0.65, turnFeet: 0.1,
+    turnTail: 0.3, turnCrown: 0.6, turnBackHair: 'auto' };
+  // The friends listed first, before the rest in the cast's order: the one whose owner the page was made for, the
+  // plain placeholder (lorem.js) and the host.
+  const FIRST = ['terry', 'lorem', 'phy'];
+  // Every friend that stands, by its spec's name, and each one's name as its owner writes it.
   const nameOf = name => (name === 'lorem' ? 'lorem' : PF.cast.friend(name).name);
-  const FRIENDS = [...FIRST, ...PF.cast.names().filter(name => !FIRST.includes(name))].filter(name => PF.standFor(name)).map(name => [name, nameOf(name)]);
+  const FRIENDS = [...FIRST, ...PF.cast.names().filter(name => !FIRST.includes(name))].filter(name => PF.standFor(name));
+
+  // ---- The numbers
 
   // Each parameter: where it lives in the core's shared defaults.
   const PARAMS = {
@@ -205,121 +563,1147 @@
     out: [() => F.out, v => { F.out = v; }],
     tuck: [() => F.tuck, v => { F.tuck = v; }],
     forelegs: [() => F.forelegs, v => { F.forelegs = v; }],
-    // A slider named turnX sets TURN.x (turnTailRoot sets TURN.tailRoot): each of TURN's numbers that has a control, a
-    // spec's own choices (backLit) having none.
+    // A measure named turnX sets TURN.x (turnTailRoot sets TURN.tailRoot): each of TURN's numbers that has a measure,
+    // a spec's own choices (backLit) having none.
     ...Object.fromEntries(Object.keys(T).map(key => [`turn${key[0].toUpperCase()}${key.slice(1)}`, [() => T[key], v => { T[key] = v; }]])
-      .filter(([name]) => SLIDERS.some(([, items]) => items.some(([key]) => key === name)))),
+      .filter(([name]) => BY_KEY.has(name))),
   };
-  // A foot stands on the ground by the lower of its own bottom and its leg's round end.
-  const settle = () => { D.legs.ankle = Math.max(D.legs.width / 2, (D.legs.foot.cy || 0) + D.legs.foot.ry); };
-  const CURRENT = Object.fromEntries(Object.entries(PARAMS).map(([k, [get]]) => [k, get()]));
+  const unplaced = MEASURES.filter(m => !Object.hasOwn(PARAMS, m.key) || !Object.hasOwn(FABLE, m.key)).map(m => m.key);
+  if (unplaced.length || Object.keys(PARAMS).length !== MEASURES.length || Object.keys(FABLE).length !== MEASURES.length) {
+    throw new Error(`tune: no parameter, or no value in the second body, for ${unplaced.join(', ') || 'a measure'}`);
+  }
 
-  // The controls.
-  // A control with a list of choices in place of its range is a menu.
-  const sliders = document.getElementById('sliders'), fixed = v => (typeof v === 'number' ? String(Math.round(v * 100) / 100) : v);
-  const control = ([key, label, min, max, step, hint]) => Array.isArray(min)
-    ? `<div class="slider"><div class="row"><label for="${key}">${label}</label><output id="${key}Out"></output></div>` +
-      `<select id="${key}">${min.map(v => `<option>${v}</option>`).join('')}</select>${max ? `<div class="hint">${max}</div>` : ''}</div>`
-    : `<div class="slider"><div class="row"><label for="${key}">${label}</label><output id="${key}Out"></output></div>` +
-      `<input type="range" id="${key}" min="${min}" max="${max}" step="${step}">${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
-  for (const [title, items] of SLIDERS) sliders.insertAdjacentHTML('beforeend', `<section class="box"><h2>${title}</h2>${items.map(control).join('')}</section>`);
-  const preset = document.getElementById('preset');
-  preset.innerHTML = PRESETS.map(([label], i) => `<option value="${i}">${label}</option>`).join('');
-  const picker = document.getElementById('picker');
-  picker.innerHTML = FRIENDS.map(([name, label]) => `<label><input type="checkbox" value="${name}"${SHOWN.includes(name) ? ' checked' : ''}> ${label}</label>`).join('');
-
-  // The values to send back, written as they are in lib/fwiends/src/phyfriends.js.
+  // The core's five objects as the code has them, kept so that a measure at the code's value leaves every number it
+  // governs exactly as the code writes it: write() puts them back before it sets the measures that differ.
+  const copy = value => JSON.parse(JSON.stringify(value));
+  const KEPT = [[D, copy(D)], [F, copy(F)], [O, copy(O)], [B, copy(B)], [T, copy(T)]];
+  const CODE = Object.freeze(Object.fromEntries(MEASURES.map(m => [m.key, PARAMS[m.key][0]()])));
+  function restore(target, source) {
+    for (const [key, value] of Object.entries(source)) {
+      if (value && typeof value === 'object' && !Array.isArray(value)) restore(target[key], value);
+      else target[key] = Array.isArray(value) ? [...value] : value;
+    }
+  }
+  // Writes a set of values into the core. A foot stands on the ground by the lower of its own bottom and its leg's
+  // round end, so a change to either moves the ankle.
+  function write(values) {
+    for (const [target, source] of KEPT) restore(target, source);
+    for (const { key } of MEASURES) if (values[key] !== CODE[key]) PARAMS[key][1](values[key]);
+    if (values.legWidth !== CODE.legWidth || values.footRy !== CODE.footRy) {
+      D.legs.ankle = Math.max(D.legs.width / 2, (D.legs.foot.cy || 0) + D.legs.foot.ry);
+    }
+  }
+  // The values to send back, written as they are in lib/fwiends/src/phyfriends.js: those of a set of values, or of
+  // the body in hand, which the core is left holding.
+  const fixed = v => (typeof v === 'number' ? String(Math.round(v * 100) / 100) : v);
   const literal = v => Array.isArray(v) ? `[${v.map(literal).join(', ')}]` : v && typeof v === 'object'
     ? `{ ${Object.entries(v).map(([k, x]) => `${k}: ${literal(x)}`).join(', ')} }` : typeof v === 'number' ? fixed(v) : typeof v === 'string' ? `'${v}'` : String(v);
-  const values = () => `  const STAND_DEFAULT = {\n    arms: ${literal(D.arms)},\n` +
-    `    legs: ${literal(D.legs)},\n  };\n  const STAND_FIT = ${literal(F)};\n  const ONIGIRI = ${literal(O)};\n  const BODY = ${literal(B)};\n` +
-    `  const TURN = ${literal(T)};\n`;
-
-  // The friends on show: for each, fresh copies of its spec (the core works a figure out once per spec, so a copy
-  // made after a change picks the change up), seated, at the stance slider, standing, and moving; then turned (TURN):
-  // side-on seated and standing, from behind, and turning round a quarter at a time. Each stands on a line near the
-  // bottom of its frame: its own ground, which drops with a taller body.
-  const viewOf = spec => ({ w: 340, h: 450, x: 170, y: 450 - 14 - PF.groundOf(spec), scale: 1, rotate: 0 });
-  const stage = document.getElementById('stage'), rise = document.getElementById('rise');
-  const sit = A.still({ stance: 'sit' }), up = A.still({ stance: 'stand' });
-  const loopOf = spec => A.seq(A.still({ stance: 'sit' }, 0.6), A.layer(sit, A.make.standUp({ spec })), A.still({ stance: 'stand' }, 0.3),
-    A.layer(up, A.make.wave({ spec })), A.layer(up, A.loop(A.make.walk(), 1)), A.still({ stance: 'stand' }, 0.3),
-    A.layer(up, A.make.sitDown({ spec })), A.still({ stance: 'sit' }, 0.5));
-  const turning = A.layer(up, A.make.turn({ quarters: 4, seconds: 0.8 }));
-  const ROWS = [['sitting', 'in between', 'standing', 'moving'], ['side-on, sitting', 'side-on', 'from behind', 'turning round']];
-  let shown = [];
-  function draw() {
-    settle();
-    const names = [...picker.querySelectorAll('input:checked')].map(i => i.value);
-    stage.innerHTML = names.length ? '' : '<p class="empty">tick a fwiend under “fwiends to show”.</p>';
-    shown = names.map(name => {
-      // A copy, not registered, so that redrawing adds nothing to the friends (PhyFriends.list()).
-      const label = FRIENDS.find(f => f[0] === name)[1], spec = { ...PF.get(name) };
-      stage.insertAdjacentHTML('beforeend', `<div class="friend"><h2>${label}</h2><div class="cells">` + ROWS.map(row =>
-        '<div class="cell"></div>'.repeat(row.length) + row.map(c => `<div class="caption">${c}</div>`).join('')).join('') + '</div></div>');
-      const rigs = [...stage.lastElementChild.querySelectorAll('.cell')].map(cell => PF.mount(cell, spec, { bg: false, view: viewOf(spec) }));
-      rigs[0].setPose({ stance: 'sit' }, true);
-      rigs[2].setPose({ stance: 'stand' }, true);
-      rigs[4].setPose({ stance: 'sit', facing: 90 }, true);
-      rigs[5].setPose({ stance: 'stand', facing: 90 }, true);
-      rigs[6].setPose({ stance: 'stand', facing: 180 }, true);
-      // Weighed for the friend, as the library plays a clip everywhere else, and looped, so that its weight wraps round.
-      const weigh = clip => A.weighed(A.loop(clip), { spec });
-      return { between: rigs[1], moving: rigs[3], loop: weigh(loopOf(spec)), turner: rigs[7], turning: weigh(turning) };
-    });
-    pose();
-    for (const [key, [get]] of Object.entries(PARAMS)) {
-      document.getElementById(key).value = get();
-      document.getElementById(`${key}Out`).textContent = fixed(get());
-    }
-    document.getElementById('values').textContent = values();
+  function values(set = hand.mine) {
+    write(set);
+    const text = `  const STAND_DEFAULT = {\n    arms: ${literal(D.arms)},\n` +
+      `    legs: ${literal(D.legs)},\n  };\n  const STAND_FIT = ${literal(F)};\n  const ONIGIRI = ${literal(O)};\n  const BODY = ${literal(B)};\n` +
+      `  const TURN = ${literal(T)};\n`;
+    write(hand.mine);
+    return text;
   }
-  function pose() {
-    document.getElementById('riseOut').textContent = `${Math.round(+rise.value * 100)}%`;
-    for (const { between } of shown) between.setPose({ stance: 'sit', rise: +rise.value }, true);
-  }
-  // Redraws at most a few times a second while a slider is dragged, and once more when it is let go.
-  let pending = 0;
-  const soon = () => { if (!pending) pending = setTimeout(() => { pending = 0; draw(); }, 120); };
-  sliders.addEventListener('input', e => {
-    if (!(e.target.id in PARAMS)) return;
-    const value = e.target.type === 'range' ? +e.target.value : e.target.value;
-    PARAMS[e.target.id][1](value);
-    document.getElementById(`${e.target.id}Out`).textContent = fixed(value);
-    soon();
-  });
-  sliders.addEventListener('change', () => { clearTimeout(pending); pending = 0; draw(); });
-  rise.addEventListener('input', pose);
-  picker.addEventListener('change', draw);
-  const apply = change => { for (const [k, [, set]] of Object.entries(PARAMS)) set(k in change ? change[k] : CURRENT[k]); draw(); };
-  preset.addEventListener('change', () => apply(PRESETS[+preset.value][1]));
-  document.getElementById('reset').addEventListener('click', () => apply(PRESETS[+preset.value][1]));
-
-  // Copies the values, or selects them for copying by hand where the browser will not.
-  document.getElementById('copy').addEventListener('click', async () => {
-    const text = values(), note = document.getElementById('copied');
-    try { await navigator.clipboard.writeText(text); note.textContent = 'copied'; } catch (e) {
-      const area = Object.assign(document.createElement('textarea'), { value: text });
-      document.body.appendChild(area); area.select();
-      const ok = document.execCommand && document.execCommand('copy');
-      area.remove();
-      if (ok) note.textContent = 'copied';
-      else { getSelection().selectAllChildren(document.getElementById('values')); note.textContent = 'selected: copy it by hand'; }
-    }
-    setTimeout(() => { note.textContent = ''; }, 3000);
-  });
-
-  apply(PRESETS[0][1]);
-  const start = performance.now();
-  const frame = now => {
-    const t = (now - start) / 1000;
-    for (const { moving, loop, turner, turning } of shown) {
-      moving.setPose(A.sample(loop, t), true);
-      turner.setPose(A.sample(turning, t), true);
-    }
-    requestAnimationFrame(frame);
+  // What three of the measures set besides their own number, as the message to phy says it beside the measure, so
+  // that nobody rebuilds a body from the message's words and gets another than the reader saw: the paw is as tall as
+  // it is wide, and the ankle is where write() puts it. Each: from a set of values, to another. An ankle that moved
+  // is named once, beside the measure that moved it: the one of the two that changed, or, if both did, the one that
+  // the ankle now follows.
+  const legsOf = set => {
+    write(set);
+    const legs = { ankle: D.legs.ankle, leg: D.legs.width / 2, foot: (D.legs.foot.cy || 0) + D.legs.foot.ry };
+    write(hand.mine);
+    return legs;
   };
-  requestAnimationFrame(frame);
+  const ankleBy = key => (from, to) => {
+    const was = legsOf(from), now = legsOf(to), both = from.legWidth !== to.legWidth && from.footRy !== to.footRy;
+    const mine = !both || (key === 'legWidth') === (now.leg >= now.foot);
+    return mine && was.ankle !== now.ankle ? ` (and the ankle: ${fixed(was.ankle)} → ${fixed(now.ankle)})` : '';
+  };
+  const ALSO = { paw: () => ' (the paw\'s rx and ry both)', legWidth: ankleBy('legWidth'), footRy: ankleBy('footRy') };
+  // A value on a measure's steps, written with no more decimals than its step has, so that no sum leaves a tail
+  // (0.7 + 23 * 0.01 is 0.9299999999999999).
+  const decimals = x => (String(x).split('.')[1] || '').length;
+  const stepsOf = m => Math.round((m.max - m.min) / m.step);
+  const onStep = (m, n) => Number((m.min + Math.min(stepsOf(m), Math.max(0, n)) * m.step)
+    .toFixed(Math.max(decimals(m.step), decimals(m.min))));
+  const shareOf = (m, v) => Math.min(1, Math.max(0, (v - m.min) / (m.max - m.min)));
+  // A value as the page shows it: a number as the code would print it, and a choice by its plain word.
+  const tell = (m, v) => (m.choices ? WORDS.get(v) ?? v : fixed(v));
+
+  // The two bodies. Each: the name its link carries, the name the page shows, the values it starts from (base), the
+  // reader's numbers for it (mine), and every set of them that was settled on, for undo and redo. A set is never
+  // changed once made: a change makes a new one. One body is in hand: the one drawn, changed and sent.
+  const bodyOf = (id, name, base) => ({ id, name, base, mine: base, past: [base], present: 0 });
+  const BODIES = [bodyOf('current', 'the current one', CODE), bodyOf('fable', 'Fable 5.2', Object.freeze({ ...FABLE }))];
+  let hand = BODIES[0];
+  const otherThan = body => BODIES.find(each => each !== body);
+  // What the reader has changed on a body, what a body has that the code has not, and whether the reader has
+  // changed nothing on either.
+  const changedOn = body => MEASURES.filter(m => body.mine[m.key] !== body.base[m.key]);
+  const offCode = body => MEASURES.filter(m => body.mine[m.key] !== CODE[m.key]);
+  const untouched = () => BODIES.every(body => !changedOn(body).length);
+  const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+  // ---- The address
+
+  // The address carries the body in hand: which body it started from, and every one of its numbers by name, so that a
+  // link shows exactly what its sender saw whatever the code has become since. It also carries what the reader
+  // changed on the other body (x.<measure>), so that a reload loses nothing. Reading one back takes nothing on trust:
+  // only the names of the bodies and of the measures are looked for, a number is plain decimal digits and nothing
+  // else, and a number that neither body starts from and that is off its measure's steps or past its ends is moved to
+  // the nearest step, since the line could never have made it. An address that names some measures and not all, or
+  // gives a value that is no number, is not read at all.
+  const PLAIN = /^-?(0|[1-9]\d*)(\.\d+)?$/;
+  const pair = (prefix, m, body) => `${prefix}${m.key}=${encodeURIComponent(String(body.mine[m.key]))}`;
+  const query = (body, aside) => [`from=${body.id}`, ...MEASURES.map(m => pair('', m, body)),
+    ...(aside ? BODIES.filter(each => each !== body).flatMap(each => changedOn(each).map(m => pair('x.', m, each))) : [])].join('&');
+  function read(m, text) {
+    if (m.choices) return m.choices.includes(text) || BODIES.some(body => body.base[m.key] === text) ? { value: text } : null;
+    if (!PLAIN.test(text)) return null;
+    const value = Number(text);
+    if (BODIES.some(body => body.base[m.key] === value)) return { value };
+    const near = onStep(m, Math.round((Math.min(m.max, Math.max(m.min, value)) - m.min) / m.step));
+    return { value: near, moved: near !== value };
+  }
+  // The numbers an address carries: null where it carries none, and false where it cannot be read.
+  function carried(search) {
+    const given = new URLSearchParams(search);
+    const named = MEASURES.filter(m => given.has(m.key)).length;
+    if (!named && !given.has('from') && !MEASURES.some(m => given.has(`x.${m.key}`))) return null;
+    const from = BODIES.find(body => body.id === (given.get('from') ?? BODIES[0].id));
+    if (!from || (named && named !== MEASURES.length)) return false;
+    const other = BODIES.find(body => body !== from), mine = {}, aside = {};
+    let moved = 0;
+    for (const m of MEASURES) {
+      for (const [set, text, base] of [[mine, given.get(m.key), from.base], [aside, given.get(`x.${m.key}`), other.base]]) {
+        const got = text === null ? { value: base[m.key] } : read(m, text);
+        if (!got) return false;
+        set[m.key] = got.value;
+        if (got.moved) moved += 1;
+      }
+    }
+    return { from, other, mine, aside, moved };
+  }
+  const served = location.protocol === 'http:' || location.protocol === 'https:';
+  const linkTo = body => `${location.origin}${location.pathname}?${query(body, false)}`;
+  let addressDue = 0;
+  // Keeps the address in step, a moment after the last change, since a browser allows only so many changes of address
+  // in a while, and at once when the page goes out of sight, which is when a phone may put the page away and load it
+  // again later. A page that may not change its address (one opened from disk, in some browsers) goes without.
+  function writeAddress() {
+    clearTimeout(addressDue);
+    addressDue = 0;
+    try {
+      history.replaceState(null, '', hand === BODIES[0] && untouched() ? location.pathname : `?${query(hand, true)}`);
+    } catch {
+      // The numbers are still in hand; only a reload would lose them.
+    }
+  }
+  function address() {
+    clearTimeout(addressDue);
+    addressDue = setTimeout(writeAddress, 300);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden && addressDue) writeAddress(); });
+  addEventListener('pagehide', () => { if (addressDue) writeAddress(); });
+
+  // ---- What the device keeps
+  //
+  // The address is all that a tab knows of the reader's work, and a tab that the browser has dropped, or a visit that
+  // comes by way of the gallery, has no address. So the device keeps the work too: both bodies as the address writes
+  // them, with the friend and the measure in hand, written at every change of a number and read back through the
+  // address's own reader, which takes nothing on trust. A page opened without numbers in its address that finds work
+  // on the device offers it, and never takes it up unasked (offered). The tab also keeps the friend and the measure
+  // in hand, which a reload comes back to. A browser that keeps nothing (a private window, a page opened from disk in
+  // some) costs the reader only the offer.
+  const WORK_KEY = 'phy-friends-tune', VIEW_KEY = 'phy-friends-tune-view';
+  let offered = null;   // The work found on the device at opening, until the reader picks it up.
+  let worked = false;   // Whether the reader has changed a number since the page opened.
+  // A friend and a measure as a record names them, or null for a name that is neither.
+  const whereOf = record => ({ friend: FRIENDS.includes(record.friend) ? record.friend : null, measure: BY_KEY.get(record.measure) || null });
+  function keptWork() {
+    try {
+      const text = localStorage.getItem(WORK_KEY), record = JSON.parse(text), given = carried(`?${record.query}`);
+      const idle = !given || (MEASURES.every(m => given.mine[m.key] === given.from.base[m.key] && given.aside[m.key] === given.other.base[m.key]));
+      return idle ? null : { text, given, ...whereOf(record) };
+    } catch {
+      return null;
+    }
+  }
+  function keptView() {
+    try {
+      return whereOf(JSON.parse(sessionStorage.getItem(VIEW_KEY)));
+    } catch {
+      return { friend: null, measure: null };
+    }
+  }
+  // Keeps where the reader is, and the reader's work once a number has been changed: the work in hand, or, when
+  // everything has been put back, the work that was offered and not yet picked up, or nothing.
+  function keep() {
+    const view = { friend, measure: measure.key };
+    try {
+      sessionStorage.setItem(VIEW_KEY, JSON.stringify(view));
+    } catch {
+      // A reload then opens on the first friend and the first measure.
+    }
+    if (!worked) return;
+    try {
+      const work = untouched() ? offered && offered.text : JSON.stringify({ query: query(hand, true), ...view });
+      if (work) localStorage.setItem(WORK_KEY, work);
+      else localStorage.removeItem(WORK_KEY);
+    } catch {
+      // The address still holds the work; only a tab dropped, or a visit without the address, would lose it.
+    }
+  }
+
+  // ---- The page's state
+
+  let friend = FRIENDS[0];            // The friend on the stage.
+  let measure = MEASURES[0];          // The measure in hand.
+  let flipped = false;                // Whether the friend was asked to take the other stance for this measure.
+  let paired = false;                 // Whether the stage shows the friend seated and standing side by side.
+  let slots = [];                     // The friend's drawings on the stage: { el, stance, rig }.
+  let motion = null;                  // The movement being played: { clip, slot, start, then }.
+  let note = '';                      // What the status line says for now, in place of what changed.
+  let noteDue = 0;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const otherStance = stance => (stance === 'sit' ? 'stand' : 'sit');
+  const stanceNow = () => (flipped ? otherStance(measure.stance) : measure.stance);
+  const poseOf = stance => ({ stance, facing: measure.facing });
+  const mainSlot = () => slots.find(slot => slot.stance === stanceNow()) || slots[0];
+  // The gestures under way: a drag of the line, a word held down. Each: the pointer that began it (id), the way to
+  // end it where it has got to (keep) and the way to end it and put back what it changed (drop). A phone has room
+  // for two fingers. A second finger that lands while the first holds the line or a word makes of the two a pinch, or
+  // a slip, and never a change: the gesture is dropped, and the second finger's touch begins none. And whatever asks
+  // for another measure, another body or an undo meanwhile (a key, a screen reader) ends the gesture first, on the
+  // measure and the body it began on, so that it never carries on into another.
+  const gestures = new Set();
+  const letGo = () => { for (const gesture of [...gestures]) gesture.keep(); };
+  addEventListener('pointerdown', event => {
+    const others = [...gestures].filter(gesture => gesture.id !== event.pointerId);
+    if (!others.length) return;
+    for (const gesture of others) gesture.drop();
+    event.stopPropagation();
+  }, true);
+  // Hands the keyboard's focus on, from a control that is about to put itself away to one that stays: left on a
+  // control that has gone, the focus would fall to the page, and the next press of Tab would start from its top.
+  const handOn = (from, to) => { if (to && from.contains(document.activeElement)) to.focus({ preventScroll: true }); };
+
+  // ---- Drawing
+
+  // How far a friend's drawing reaches from the middle of its head and above its ground, in head units, over the poses
+  // the page shows, at the code's values, so that the friend keeps its size while it is tuned. A shape cut to another
+  // (a marking on an ear) is left out, since what it is cut to is drawn too, and its own box is far larger. The
+  // drawings measured are flat and never seen.
+  const SHAPES = 'path, ellipse, circle, rect, polygon, polyline, line';
+  const HIDDEN = 'defs, clipPath, mask, [clip-path], [display="none"]';
+  function boxOf(nodes) {
+    const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+    for (const node of nodes) {
+      for (const shape of node.matches(SHAPES) ? [node] : node.querySelectorAll(SHAPES)) {
+        if (shape.closest(HIDDEN)) continue;
+        const rect = shape.getBoundingClientRect();
+        if (!rect.width && !rect.height) continue;
+        box.left = Math.min(box.left, rect.left); box.right = Math.max(box.right, rect.right);
+        box.top = Math.min(box.top, rect.top); box.bottom = Math.max(box.bottom, rect.bottom);
+      }
+    }
+    return box.left <= box.right ? box : null;
+  }
+  const REACH_POSES = [{ stance: 'stand' }, { stance: 'sit' }, { stance: 'stand', facing: SIDE }, { stance: 'sit', facing: SIDE },
+    { stance: 'stand', facing: BACK }];
+  const REACH_VIEW = { w: 800, h: 800, x: 400, y: 500, scale: 1, rotate: 0 };
+  const FALLBACK_REACH = { left: 170, right: 170, up: 430 };
+  const reaches = new Map();
+  const easel = document.createElement('div');
+  easel.setAttribute('aria-hidden', 'true');
+  easel.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;overflow:hidden;visibility:hidden';
+  easel.appendChild(Object.assign(document.createElement('div'), { style: `width:${REACH_VIEW.w}px;height:${REACH_VIEW.h}px` }));
+  figures.appendChild(easel);
+  function reachOf(name) {
+    if (reaches.has(name)) return reaches.get(name);
+    const reach = { left: 0, right: 0, up: 0, ground: 0 };
+    try {
+      write(CODE);
+      const spec = { ...PF.get(name) }, ground = REACH_VIEW.y + PF.groundOf(spec);
+      reach.ground = PF.groundOf(spec);
+      for (const pose of REACH_POSES) {
+        const rig = PF.mount(easel.firstChild, spec, { bg: false, pencil: false, view: REACH_VIEW });
+        rig.setPose(pose, true);
+        const origin = easel.firstChild.getBoundingClientRect(), box = boxOf([rig.svg]);
+        if (!box) continue;
+        reach.left = Math.max(reach.left, REACH_VIEW.x - (box.left - origin.left));
+        reach.right = Math.max(reach.right, box.right - origin.left - REACH_VIEW.x);
+        reach.up = Math.max(reach.up, ground - (box.top - origin.top));
+      }
+    } finally {
+      easel.firstChild.replaceChildren();
+      write(hand.mine);
+    }
+    reaches.set(name, reach.up > 0 ? reach : { ...FALLBACK_REACH, ground: reach.ground });
+    return reaches.get(name);
+  }
+  // How much taller than at the code's values the friend stands on the taller of the two bodies, as the reader has
+  // them, in head units: as much as its body reaches lower, which the ground follows, and its legs are longer. The
+  // stage keeps room for the taller, so that the friend is drawn at one scale on either body.
+  function growth() {
+    const stood = reachOf(friend).ground;
+    let most = 0;
+    for (const body of BODIES) {
+      write(body.mine);
+      most = Math.max(most, PF.groundOf({ ...PF.get(friend) }) - stood + body.mine.legs - CODE.legs);
+    }
+    write(hand.mine);
+    return most;
+  }
+
+  // Lays the stage out for the friend: one drawing, or two side by side where there is room. Each drawing's frame is
+  // its place on the stage, a unit of the picture to a CSS pixel, and the friend is drawn in it as large as the place
+  // allows with a margin, in the middle, standing on the bottom edge. The pencil's texture is worked out for a
+  // frame's size (PhyFriends.mount), which is costly on a phone, so a frame that is the same for every friend and
+  // every size of friend has it worked out once. The friend keeps its size while a measure is being changed and
+  // when the other body is taken in hand, and takes a smaller one, to stay on the stage, once a change that makes it
+  // taller is settled on (refit).
+  const PAIR_FROM = 620;        // The stage's width, in px, from which it shows two drawings.
+  const TIGHT_UNDER = 215;      // The stage's width, in px, under which the friend's name takes a rule of its own.
+  const MARGIN = 14, HEADROOM = 22;  // Room at each side of the friend and over it, in head units.
+  let frame = null;             // The drawings' frame: its size in px, the middle of the head across it, and the px to a head unit.
+  let grown = 0;                // The growth that the frame has room for.
+  function layOut() {
+    // A stage with no size yet (a page not shown) is laid out again when it gets one.
+    const width = Math.max(1, figures.clientWidth), height = Math.max(1, figures.clientHeight);
+    paired = width >= PAIR_FROM;
+    stage.classList.toggle('pair', paired);
+    stage.classList.toggle('tight', width < TIGHT_UNDER);
+    const stances = paired ? ['sit', 'stand'] : [stanceNow()];
+    grown = growth();
+    const reach = reachOf(friend), wide = reach.left + reach.right + 2 * MARGIN, tall = reach.up + HEADROOM + grown;
+    const w = width / stances.length, scale = Math.max(0.1, Math.min(height / tall, w / wide));
+    frame = { w, h: height, x: w / 2 + (scale * (reach.left - reach.right)) / 2, scale };
+    while (slots.length > stances.length) slots.pop().el.remove();
+    stances.forEach((stance, i) => {
+      if (!slots[i]) {
+        const el = document.createElement('div');
+        el.className = 'figure';
+        el.setAttribute('role', 'img');
+        figures.insertBefore(el, ring);
+        slots[i] = { el };
+      }
+      Object.assign(slots[i], { stance });
+      Object.assign(slots[i].el.style, { width: `${w}px`, left: `${i * w}px` });
+      // The ground is a patch of the rule under the friend, as wide as the friend reaches.
+      slots[i].el.style.setProperty('--ground-left', `${frame.x - scale * (reach.left + MARGIN)}px`);
+      slots[i].el.style.setProperty('--ground-right', `${w - frame.x - scale * (reach.right + MARGIN)}px`);
+    });
+  }
+  // Lays the stage out again, and draws the friend again, if the friend has grown or shrunk since it was laid out.
+  function refit() {
+    if (Math.abs(growth() - grown) < 0.5) return;
+    layOut();
+    draw();
+  }
+  // The frame as a view: the friend's ground on its bottom edge, wherever a taller body puts the ground.
+  const viewOf = spec => ({ w: frame.w, h: frame.h, x: frame.x, y: frame.h - frame.scale * PF.groundOf(spec), scale: frame.scale,
+    rotate: 0 });
+  // Mounts a friend's drawing where another stood. A fresh drawing shows the pencil's texture as a filter until the
+  // library has swapped in the bitmap it keeps for the frame's size, and a browser works a filter out again whenever
+  // the drawing under it changes, which the library found to be most of a frame's work on a phone. So the drawing
+  // takes over the texture that the one before it showed, if that was for the same sheet, and the library later
+  // finds its own bitmap already in place.
+  const TEXTURE = 'image[data-pf-texture]', SHEET = ['x', 'y', 'width', 'height'];
+  function mount(el, spec, view, pose) {
+    const before = el.querySelector(TEXTURE), rig = PF.mount(el, spec, { bg: 'page', view }), after = rig.svg.querySelector(TEXTURE);
+    if (before && after && SHEET.every(name => before.getAttribute(name) === after.getAttribute(name))) {
+      after.setAttribute('href', before.getAttribute('href'));
+    }
+    return rig.setPose(pose, true);
+  }
+  const FACINGS = { [FRONT]: '', [SIDE]: ', side-on', [BACK]: ', from behind' };
+  // A drawing's name, for a reader who cannot see it: who it is, how it is posed and which body it is drawn on.
+  const describe = stance => `${nameOf(friend)}, ${stance === 'sit' ? 'sitting' : 'standing'}${FACINGS[measure.facing]}; the body is ${hand.name}`;
+
+  // Draws the friend on the body in hand, in the pose that the measure asks for, and ends any movement. The spec is
+  // a copy, not registered, so that redrawing adds nothing to the friends (PhyFriends.list()).
+  function draw() {
+    motion = null;
+    write(hand.mine);
+    const spec = { ...PF.get(friend) };
+    for (const slot of slots) {
+      slot.rig = mount(slot.el, spec, viewOf(spec), poseOf(slot.stance));
+      slot.el.setAttribute('aria-label', describe(slot.stance));
+    }
+    return spec;
+  }
+
+  // ---- Movement: asked for, never unbidden, so reduced motion keeps what is asked for and loses the rest.
+
+  // Plays a clip on a slot's drawing, then leaves the friend as it stands.
+  function play(clip, slot, then) {
+    motion = { clip, slot, start: null, then };
+    slot.rig.setPose(A.sample(clip, 0), true);
+    requestAnimationFrame(tick);
+  }
+  function tick(time) {
+    if (!motion) return;
+    motion.start ??= time;
+    const seconds = (time - motion.start) / 1000, { clip, slot, then } = motion;
+    if (seconds >= clip.duration) {
+      motion = null;
+      slot.rig.setPose(poseOf(slot.stance), true);
+      if (then) then();
+      return;
+    }
+    slot.rig.setPose(A.sample(clip, seconds), true);
+    requestAnimationFrame(tick);
+  }
+  // The movement that shows a measure, from the pose the friend is in and back to it: standing up and sitting down, a
+  // walk on the spot, a wave, a turn all the way round, or all of them. A friend that sits stands up for what only a
+  // standing friend can do, and sits down again.
+  function moving(spec, stance, facing, kind) {
+    const still = (s, seconds) => A.still({ stance: s, facing }, seconds);
+    const up = () => A.layer(still('sit'), A.make.standUp({ spec }));
+    const down = () => A.layer(still('stand'), A.make.sitDown({ spec }));
+    const standing = (...clips) => (stance === 'sit' ? [up(), still('stand', 0.2), ...clips, still('stand', 0.2), down()] : clips);
+    const walk = A.layer(still('stand'), A.loop(A.make.walk(), 1.5)), wave = A.layer(still('stand'), A.make.wave({ spec }));
+    const parts = {
+      rise: stance === 'sit' ? [up(), still('stand', 0.6), down()] : [down(), still('sit', 0.6), up()],
+      walk: standing(walk),
+      wave: standing(wave),
+      turn: [A.layer(still(stance), A.make.turn({ quarters: 4, seconds: 0.55, from: facing }))],
+      all: stance === 'sit' ? [up(), still('stand', 0.2), wave, walk, still('stand', 0.2), down()]
+        : [wave, walk, down(), still('sit', 0.5), up()],
+    }[kind];
+    // Weighed for the friend, as the library plays a clip everywhere else.
+    return A.weighed(A.seq(...parts), { spec });
+  }
+  // The way from one pose to another: a turn by the shorter way round, then standing up or sitting down.
+  function passage(spec, from, to) {
+    const parts = [];
+    const quarters = ((((to.facing - from.facing) / 90) % 4) + 4) % 4, turn = quarters === 3 ? -1 : quarters;
+    if (turn) {
+      parts.push(A.layer(A.still({ stance: from.stance, facing: from.facing }), A.make.turn({ quarters: turn, seconds: 0.22, from: from.facing })));
+    }
+    if (from.stance !== to.stance) {
+      // A turn's clip ends on the facing it has reached, which a still of that facing holds for the stance to change in.
+      const change = from.stance === 'sit' ? A.make.standUp({ spec }) : A.make.sitDown({ spec });
+      parts.push(A.layer(A.still({ stance: from.stance, facing: to.facing }), change));
+    }
+    return parts.length ? A.weighed(A.seq(...parts), { spec }) : null;
+  }
+
+  // ---- The ring, and a tap on the friend
+
+  // The parts of a drawing (PhyFriends.mount's rig.parts) that make up each region of a friend; the arms are the one
+  // arm away from the tail, where it shows best.
+  const REGIONS = {
+    body: () => ['body'],
+    legs: () => ['legs', 'feet'],
+    arms: spec => { const side = PF.freeSide(spec); return [`arm${side}`, `paw${side}`]; },
+    head: () => ['base', 'face'],
+    ears: () => ['earL', 'earR'],
+    tail: () => ['tail'],
+  };
+  // The region that a part of a drawing belongs to, by the part's name.
+  const REGION_OF = [[/^tail/, 'tail'], [/^(leg|foot|feet)/, 'legs'], [/^(arm|paw)/, 'arms'], [/^ear/, 'ears'],
+    [/^(hair|face|base|head|eye|cheek|blush|mouth|lid)/, 'head'], [/^(body|scarf)/, 'body']];
+  const ring = Object.assign(document.createElement('div'), { className: 'ring', hidden: true });
+  ring.setAttribute('aria-hidden', 'true');
+  figures.appendChild(ring);
+  function showRing() {
+    const slot = mainSlot(), names = REGIONS[measure.regions[0]](slot.rig.spec);
+    const box = boxOf(names.map(name => slot.rig.parts[name]).filter(Boolean));
+    ring.hidden = !box;
+    if (!box) return;
+    const origin = figures.getBoundingClientRect();
+    const padX = 10 + 0.12 * (box.right - box.left), padY = 8 + 0.1 * (box.bottom - box.top);
+    Object.assign(ring.style, { left: `${box.left - origin.left - padX}px`, top: `${box.top - origin.top - padY}px`,
+      width: `${box.right - box.left + 2 * padX}px`, height: `${box.bottom - box.top + 2 * padY}px` });
+  }
+  // The region of the friend under a point: what is drawn there, or failing that a finger's width to any side.
+  function regionAt(x, y) {
+    const reach = 12;
+    for (const [dx, dy] of [[0, 0], [0, reach], [0, -reach], [reach, 0], [-reach, 0]]) {
+      for (const node of document.elementsFromPoint(x + dx, y + dy)) {
+        if (!(node instanceof SVGElement)) break;
+        const part = node.closest('[data-pf]');
+        const found = part && REGION_OF.find(([pattern]) => pattern.test(part.getAttribute('data-pf')));
+        if (found) return found[1];
+      }
+    }
+    return null;
+  }
+  // A tap on a part of the friend goes to the first measure of that part: one for the way the friend faces, if there
+  // is one, and else the first of all. A tap on the part in hand shows its ring again. The keyboard and a screen
+  // reader go by the menu of measures, which holds them all.
+  figures.addEventListener('click', event => {
+    if (!event.target.closest('.figure')) return;
+    const region = regionAt(event.clientX, event.clientY);
+    if (!region) return;
+    if (measure.regions.includes(region)) { showRing(); return; }
+    const first = MEASURES.find(m => m.facing === measure.facing && m.regions.includes(region))
+      || MEASURES.find(m => m.regions.includes(region));
+    if (first) go(first);
+  });
+
+  // ---- What the bench shows
+
+  const range = $('range'), slide = $('slide'), choices = $('choices'), select = $('measure'), said = $('said'), hint = $('hint');
+  const less = $('less'), more = $('more'), back = $('back'), other = $('other'), list = $('list'), bodies = $('bodies');
+  // Marks a button as having nothing to do for now, or as having it again. It stays a button the keyboard can stand on.
+  const idle = (button, yes) => button.setAttribute('aria-disabled', String(!!yes));
+  const isIdle = button => button.getAttribute('aria-disabled') === 'true';
+  // The control that the measure in hand is changed by: its line, or the one of its words that is chosen.
+  const control = () => (measure.choices ? choices.querySelector('[aria-pressed="true"]') : range);
+  // A value for a screen reader: the value, and what it was if the reader has changed it.
+  const spoken = m => (hand.mine[m.key] === hand.base[m.key] ? tell(m, hand.mine[m.key])
+    : `${tell(m, hand.mine[m.key])}, changed from ${tell(m, hand.base[m.key])}`);
+  // Whether a measure changes the friend's drawing at all, between the ends of its range: a friend without a ruff has
+  // nothing for the ruff's width to change. The answer hangs on the other measures too (hair that is not drawn from
+  // behind has no width to go by), so it is kept for the friend, the measure and the other measures' values, which
+  // stay as they are while the measure's own line is dragged.
+  const PROBE_VIEW = { w: 340, h: 450, x: 170, y: 225, scale: 1, rotate: 0 };
+  const shown = new Map();
+  function showsOn(name, m) {
+    const key = `${name} ${m.key} ${MEASURES.map(each => (each === m ? '' : hand.mine[each.key])).join(' ')}`;
+    if (shown.has(key)) return shown.get(key);
+    if (shown.size >= 400) shown.clear();
+    // A group with nothing in it draws nothing, so two drawings that differ only by one are the same drawing.
+    const drawing = value => {
+      write({ ...hand.mine, [m.key]: value });
+      const pose = { stance: m.stance, facing: m.facing };
+      return PF.render({ ...PF.get(name) }, { view: PROBE_VIEW, pose, bg: false, uid: 'probe' }).replace(/<g[^>]*><\/g>/g, '');
+    };
+    try {
+      const [first, ...rest] = m.choices || [m.min, m.max], at = drawing(first);
+      shown.set(key, rest.some(value => drawing(value) !== at));
+    } finally {
+      write(hand.mine);
+    }
+    return shown.get(key);
+  }
+  // The value, the thumb, the words at the line's ends, and under the line the way back to what the measure was on
+  // the body in hand, or, where the measure changes nothing on the friend, the way to a friend it shows on.
+  function showValue() {
+    const m = measure, v = hand.mine[m.key], was = hand.base[m.key], differs = v !== was, shows = showsOn(friend, m);
+    $('value').textContent = tell(m, v);
+    $('value').classList.toggle('changed', differs);
+    if (m.choices) {
+      for (const button of choices.children) button.setAttribute('aria-pressed', String(button.dataset.value === v));
+    } else {
+      slide.style.setProperty('--at', shareOf(m, v));
+      slide.style.setProperty('--was', shareOf(m, was));
+      range.value = String(v);
+      range.setAttribute('aria-valuetext', spoken(m));
+      idle(less, v <= m.min);
+      idle(more, v >= m.max);
+    }
+    // A changed measure always has its way back; the way to another friend is offered while there is none to show.
+    if (!differs) handOn(back, control());
+    back.hidden = !differs;
+    back.textContent = `was ${tell(m, was)}`;
+    back.setAttribute('aria-label', `put ${m.name} back to ${tell(m, was)}`);
+    if (shows || differs) handOn(other, control());
+    other.hidden = shows || differs;
+    hint.textContent = shows ? m.hint : `nothing on ${nameOf(friend)} shows this.`;
+    const row = list.querySelector(`[data-key="${m.key}"]`);
+    if (row) fill(row.nextElementSibling, m);
+  }
+  // A measure's value in the list: the number, pressed harder if the reader has changed it, and said as changed.
+  function fill(number, m) {
+    const differs = hand.mine[m.key] !== hand.base[m.key];
+    number.className = `number${differs ? ' changed' : ''}`;
+    number.textContent = tell(m, hand.mine[m.key]);
+    if (differs) {
+      number.appendChild(Object.assign(document.createElement('span'), { className: 'unseen', textContent: `, changed from ${tell(m, hand.base[m.key])}` }));
+    }
+  }
+  // The measure in hand: its name, its place among its part's, its line or its words, and the other measures of its
+  // part.
+  function showMeasure() {
+    const m = measure, index = MEASURES.indexOf(m);
+    $('title').textContent = m.name;
+    // The part and the measure's place in it; the narrowest phones have room for the part alone.
+    $('where').replaceChildren(m.part, Object.assign(document.createElement('span'), { className: 'place', textContent: ` · ${m.place}` }));
+    select.value = m.key;
+    idle($('previous'), index === 0);
+    idle($('next'), index === MEASURES.length - 1);
+    slide.hidden = !!m.choices;
+    choices.hidden = !m.choices;
+    less.style.visibility = more.style.visibility = m.choices ? 'hidden' : '';
+    if (m.choices) {
+      choices.setAttribute('aria-label', m.name);
+      if (choices.dataset.key !== m.key) {
+        choices.dataset.key = m.key;
+        choices.replaceChildren(...m.choices.map(value => {
+          const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn quiet', textContent: tell(m, value) });
+          button.dataset.value = value;
+          return button;
+        }));
+      }
+    } else {
+      Object.assign(range, { min: m.min, max: m.max, step: m.step });
+      range.setAttribute('aria-label', m.name);
+      less.textContent = m.less;
+      more.textContent = m.more;
+      less.setAttribute('aria-label', `${m.name}, one step: ${m.less}`);
+      more.setAttribute('aria-label', `${m.name}, one step: ${m.more}`);
+    }
+    const held = list.contains(document.activeElement);
+    list.replaceChildren(...MEASURES.filter(each => each.part === m.part).map(each => {
+      const item = document.createElement('li'), button = document.createElement('button'), number = document.createElement('span');
+      Object.assign(button, { type: 'button', className: 'btn quiet', textContent: each.name });
+      button.dataset.key = each.key;
+      if (each === m) button.setAttribute('aria-current', 'true');
+      item.append(button, number);
+      fill(number, each);
+      return item;
+    }));
+    if (held) list.querySelector('[aria-current="true"]').focus({ preventScroll: true });
+    showValue();
+    // What the friend can be asked next: in two words, of which a narrow stage shows the first.
+    const [verb, rest] = stanceNow() === 'sit' ? ['stand', ' up'] : ['sit', ' down'];
+    $('stance').replaceChildren(verb, Object.assign(document.createElement('span'), { className: 'spare', textContent: rest }));
+    $('stance').setAttribute('aria-label', verb + rest);
+  }
+  // The two bodies under the friend: the ring round the one in hand, and one that holds changes of the reader's own
+  // pressed harder, and said to hold them. And the way to start the body in hand again, which has nothing to do
+  // while the reader has changed nothing on it.
+  function showBodies() {
+    if (!bodies.children.length) {
+      bodies.replaceChildren(...BODIES.map(body => {
+        const button = Object.assign(document.createElement('button'), { type: 'button', className: 'btn quiet', textContent: body.name });
+        button.dataset.body = body.id;
+        return button;
+      }));
+    }
+    BODIES.forEach((body, i) => {
+      const button = bodies.children[i], kept = changedOn(body).length;
+      button.setAttribute('aria-pressed', String(body === hand));
+      button.classList.toggle('worked', kept > 0);
+      button.setAttribute('aria-label', kept ? `${body.name}, with ${count(kept, 'change')} of yours` : body.name);
+    });
+    $('afresh').textContent = `put ${hand.name} back as it was`;
+    idle($('afresh'), !changedOn(hand).length);
+    showOffer();
+  }
+  // The offer of the work that the device kept: on the first screen in place of undo and redo, which have nothing to
+  // do until the reader changes a number, and for as long as it stands under the first screen, beside the way to
+  // start again. The keyboard's focus goes from an offer that is put away to what takes its place.
+  function showOffer() {
+    const first = !!offered && !worked, focus = document.activeElement;
+    $('undo').hidden = $('redo').hidden = first;
+    $('resume').hidden = !first;
+    $('left').hidden = !offered;
+    if (!first && focus === $('resume')) $('undo').focus({ preventScroll: true });
+    if (!offered && focus === $('pickup')) $('afresh').focus({ preventScroll: true });
+  }
+  // The status line. What was just done, for a few seconds. Otherwise what the reader has changed: on the body in
+  // hand, how many measures, and as many of their names as the line holds, with the number of the rest; and how many
+  // on the other body, for as long as it holds any, so that a change left there is never out of mind. While nothing
+  // is changed on either, it is empty. Each is a list from the fullest wording to the shortest, of which the line shows
+  // the first that it holds.
+  function showStatus() {
+    const fits = text => { said.textContent = text; return said.scrollWidth <= said.clientWidth; };
+    if (note) { said.textContent = note; return; }
+    const other = otherThan(hand), names = changedOn(hand).map(m => m.name), here = names.length, there = changedOn(other).length;
+    if (!here && !there) { said.textContent = ''; return; }
+    if (!here) { [`${there} changed on ${other.name}, none here.`, `${there} on ${other.name}, none here.`].some(fits); return; }
+    const also = `${there} on ${other.name}.`;
+    for (let named = here; named > 0; named -= 1) {
+      const rest = here - named, listed = `${names.slice(0, named).join(', ')}${rest ? ` and ${rest} more` : ''}`;
+      if (fits(there ? `${here} changed here: ${listed}; ${also}` : `${here} changed: ${listed}.`)) return;
+    }
+    (there ? [`${here} changed here, ${also}`, `${here} here, ${also}`] : [`${here} changed.`]).some(fits);
+  }
+  function say(text, seconds = 6) {
+    clearTimeout(noteDue);
+    note = text;
+    showStatus();
+    if (seconds) noteDue = setTimeout(() => { note = ''; showStatus(); }, seconds * 1000);
+  }
+
+  // ---- Changing the numbers
+
+  // Takes a value for the measure in hand while it is being changed: the friend is redrawn and the code rewritten,
+  // and nothing is settled.
+  function take(value) {
+    if (value === hand.mine[measure.key]) return;
+    hand.mine = { ...hand.mine, [measure.key]: value };
+    ring.hidden = true;
+    draw();
+    showValue();
+    $('code').textContent = values();
+    stale();
+  }
+  // Settles on the numbers in hand: one step of the body's undo, the address, the code and the status line.
+  function settle() {
+    if (MEASURES.every(m => hand.mine[m.key] === hand.past[hand.present][m.key])) return;
+    hand.past.length = hand.present + 1;
+    hand.past.push(hand.mine);
+    hand.present += 1;
+    worked = true;
+    clearTimeout(noteDue);
+    note = '';
+    refit();
+    settled();
+  }
+  function settled() {
+    idle($('undo'), hand.present === 0);
+    idle($('redo'), hand.present === hand.past.length - 1);
+    $('code').textContent = values();
+    showBodies();
+    showStatus();
+    address();
+    keep();
+  }
+  // Puts a whole set of numbers in hand: an undo, a redo or a body started again.
+  function put(set) {
+    letGo();
+    hand.mine = set;
+    worked = true;
+    ring.hidden = true;
+    layOut();
+    draw();
+    showMeasure();
+    stale();
+  }
+  // Takes the other body in hand. The stage stays as it was laid out, so the friend is drawn at the same scale and
+  // on the same ground, in the same pose: only the body changes. What the reader changed on the body left is kept
+  // on it, and the status line goes on saying so.
+  function choose(body) {
+    if (body === hand) return;
+    letGo();
+    hand = body;
+    ring.hidden = true;
+    draw();
+    showMeasure();
+    stale();
+    clearTimeout(noteDue);
+    note = '';
+    settled();
+  }
+  bodies.addEventListener('click', event => {
+    const button = event.target.closest('[data-body]');
+    if (button) choose(BODIES.find(body => body.id === button.dataset.body));
+  });
+
+  // The line. A touch or a click on it does nothing until it moves along the line or lifts. One that lands on the
+  // thumb takes the thumb from where it is: the thumb comes along with the finger and never jumps to it, and a tap
+  // on the thumb changes nothing. One that lands elsewhere on the line brings the thumb to it. A touch that turns
+  // out to be a scroll (the browser cancels it), or the first of a pinch's two (a second finger lands), puts the
+  // value back, so that no number changes by accident.
+  const SLOP = 3;  // How far a touch moves, in px, before it is a drag.
+  let drag = null;
+  // Ends the drag: where it has got to, which is settled on, or back where it began.
+  const endDrag = back => {
+    if (!drag) return;
+    const { from, gesture } = drag;
+    drag = null;
+    gestures.delete(gesture);
+    if (back) take(from);
+    settle();
+  };
+  const valueAt = x => {
+    const rect = slide.getBoundingClientRect(), thumb = parseFloat(getComputedStyle(slide).getPropertyValue('--thumb'));
+    return onStep(measure, Math.round(Math.min(1, Math.max(0, (x - rect.left - thumb / 2) / (rect.width - thumb))) * stepsOf(measure)));
+  };
+  slide.addEventListener('pointerdown', event => {
+    if (event.button > 0 || drag) return;
+    letGo();
+    const rect = slide.getBoundingClientRect(), thumb = parseFloat(getComputedStyle(slide).getPropertyValue('--thumb'));
+    const center = rect.left + thumb / 2 + shareOf(measure, hand.mine[measure.key]) * (rect.width - thumb), off = event.clientX - center;
+    const onThumb = Math.abs(off) <= thumb * 0.7;
+    const gesture = { id: event.pointerId, keep: () => endDrag(false), drop: () => endDrag(true) };
+    drag = { id: event.pointerId, x: event.clientX, onThumb, grip: onThumb ? off : 0, moved: false, from: hand.mine[measure.key], gesture };
+    gestures.add(gesture);
+    slide.setPointerCapture(event.pointerId);
+    // A mouse leaves the keyboard's focus on the line, for the arrow keys.
+    if (event.pointerType === 'mouse') { event.preventDefault(); range.focus({ preventScroll: true }); }
+  });
+  slide.addEventListener('pointermove', event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    if (!drag.moved && Math.abs(event.clientX - drag.x) < SLOP) return;
+    drag.moved = true;
+    take(valueAt(event.clientX - drag.grip));
+  });
+  slide.addEventListener('pointerup', event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    if (!drag.moved && !drag.onThumb) take(valueAt(event.clientX));
+    endDrag(false);
+  });
+  slide.addEventListener('pointercancel', event => {
+    if (drag && event.pointerId === drag.id) endDrag(true);
+  });
+  // A drag that ends without a word (the window lost the pointer) keeps what it had reached.
+  slide.addEventListener('lostpointercapture', () => endDrag(false));
+  // The keyboard and a screen reader move the range input itself.
+  range.addEventListener('input', () => {
+    if (!drag) take(onStep(measure, Math.round((Number(range.value) - measure.min) / measure.step)));
+  });
+  range.addEventListener('change', () => { if (!drag) settle(); });
+
+  // A step: the next value on the measure's steps, the way the word says. Held down, the word steps again and again.
+  function step(way) {
+    const m = measure, at = (hand.mine[m.key] - m.min) / m.step, near = Math.round(at);
+    const n = Math.abs(at - near) < 1e-6 ? near + way : way > 0 ? Math.ceil(at) : Math.floor(at);
+    take(onStep(m, n));
+  }
+  for (const [button, way] of [[less, -1], [more, 1]]) {
+    const LIFTS = ['pointerup', 'pointercancel', 'blur'];
+    let wait = 0, again = 0, lifted = -Infinity;
+    let press = null;  // The pointer that is down on the word.
+    let held = null;   // The stepping, as a gesture, with the value it began from.
+    // Ends the stepping: where it has got to, which is settled on, or back where it began.
+    const stop = back => {
+      if (!held) return;
+      const { from } = held;
+      clearTimeout(wait);
+      clearInterval(again);
+      gestures.delete(held);
+      held = null;
+      if (back) take(from);
+      settle();
+    };
+    // The press ends wherever its pointer lifts, so the window listens for it, and for the page going out of sight.
+    // The stepping may have been ended before that, by another finger. A press that turns out to be a scroll (the
+    // browser cancels it) puts the value back, as on the line.
+    const lift = event => {
+      if (event.type !== 'blur' && event.pointerId !== press) return;
+      press = null;
+      lifted = performance.now();
+      for (const type of LIFTS) removeEventListener(type, lift);
+      stop(event.type === 'pointercancel');
+    };
+    button.addEventListener('pointerdown', event => {
+      if (event.button > 0 || press !== null) return;
+      letGo();
+      press = event.pointerId;
+      held = { id: press, from: hand.mine[measure.key], keep: () => stop(false), drop: () => stop(true) };
+      gestures.add(held);
+      // The word keeps its pointer, so that a mouse let go outside the window still ends the press.
+      try { button.setPointerCapture(press); } catch { /* A pointer that is no longer down has nothing to keep. */ }
+      step(way);
+      wait = setTimeout(() => { again = setInterval(() => step(way), 70); }, 400);
+      for (const type of LIFTS) addEventListener(type, lift);
+    });
+    // The click that follows a pointer's lift is the press's own, and has had its steps. A click with no lift
+    // just before it is the keyboard's, or a screen reader's, which presses with a click alone: it takes the step
+    // that the press would have taken.
+    button.addEventListener('click', () => {
+      if (performance.now() - lifted < 400) return;
+      letGo();
+      step(way);
+      settle();
+    });
+  }
+  back.addEventListener('click', () => { letGo(); take(hand.base[measure.key]); settle(); });
+  choices.addEventListener('click', event => {
+    const button = event.target.closest('[data-value]');
+    if (button) { letGo(); take(button.dataset.value); settle(); }
+  });
+  $('undo').addEventListener('click', () => {
+    letGo();
+    if (hand.present > 0) { hand.present -= 1; put(hand.past[hand.present]); settled(); }
+  });
+  $('redo').addEventListener('click', () => {
+    letGo();
+    if (hand.present < hand.past.length - 1) { hand.present += 1; put(hand.past[hand.present]); settled(); }
+  });
+
+  // ---- Going about: the measures, the friends and what the friend is asked to do
+
+  // Goes to a measure. The friend takes the pose that shows it, by turning and by standing up or sitting down where
+  // motion is welcome, and at once where it is not; then the ring goes round the part.
+  function go(m) {
+    letGo();
+    const before = poseOf(stanceNow());
+    measure = m;
+    flipped = false;
+    arrive(before);
+  }
+  function arrive(before) {
+    const after = poseOf(stanceNow());
+    layOut();
+    const spec = draw();
+    showMeasure();
+    ring.hidden = true;
+    const clip = reducedMotion.matches || paired && before.facing === after.facing ? null
+      : passage(spec, paired ? { ...before, stance: after.stance } : before, after);
+    stale();
+    keep();
+    if (clip) play(clip, mainSlot(), showRing);
+    else showRing();
+  }
+  // Stands another friend on the stage.
+  function stand(name) {
+    letGo();
+    friend = name;
+    $('name').textContent = nameOf(name);
+    for (const button of $('cast').querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(button.dataset.friend === name));
+    }
+    layOut();
+    draw();
+    showMeasure();
+    showRing();
+    keep();
+  }
+  $('previous').addEventListener('click', () => go(MEASURES[Math.max(0, MEASURES.indexOf(measure) - 1)]));
+  $('next').addEventListener('click', () => go(MEASURES[Math.min(MEASURES.length - 1, MEASURES.indexOf(measure) + 1)]));
+  select.addEventListener('change', () => { if (BY_KEY.has(select.value)) go(BY_KEY.get(select.value)); });
+  list.addEventListener('click', event => {
+    const button = event.target.closest('[data-key]');
+    if (button && BY_KEY.has(button.dataset.key)) go(BY_KEY.get(button.dataset.key));
+  });
+  $('before').addEventListener('click', () => stand(FRIENDS[(FRIENDS.indexOf(friend) + FRIENDS.length - 1) % FRIENDS.length]));
+  $('after').addEventListener('click', () => stand(FRIENDS[(FRIENDS.indexOf(friend) + 1) % FRIENDS.length]));
+  // The next friend, in the page's order, on whom the measure in hand shows; other measures may leave it showing on
+  // nobody (the hair's width, while all hair is under the head).
+  other.addEventListener('click', () => {
+    const from = FRIENDS.indexOf(friend);
+    const next = FRIENDS.map((_, i) => FRIENDS[(from + 1 + i) % FRIENDS.length]).find(name => showsOn(name, measure));
+    if (next) stand(next);
+    else say('it shows on no friend, as the body is now.');
+  });
+  $('stance').addEventListener('click', () => {
+    const before = poseOf(stanceNow());
+    flipped = !flipped;
+    arrive(before);
+  });
+  // Shows a movement on the friend as it stands: the measure's own, or another.
+  function show(kind = measure.move) {
+    const spec = draw(), slot = mainSlot();
+    ring.hidden = true;
+    play(moving(spec, slot.stance, measure.facing, kind), slot);
+  }
+  $('move').addEventListener('click', () => show());
+
+  // ---- Everyone: every friend on the body in hand, in the pose of the measure in hand. A friend is drawn only
+  // while it is in view: at a change, those in view are drawn again at the next frame, and the rest as they come
+  // into view, so that a drag of the line never waits for friends that nobody is looking at.
+
+  const cast = $('cast');
+  const outOfDate = new Set(), inView = new Set();
+  let castDue = 0;
+  function drawCast() {
+    castDue = 0;
+    write(hand.mine);
+    for (const button of inView) {
+      if (!outOfDate.delete(button)) continue;
+      const spec = { ...PF.get(button.dataset.friend) };
+      mount(button.firstChild, spec, PF.standingView(spec), poseOf(stanceNow()));
+    }
+  }
+  const drawCastSoon = () => { if (inView.size && !castDue) castDue = requestAnimationFrame(drawCast); };
+  // Everyone is out of date.
+  function stale() {
+    for (const button of cast.querySelectorAll('button')) outOfDate.add(button);
+    drawCastSoon();
+  }
+  const watching = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) inView.add(entry.target);
+      else inView.delete(entry.target);
+    }
+    drawCastSoon();
+  }, { rootMargin: '60px 0px' });
+  for (const name of FRIENDS) {
+    const item = document.createElement('li'), button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.friend = name;
+    // The button names the drawing in it: the friend, and what a press does.
+    button.setAttribute('aria-label', `${nameOf(name)}: look at it closely`);
+    button.innerHTML = '<span class="box"></span><span class="name"></span>';
+    button.lastChild.textContent = nameOf(name);
+    item.appendChild(button);
+    cast.appendChild(item);
+    outOfDate.add(button);
+    watching.observe(button);
+  }
+  cast.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    stand(button.dataset.friend);
+    desk.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+  });
+
+  // ---- Starting a body again, the code and sending
+
+  // Puts the body in hand back as it was before the reader changed it. It is one more step of the body's undo, so
+  // undo brings the changes back.
+  $('afresh').addEventListener('click', () => {
+    if (isIdle($('afresh'))) return;
+    letGo();
+    put(hand.base);
+    settle();
+    say('as it was. undo brings yours back.', 10);
+    desk.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+  });
+  // Picks up the work that the device kept: both bodies as they were left, each as one more step of its undo, so
+  // that undo brings back what the pick-up replaced; the body that was in hand; and the friend and the measure.
+  function pickUp() {
+    if (!offered) return;
+    letGo();
+    const { given, friend: name, measure: m } = offered;
+    offered = null;
+    worked = true;
+    for (const [body, set] of [[given.from, given.mine], [given.other, given.aside]]) {
+      if (MEASURES.every(each => set[each.key] === body.mine[each.key])) continue;
+      body.past.length = body.present + 1;
+      body.past.push(set);
+      body.present += 1;
+      body.mine = set;
+    }
+    hand = given.from;
+    if (m) { measure = m; flipped = false; }
+    stand(name || friend);
+    settled();
+    say('back where you left off.');
+    desk.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+  }
+  $('resume').addEventListener('click', pickUp);
+  $('pickup').addEventListener('click', pickUp);
+  $('show').addEventListener('click', () => {
+    const open = $('workings').hidden;
+    $('workings').hidden = !open;
+    $('show').setAttribute('aria-expanded', String(open));
+    $('show').textContent = open ? 'hide the code' : 'show the code';
+  });
+  // Copies text, by the clipboard or, where the browser keeps it to itself, by a selection of its own.
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const area = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
+      area.style.cssText = 'position:fixed;left:0;top:0;opacity:0';
+      document.body.appendChild(area);
+      area.select();
+      const copied = !!(document.execCommand && document.execCommand('copy'));
+      area.remove();
+      return copied;
+    }
+  }
+  $('copy').addEventListener('click', async () => {
+    const copied = await copyText(values());
+    if (!copied) getSelection().selectAllChildren($('code'));
+    $('copy').textContent = copied ? 'copied' : 'selected: copy it by hand';
+    setTimeout(() => { $('copy').textContent = 'copy the code'; }, 3000);
+  });
+  // What goes to phy, as plain text, so in sentence case (STYLE.md §2). The body in hand, and after it the other if
+  // the reader changed anything on it, so that no change stays behind on the body not in hand. Of each: the body that
+  // the reader started from; what the reader changed on it, counted as the page counts it; everything in which the
+  // result differs from the code; and the link that shows it, whose page prints the numbers to paste. A measure's
+  // line names whatever else the measure set (ALSO), and gives a word that the code spells otherwise as the code
+  // spells it too. From a page opened from disk, which has no address to share, the code itself.
+  function message() {
+    const word = (m, v) => (m.choices && tell(m, v) !== v ? `${tell(m, v)} ('${v}')` : tell(m, v));
+    const account = (body, opening) => {
+      const line = (m, from) => `${m.part}, ${m.name}: ${word(m, from[m.key])} → ${word(m, body.mine[m.key])}` +
+        (ALSO[m.key] ? ALSO[m.key](from, body.mine) : '');
+      const byHand = changedOn(body), fromCode = offCode(body), lines = [opening];
+      if (!byHand.length) lines.push('Changed by hand: nothing.');
+      else lines.push(`Changed by hand (${byHand.length}):`, ...byHand.map(m => line(m, body.base)));
+      if (body.base !== CODE && fromCode.length) {
+        lines.push(`It differs from the code, which is the current one, in ${fromCode.length} of ${MEASURES.length} measures:`,
+          ...fromCode.map(m => line(m, CODE)));
+      }
+      if (!fromCode.length) lines.push(...(body.base === CODE ? [] : ['It is now the same as the code, which is the current one.']));
+      else if (served) lines.push('The numbers to paste are in the link, under "the code":', linkTo(body));
+      else lines.push('The numbers to paste, for lib/fwiends/src/phyfriends.js:', values(body.mine));
+      return lines.join('\n');
+    };
+    const other = otherThan(hand), title = 'The fwiends\' body, by eye';
+    if (!changedOn(other).length) {
+      return offCode(hand).length ? account(hand, `${title}, started from ${hand.name}.`) : `${title}: the current one, as it is.`;
+    }
+    return [`${title}: two bodies. The first was in hand when this was sent.`,
+      ...[hand, other].map((body, i) => account(body, `${i + 1}. Started from ${body.name}.`))].join('\n\n');
+  }
+  // Sends it: by the share sheet where there is one, and else by the clipboard, for the reader to paste. The friend
+  // waves the numbers off, where motion is welcome. A message that will not copy is written out to be copied by hand.
+  $('send').addEventListener('click', async () => {
+    const text = message(), off = words => { say(words, 10); if (!reducedMotion.matches) show('wave'); };
+    if (navigator.share) {
+      try {
+        await navigator.share({ text });
+        off('on its way.');
+        return;
+      } catch (error) {
+        if (error && error.name === 'AbortError') return;  // The reader thought better of it.
+      }
+    }
+    if (await copyText(text)) off('copied. paste it in a message to phy.');
+    else {
+      const letter = $('letter');
+      letter.textContent = text;
+      letter.hidden = false;
+      letter.scrollIntoView({ block: 'center' });
+      getSelection().selectAllChildren(letter);
+      say('could not copy: it is selected below.', 10);
+    }
+  });
+  // A button that has nothing to do for now takes a press and does nothing with it.
+  desk.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (button && isIdle(button)) { event.stopImmediatePropagation(); event.preventDefault(); }
+  }, true);
+
+  // ---- Opening
+
+  for (const [part] of PARTS) {
+    const group = Object.assign(document.createElement('optgroup'), { label: part });
+    for (const m of MEASURES.filter(each => each.part === part)) {
+      group.appendChild(Object.assign(document.createElement('option'), { value: m.key, textContent: m.name }));
+    }
+    select.appendChild(group);
+  }
+  // Nothing in an address can stop the page: one that cannot be read, for whatever reason, opens the current one.
+  let given = false;
+  try {
+    given = carried(location.search);
+  } catch {
+    given = false;
+  }
+  // A page loaded again, and not opened afresh: it comes back to the friend and the measure that the tab had in hand.
+  const again = (performance.getEntriesByType('navigation')[0] || {}).type !== 'navigate';
+  if (again) {
+    const view = keptView();
+    friend = view.friend || friend;
+    measure = view.measure || measure;
+  }
+  if (given) {
+    const same = (set, base) => (MEASURES.every(m => set[m.key] === base[m.key]) ? base : set);
+    hand = given.from;
+    hand.mine = hand.past[0] = same(given.mine, hand.base);
+    given.other.mine = given.other.past[0] = same(given.aside, given.other.base);
+    // A page loaded again shows the reader's own numbers, which need no word, and which the device goes on keeping
+    // if they are the work it keeps; one opened from a link says so, and whatever the device keeps is left alone
+    // until the reader changes a number.
+    const kept = again ? keptWork() : null;
+    worked = !!kept && kept.given.from === given.from
+      && MEASURES.every(m => kept.given.mine[m.key] === given.mine[m.key] && kept.given.aside[m.key] === given.aside[m.key]);
+    note = given.moved ? `from a link: ${count(given.moved, 'number')} moved to a step.`
+      : again ? '' : `from a link: ${hand.name}, ${changedOn(hand).length} changed.`;
+  } else {
+    // No numbers came with the address: work that the device kept is offered, and never taken up unasked.
+    offered = keptWork();
+    if (given === false) {
+      note = 'that link could not be read.';
+      address();
+    }
+  }
+  $('loading').remove();
+  $('name').textContent = nameOf(friend);
+  showBodies();
+  stand(friend);
+  settled();
+  desk.classList.add('ready');
+  // The stage is laid out again whenever its size changes (a phone turned on its side, a window resized), and the
+  // status line says what its new width holds.
+  new ResizeObserver(() => { layOut(); draw(); showRing(); showStatus(); }).observe(figures);
 })();
 </script>
 </body>

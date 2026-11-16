@@ -42,7 +42,12 @@ writes (tools/gallery.py); and the files derived from others: the dark sheet's b
 colors that the kit's README and style.html give, and the list of test files
 in test/index.html. It opens each demo's film too, and fails when the film's own
 checks (film.failures, in the film contract) report a failure at its start, a
-third and two thirds of the way through, or its end.
+third and two thirds of the way through, or its end. And it drives the tuning
+page (tools/tune.html), which must open on the numbers in the code and print
+them back as they are; whose measures must each set the numbers they claim
+and no other; whose second body must be Fable 5.2's as it was chosen; and
+whose address and links must give both bodies back as they were left
+(tune_drift).
 
 Output goes to out/<name>/ for each character (stills, compare/, anim/),
 out/design/ for page mockups, out/tune.html for the tuning page to send, and
@@ -80,6 +85,9 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'out'  # Holds out/<name>/..., out/design/, out/tune.html and out/scratch/.
 TUNE_PAGE = ROOT / 'tools' / 'tune.html'  # The tuning page, which `tune` writes out as one file.
 LOCAL_SCRIPT = re.compile(r'<script src="(?P<src>[^":]+)"></script>')  # A script tag that loads a file of this repository.
+LOCAL_SHEET = re.compile(r'<link rel="stylesheet" href="(?P<href>[^":]+)">')  # A link to a stylesheet of this repository.
+LOCAL_PATH = re.compile(r"""(?P<quote>["'])(?P<path>\.\./[\w./-]+)(?P=quote)""")  # A file of this repository, named from a page in a folder of it.
+SITE = 'https://rareone0602.github.io/phy_friends/'  # Where the repository is published.
 IMAGE_TYPES = {'.png', '.jpg', '.jpeg', '.webp', '.gif'}
 EXTRA = []  # Scripts from --with, loaded after the characters (e.g. a working copy that redefines one).
 
@@ -863,6 +871,11 @@ STAND_IN_TEST = "a reader without the stand-in face still sees the gallery's tit
 GRACE_TEST = "the gallery's drawings show by the end of the opening's grace, or as they arrive if later, on one clock from the navigation"
 SWAP_TEST = ("the gallery's written drawings are, to the pixel and on both sheets, the live friends at the moment they "
              "take their place, and stand where they do without JavaScript")
+TUNE_TEST = 'the tuning page opens on the numbers in the code, and prints them back as they are'
+TUNE_MEASURES_TEST = ("each of the tuning page's measures has the code's value and the second body's on its line, and sets the "
+                      'numbers it claims and no other')
+TUNE_BODY_TEST = "the tuning page's second body is Fable 5.2's, number for number"
+TUNE_LINKS_TEST = 'what the tuning page keeps in its address and sends in its links gives both bodies back as they were left'
 GRAPHITE = KIT / 'graphite.js'
 PENCIL_SHEETS = {KIT / 'pencil.css', KIT / 'phy.css'}  # The kit's stylesheets that draw through the filter.
 
@@ -897,7 +910,7 @@ def run_tests(page=TEST_PAGE):
               LINKS_TEST: layout.link_drift(found), DEPENDENCY_TEST: layout.dependency_drift(found),
               GRAPHITE_TEST: graphite_drift(found), KIT_TEST: kit_api.kit_drift(),
               DOTFILES_TEST: layout.dotfiles_drift(), CJK_TEST: layout.cjk_drift(), FILMS_TEST: films,
-              STAND_IN_TEST: stand_in, GRACE_TEST: grace, SWAP_TEST: swap}
+              STAND_IN_TEST: stand_in, GRACE_TEST: grace, SWAP_TEST: swap, **tune_drift()}
     for name, drift in checks.items():
         results['failed'] += [{'name': name, 'message': message} for message in drift]
         if not drift:
@@ -1169,17 +1182,376 @@ def print_results(results, errors):
     print(summary)
 
 
+# The core's shared numbers that the tuning page sets, by the names lib/fwiends/src/phyfriends.js declares them under.
+TUNED = ('STAND_DEFAULT', 'STAND_FIT', 'ONIGIRI', 'BODY', 'TURN')
+# The numbers as the tuning page leaves the library on opening, the block it prints, read back as JavaScript, and how
+# many measures it offers.
+READ_TUNED_JS = """(() => {
+  const names = %s, block = document.getElementById('code').textContent;
+  return JSON.parse(JSON.stringify({
+    library: Object.fromEntries(names.map(name => [name, PhyFriends[name]])),
+    printed: new Function(`${block}; return { ${names.join(', ')} };`)(),
+    measures: document.querySelectorAll('#measure option').length,
+  }));
+})()""" % json.dumps(TUNED)
+# What each measure of the tuning page claims to set, by the measure's name in the page's menu and in its links: places
+# in the five objects of TUNED, as leaves() names them. The paw is as tall as it is wide, so its measure claims two.
+TUNE_FIELDS = {
+    'height': ('BODY.height',), 'taper': ('ONIGIRI.taper',), 'square': ('ONIGIRI.square',),
+    'legs': ('STAND_FIT.legs',), 'hip': ('STAND_FIT.hip',), 'shoulder': ('STAND_FIT.shoulder',),
+    'out': ('STAND_FIT.out',), 'tuck': ('STAND_FIT.tuck',), 'forelegs': ('STAND_FIT.forelegs',),
+    'legWidth': ('STAND_DEFAULT.legs.width',), 'footRx': ('STAND_DEFAULT.legs.foot.rx',),
+    'footRy': ('STAND_DEFAULT.legs.foot.ry',), 'armLength': ('STAND_DEFAULT.arms.length',),
+    'armWidth': ('STAND_DEFAULT.arms.width',), 'paw': ('STAND_DEFAULT.arms.paw.rx', 'STAND_DEFAULT.arms.paw.ry'),
+    **{f'turn{name[0].upper()}{name[1:]}': (f'TURN.{name}',) for name in (
+        'eye', 'reach', 'patch', 'head', 'ears', 'earBack', 'earTilt', 'earWidth', 'body', 'front', 'scarf', 'tailRoot',
+        'limbs', 'toes', 'paws', 'feet', 'tail', 'crown', 'backHair')},
+}
+# The ankle is no measure. It follows two of them once either leaves the code's value: a foot stands on the ground by
+# the lower of its own bottom and its leg's round end. Until then it is whatever the code has.
+TUNE_ANKLE = 'STAND_DEFAULT.legs.ankle'
+TUNE_ANKLE_MOVERS = ('legWidth', 'footRy')
+# The tuning page's second body, by measure: the copy that the page's own is held to. Fable 5.2 chose it by eye on
+# 16 November 2026 without sight of the numbers in the code, and it stays as it was chosen.
+TUNE_FABLE = {
+    'height': 1.08, 'taper': 0.35, 'square': 2, 'legs': 30, 'legWidth': 27, 'footRx': 17.5, 'footRy': 10.5, 'hip': 0.41,
+    'armLength': 36, 'armWidth': 22, 'paw': 12, 'shoulder': -8, 'out': 10, 'tuck': 0.8, 'forelegs': 0.15,
+    'turnEye': 0.56, 'turnReach': 0.96, 'turnPatch': 0.7, 'turnHead': 0.88, 'turnEars': 0.3, 'turnEarBack': 0.2,
+    'turnEarTilt': 0.4, 'turnEarWidth': 0.7, 'turnBody': 0.76, 'turnFront': 0.5, 'turnScarf': 0.7, 'turnTailRoot': 0.85,
+    'turnLimbs': 0.4, 'turnToes': 0.5, 'turnPaws': 0.65, 'turnFeet': 0.1, 'turnTail': 0.3, 'turnCrown': 0.6,
+    'turnBackHair': 'auto',
+}
+# The hands that the checks drive the tuning page with, by the parts of it that a keyboard and a screen reader use:
+# the menu of measures (#measure), the line (#range) or the words (#choices) of the measure in hand, the two bodies
+# (#bodies), the block it prints (#code) and "send to phy" (#send). window.tuned: read() gives the library's numbers
+# and the printed block's; ends() takes each measure in turn to each end of its line, reads, and puts it back.
+TUNE_DRIVER_JS = """(() => {
+  const names = %s, $ = id => document.getElementById(id);
+  const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true }));
+  const read = () => JSON.parse(JSON.stringify({
+    library: Object.fromEntries(names.map(name => [name, PhyFriends[name]])),
+    printed: new Function(`${$('code').textContent}; return { ${names.join(', ')} };`)(),
+  }));
+  const range = () => $('range');
+  const line = () => ($('choices').hidden
+    ? { min: Number(range().min), max: Number(range().max), step: Number(range().step), at: Number(range().value) }
+    : { choices: [...document.querySelectorAll('#choices [data-value]')].map(button => button.dataset.value),
+        at: document.querySelector('#choices [aria-pressed="true"]').dataset.value });
+  const go = key => { $('measure').value = key; fire($('measure'), 'change'); };
+  const set = value => {
+    if (typeof value === 'string') document.querySelector(`#choices [data-value="${value}"]`).click();
+    else { range().value = String(value); fire(range(), 'input'); fire(range(), 'change'); }
+  };
+  const keys = () => [...document.querySelectorAll('#measure option')].map(option => option.value);
+  window.tuned = { read, line, go, set, keys,
+    bodies: () => [...document.querySelectorAll('#bodies [data-body]')].map(button => button.dataset.body),
+    body: id => document.querySelector(`#bodies [data-body="${id}"]`).click(),
+    code: () => $('code').textContent,
+    far: key => { go(key); const here = line(); set(here.choices ? here.choices[here.choices.length - 1] : here.max); },
+    ends: () => Object.fromEntries(keys().map(key => {
+      go(key);
+      const here = line();
+      const held = (here.choices || [here.min, here.max]).map(end => { set(end); return { end, ...read() }; });
+      set(here.at);
+      return [key, { ...here, held, after: read() }];
+    })),
+  };
+  return true;
+})()""" % json.dumps(TUNED)
+# Two bodies changed (the first's legs thicker, which moves its ankle; the second's paw and one of its words), the
+# block that the page prints for each, its address once that is written, and what "send to phy" shares.
+TUNE_LEAVE_JS = """(async ([first, second]) => {
+  tuned.body(first); tuned.far('legWidth');
+  const blocks = { [first]: tuned.code() };
+  tuned.body(second); tuned.far('paw'); tuned.far('turnBackHair');
+  blocks[second] = tuned.code();
+  await new Promise(done => setTimeout(done, 600));
+  let text = null;
+  navigator.share = async data => { text = data.text; };
+  document.getElementById('send').click();
+  await new Promise(done => setTimeout(done, 100));
+  return { blocks, href: location.href, text };
+})(tuned.bodies())"""
+# Before the library's own script runs: the ankle that it is about to declare is replaced by one that no leg's
+# thickness or foot's height gives, as a hand in the code might leave it.
+TUNE_ODD_ANKLE_JS = """(() => {
+  let library;
+  Object.defineProperty(window, 'PhyFriends', { configurable: true, get: () => library,
+    set(value) { library = value; library.STAND_DEFAULT.legs.ankle = %r; } });
+})()"""
+
+
+def declared(source, name):
+    """The object that a script's text declares as `const <name> = { ... };`, as its own text."""
+    if f'const {name} = ' not in source:
+        raise ValueError(f'the script declares no {name}')
+    start = source.index('{', source.index(f'const {name} = '))
+    depth = 0
+    for end in range(start, len(source)):
+        depth += {'{': 1, '}': -1}.get(source[end], 0)
+        if not depth:
+            return source[start:end + 1]
+    raise ValueError(f'the declaration of {name} never closes')
+
+
+def leaves(tree, place=''):
+    """The numbers, words and switches of a nested object by their places in it: {'legs.foot.rx': 15, 'paws.0': 0.32}."""
+    if isinstance(tree, dict):
+        branches = tree.items()
+    elif isinstance(tree, list):
+        branches = enumerate(tree)
+    else:
+        return {place: tree}
+    return {below: value for key, branch in branches
+            for below, value in leaves(branch, f'{place}.{key}' if place else str(key)).items()}
+
+
+def same_leaf(a, b):
+    """Whether two leaves are the same: numbers to within a rounding of the last place, anything else exactly."""
+    numbers = all(isinstance(value, (int, float)) and not isinstance(value, bool) for value in (a, b))
+    return abs(a - b) < 1e-9 if numbers else type(a) is type(b) and a == b
+
+
+def tuned_body(code, values):
+    """The leaves of the code's five objects once the tuning page has written a set of measures into them: each
+    measure's value in the places it claims (TUNE_FIELDS), the ankle where two of them put it, and the rest as the
+    code has it."""
+    body = dict(code)
+    for key, value in values.items():
+        body.update(dict.fromkeys(TUNE_FIELDS[key], value))
+    if any(not same_leaf(body[TUNE_FIELDS[key][0]], code[TUNE_FIELDS[key][0]]) for key in TUNE_ANKLE_MOVERS):
+        body[TUNE_ANKLE] = max(body['STAND_DEFAULT.legs.width'] / 2,
+                               body.get('STAND_DEFAULT.legs.foot.cy', 0) + body['STAND_DEFAULT.legs.foot.ry'])
+    return body
+
+
+def body_drift(held, want, where):
+    """How the numbers that the tuning page holds (held: {'library', 'printed'}, as its driver's read() gives them)
+    differ from the leaves they should be, as a list of problems; `where` begins each."""
+    problems = []
+    for found, what in ((leaves(held['library']), 'the library has'), (leaves(held['printed']), 'the page prints')):
+        for place in sorted(set(found) | set(want)):
+            if place not in found or place not in want or not same_leaf(found[place], want[place]):
+                problems.append(f'{where}, {what} {place} as {json.dumps(found.get(place))}, where it should be '
+                                f'{json.dumps(want.get(place))}')
+    return problems
+
+
+def tune_drift(page=TUNE_PAGE, core=SRC / 'phyfriends.js'):
+    """Whether the tuning page gives phy the numbers that its reader saw, as {the name of a check: its problems}.
+    The core's source declares five objects (TUNED), and the page is driven as a keyboard drives it (TUNE_DRIVER_JS).
+
+    TUNE_TEST: on opening, the page leaves each object in the library as declared, and the block it prints for
+    pasting back, read as JavaScript, holds the same: a number printed rounded would go back into the code changed.
+    TUNE_MEASURES_TEST: every measure is one that the check knows (TUNE_FIELDS); the code's value and the second
+    body's lie within its line and on its steps, or among its words; at each end of its line the page holds the
+    code's numbers with that end in the places the measure claims, the ankle where it follows, and nothing else
+    moved; put back, the code's numbers again. And an ankle that the code does not derive stays as the code has it
+    until a measure that moves it leaves the code's value.
+    TUNE_BODY_TEST: the second body, taken in hand, is the copy held here (TUNE_FABLE).
+    TUNE_LINKS_TEST: served, since a page opened from disk has no address to share: with both bodies changed, the
+    page opened again by its address holds both as they were left, and what it sends names the ankle that a thicker
+    leg moved and gives a link for each body, which opens on that body as it was sent.
+
+    A check that cannot be run (a declaration that will not read, a part of the page that is not there) fails as
+    itself, and stops no other."""
+    page, where = Path(page), relative(page)
+    found = {name: [] for name in (TUNE_TEST, TUNE_MEASURES_TEST, TUNE_BODY_TEST, TUNE_LINKS_TEST)}
+    code = {}
+
+    def run(name, check, *args):
+        try:
+            found[name] += check(*args)
+        except (ChromeError, LookupError, TypeError, ValueError) as error:
+            found[name].append(f'{where}: the check could not be run: {type(error).__name__}: {error}')
+
+    def opening(chrome):
+        source = Path(core).read_text(encoding='utf-8')
+        chrome.open(page)
+        declares = chrome.evaluate('({ %s })' % ', '.join(f'{name}: ({declared(source, name)})' for name in TUNED))
+        held = chrome.evaluate(READ_TUNED_JS)
+        problems = [] if held['measures'] else [f'{where}: it offers no measures']
+        for name in TUNED:
+            for numbers, what in ((held['library'], 'on opening, the library has'), (held['printed'], 'the page prints')):
+                for key in sorted(set(declares[name]) | set(numbers[name])):
+                    if numbers[name].get(key) != declares[name].get(key):
+                        problems.append(f'{where}: {what} {name}.{key} as {json.dumps(numbers[name].get(key))}, and '
+                                        f'{relative(core)} declares {json.dumps(declares[name].get(key))}')
+        code.update(leaves(declares))
+        return problems
+
+    with HeadlessChrome(*OPENED_VIEWPORT) as chrome:
+        chrome.media(prefers_reduced_motion='reduce')  # A change of measure is then drawn at once.
+        run(TUNE_TEST, opening, chrome)
+        if code:
+            run(TUNE_MEASURES_TEST, tune_measures_drift, chrome, where, code)
+            run(TUNE_BODY_TEST, tune_body_drift, chrome, where, code)
+            run(TUNE_MEASURES_TEST, tune_ankle_drift, chrome, page, where, code)
+    if code:
+        with served() as site, HeadlessChrome(*OPENED_VIEWPORT) as chrome:
+            chrome.media(prefers_reduced_motion='reduce')
+            run(TUNE_LINKS_TEST, tune_links_drift, chrome, site + page.resolve().relative_to(ROOT).as_posix(), where)
+    else:
+        for name in (TUNE_MEASURES_TEST, TUNE_BODY_TEST, TUNE_LINKS_TEST):
+            found[name].append(f'{where}: not checked, since the numbers in the code could not be read')
+    return found
+
+
+def tune_measures_drift(chrome, where, code):
+    """TUNE_MEASURES_TEST on the page that is open, but for the ankle of tune_ankle_drift."""
+    chrome.evaluate(TUNE_DRIVER_JS)
+    measures, problems = chrome.evaluate('tuned.ends()'), []
+    if set(measures) != set(TUNE_FIELDS):
+        odd = ', '.join(sorted(set(measures) ^ set(TUNE_FIELDS)))
+        problems.append(f'{where}: its measures are not the ones that the check knows (TUNE_FIELDS): {odd}')
+    for key in (key for key in measures if key in TUNE_FIELDS):
+        measure, claimed = measures[key], code[TUNE_FIELDS[key][0]]
+        for value, whose in ((claimed, "the code's"), (TUNE_FABLE[key], "the second body's")):
+            if 'choices' in measure:
+                on_line = value in measure['choices']
+            else:
+                steps = (value - measure['min']) / measure['step']
+                on_line = measure['min'] <= value <= measure['max'] and abs(steps - round(steps)) < 1e-6
+            if not on_line:
+                line = measure.get('choices') or f'{measure["min"]} to {measure["max"]} by {measure["step"]}'
+                problems.append(f'{where}: the line of {key} ({line}) does not hold {whose} {json.dumps(value)}')
+        for held in measure['held']:
+            at_end = tuned_body(code, {key: held['end']})
+            problems += body_drift(held, at_end, f'{where}: with {key} at {json.dumps(held["end"])}')[:4]
+        problems += body_drift(measure['after'], code, f'{where}: with {key} put back')[:4]
+    # A measure that will not go back where the code has it is found again under every measure after it.
+    return problems[:12] + [f'{where}: and {len(problems) - 12} more of the kind'] * (len(problems) > 12)
+
+
+def tune_body_drift(chrome, where, code):
+    """TUNE_BODY_TEST on the page that is open; it leaves the first body in hand again."""
+    chrome.evaluate(TUNE_DRIVER_JS)
+    bodies = chrome.evaluate('tuned.bodies()')
+    if len(bodies) != 2:
+        return [f'{where}: it offers {len(bodies)} bodies to start from, not two']
+    held = chrome.evaluate(f'(tuned.body({json.dumps(bodies[1])}), tuned.read())')
+    chrome.evaluate(f'tuned.body({json.dumps(bodies[0])})')
+    return body_drift(held, tuned_body(code, TUNE_FABLE), f'{where}: with the second body in hand')[:8]
+
+
+def tune_ankle_drift(chrome, page, where, code):
+    """The ankle's part of TUNE_MEASURES_TEST. The page is opened on a library whose ankle is one that no measure
+    gives; it must hold that ankle on opening and with another measure changed, give it up for the one that a
+    thicker leg gives, and come back to it with the leg put back."""
+    derived = tuned_body(code, {TUNE_ANKLE_MOVERS[0]: code[TUNE_FIELDS[TUNE_ANKLE_MOVERS[0]][0]] + 1})[TUNE_ANKLE]
+    odd = {**code, TUNE_ANKLE: min(code[TUNE_ANKLE], derived) - 0.75}
+    chrome.add_init_script(TUNE_ODD_ANKLE_JS % odd[TUNE_ANKLE])
+    chrome.open(page)
+    chrome.evaluate(TUNE_DRIVER_JS)
+    apart, thick = next(key for key in TUNE_FIELDS if key not in TUNE_ANKLE_MOVERS), TUNE_ANKLE_MOVERS[0]
+    # Each of the two measures taken to the far end of its line, read, and put back where the code has it.
+    back = {key: code[TUNE_FIELDS[key][0]] for key in (apart, thick)}
+    held = chrome.evaluate("""(back => {
+      const taken = key => {
+        tuned.far(key);
+        const held = { at: tuned.line().at, ...tuned.read() };
+        tuned.set(back[key]);
+        return held;
+      };
+      return { opened: tuned.read(), apart: taken(%s), thick: taken(%s), after: tuned.read() };
+    })(%s)""" % (json.dumps(apart), json.dumps(thick), json.dumps(back)))
+    told = f'{where}: on a library whose ankle is {odd[TUNE_ANKLE]}, which no measure gives'
+    return [problem for numbers, want, when in (
+        (held['opened'], odd, 'on opening'),
+        (held['apart'], tuned_body(odd, {apart: held['apart']['at']}), f'with {apart} at {held["apart"]["at"]}'),
+        (held['thick'], tuned_body(odd, {thick: held['thick']['at']}), f'with {thick} at {held["thick"]["at"]}'),
+        (held['after'], odd, 'with both put back')) for problem in body_drift(numbers, want, f'{told}, {when}')[:4]]
+
+
+def tune_links_drift(chrome, url, where):
+    """TUNE_LINKS_TEST on the page at a URL of its own."""
+    def opened(address, script):
+        chrome.open(address)
+        chrome.evaluate(TUNE_DRIVER_JS)
+        return chrome.evaluate(script)
+
+    left = opened(url, TUNE_LEAVE_JS)
+    blocks, text, problems = left['blocks'], left['text'] or '', []
+    if len(blocks) != 2 or len(set(blocks.values())) != 2:
+        return [f'{where}: its two bodies, each changed, do not print two blocks']
+    again = opened(left['href'], 'Object.fromEntries(tuned.bodies().map(body => (tuned.body(body), [body, tuned.code()])))')
+    problems += [f'{where}: opened again by its address, it does not hold the body "{body}" as it was left'
+                 for body, block in blocks.items() if again.get(body) != block]
+    links = re.findall(r'^https?://\S+$', text, re.MULTILINE)
+    if not any('ankle' in line for line in text.splitlines() if line not in links):
+        problems.append(f'{where}: what it sends for a thicker leg does not name the ankle, which moved with it')
+    if len(links) != 2:
+        problems.append(f'{where}: with both bodies changed, what it sends has {len(links)} '
+                        f'link{"" if len(links) == 1 else "s"}, not one for each')
+    elif sorted(opened(link, 'tuned.code()') for link in links) != sorted(blocks.values()):
+        problems.append(f'{where}: the links that it sends do not open on the two bodies as they were sent')
+    return problems
+
+
+@contextmanager
+def served(root=ROOT):
+    """A server of a folder on a free local port, for a page that needs an address of its own. Yields its URL, which
+    ends with a slash. It takes a page's thirty requests at once without turning any away."""
+    import http.server
+    import threading
+
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+    class Server(http.server.ThreadingHTTPServer):
+        request_queue_size = 64
+        daemon_threads = True
+
+    server = Server(('127.0.0.1', 0), functools.partial(Handler, directory=str(root)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield f'http://127.0.0.1:{server.server_address[1]}/'
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 def one_file(page, out):
-    """Writes a page out as one file, with every script that it loads from this repository written into it, so that it
-    works when sent to someone without the repository. Returns the path written."""
-    def inline(tag):
-        script = (page.parent / tag['src']).read_text(encoding='utf-8')
-        if '</script' in script:
-            raise ValueError(f"{tag['src']} contains '</script', which would end the inline script early")
-        return f'<script>\n{script}\n</script>'
+    """Writes a page out as one file, with every script and stylesheet that it loads from this repository written
+    into it, so that it works when sent to someone without the repository. What a page cannot carry in its text (the
+    face that a stylesheet loads, an icon, a link to another page) is named where the repository is published (SITE),
+    so that the file finds it with a network and does without it otherwise: the kit's stand-in face holds the page's
+    lines where the face cannot be fetched (lib/style/site/notebook.css). Returns the path written."""
+    def published(path, folder):
+        return SITE + (folder / path).resolve().relative_to(ROOT).as_posix()
+
+    def script(tag):
+        # A script that writes "</script" (in a comment or a string), in capitals or not, would end the inline script
+        # there; written "<\/script", it reads the same to JavaScript in either place.
+        source = (page.parent / tag['src']).read_text(encoding='utf-8')
+        return '<script>\n%s\n</script>' % re.sub('</(script)', r'<\\/\1', source, flags=re.IGNORECASE)
+
+    def sheet(tag):
+        # A stylesheet that writes "</style" (in a picture given as a data: address, or a comment) is treated as a
+        # script that writes "</script": "<\/style" reads the same in a quoted address.
+        path = page.parent / tag['href']
+        text = re.sub('</(style)', r'<\\/\1', path.read_text(encoding='utf-8'), flags=re.IGNORECASE)
+
+        # A file that the stylesheet names from its own folder; one written into it (a data: address) stays as it is.
+        def address(found):
+            link = next(group for group in found.groups() if group is not None)
+            return found[0] if layout.EXTERNAL.match(link) else found[0].replace(link, published(link, path.parent))
+        return f'<style>\n{layout.CSS_URL.sub(address, text)}\n</style>'
+
+    # What is written in is kept aside while the page's own paths are rewritten, so that no path inside it is.
+    kept = []
+
+    def keep(text):
+        kept.append(text)
+        return f'\0{len(kept) - 1}\0'
+
+    text = LOCAL_SCRIPT.sub(lambda tag: keep(script(tag)), page.read_text(encoding='utf-8'))
+    text = LOCAL_SHEET.sub(lambda tag: keep(sheet(tag)), text)
+    text = LOCAL_PATH.sub(lambda found: f"{found['quote']}{published(found['path'], page.parent)}{found['quote']}", text)
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(LOCAL_SCRIPT.sub(inline, page.read_text(encoding='utf-8')), encoding='utf-8')
+    out.write_text(re.sub(r'\0(\d+)\0', lambda found: kept[int(found[1])], text), encoding='utf-8')
     return out
 
 

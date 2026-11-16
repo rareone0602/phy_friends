@@ -3,46 +3,297 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fbf9f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#3d3c39" media="(prefers-color-scheme: dark)">
 <title>phy's fwiends · feelings</title>
 <script>
-  // The face starts loading before the style below asks for it, but not on a page opened from disk, where a browser
-  // refuses a font fetched this way and the style loads it instead.
+  // The face starts loading before the stylesheet asks for it (lib/style/site/notebook.css), but not on a page opened
+  // from disk, where a browser refuses a font fetched this way and the stylesheet loads it instead.
   if (location.protocol !== 'file:') document.head.append(Object.assign(document.createElement('link'),
     { rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: '', href: '../lib/style/site/fonts/ShantellSans-Latin.woff2' }));
 </script>
+<link rel="stylesheet" href="../lib/style/site/notebook.css">
+<link rel="stylesheet" href="../lib/style/site/pencil.css">
 <style>
-  @font-face {
-    font-family: 'Shantell Sans'; font-style: normal; font-weight: 300 800; font-display: swap;
-    src: url('../lib/style/site/fonts/ShantellSans-Latin.woff2') format('woff2');
+  /* The feelings sheet: a bar with the title and sit or stand, then a stage that plays one friend in one feeling, and
+     under it (beside it on a wider screen) one slice of the sheet of every friend in every feeling. Every block is a
+     whole number of rules tall, so that the words in it sit on the rules. A tool, so at the kit's dial (50). Green marks
+     one thing: the chosen pair's cell. */
+  :root {
+    --band: 2;                             /* The bar is blank paper; the rules begin under it. */
+    --bar: calc(var(--L) * 2);
+    --cell-rules: 3;                       /* A cell's figure in a slice, in rules, with its name on the next. */
+    --sheet-cell: 72px;                    /* A cell of the whole sheet. */
+    /* The stage on a phone, which stays at the top of the screen: about a third of it, in whole rules, from seven to
+       nine. Its first rule holds the caption; the drawing, a square, stands on the rest, at the right, leaving the
+       left for the caption's note and "play". The small viewport's height, so that the stage keeps its size while the
+       browser's toolbars come and go. */
+    --stage-height: calc(var(--L) * 8);
+    --fig: min(calc(var(--stage-height) - var(--L)), calc(100vw - var(--column-left) - var(--column-right) - 96px));
+    --overhang: 6px;                       /* Paper under that stage, below its ground line. */
+    -webkit-tap-highlight-color: transparent;  /* Safari's grey box on a tap; the keyboard's focus keeps its mark. */
   }
-  :root { --paper: #fbf9f3; --ink: #3d3c39; --ink-2: #6d6a63; --rule: #cfdbe8; --cell: 132px; }
-  body { margin: 0; padding: 24px; background: var(--paper); color: var(--ink); font: 14px/1.4 ui-monospace, Menlo, monospace; }
-  p { margin: 0 0 16px; color: var(--ink-2); }
-  label { cursor: pointer; }
-  table { border-collapse: collapse; }
-  th { font-weight: 400; color: var(--ink-2); padding: 4px 6px; white-space: nowrap; }
-  thead th { position: sticky; top: 0; background: var(--paper); z-index: 1; }
-  tbody th { text-align: right; }
-  td { padding: 0; border-bottom: 1px solid var(--rule); }
-  .cell { width: var(--cell); height: var(--cell); }
-  .cell svg { display: block; width: 100%; height: 100%; overflow: visible; }
-  /* A feeling's mark, under its name, as a scene or a live page shows it: in the hand, bold, in ink-2. */
-  .mark { display: flex; justify-content: center; align-items: flex-end; height: 32px; margin-top: 4px;
-    font: 600 28px/1 'Shantell Sans', sans-serif; font-variation-settings: 'INFM' 100, 'BNCE' 50; }
+  @supports (height: round(nearest, 1px, 1px)) {
+    :root { --stage-height: clamp(calc(var(--L) * 7), round(nearest, 34svh, var(--L)), calc(var(--L) * 9)); }
+  }
+  /* The sheet is the page's one wide thing, as props.html's shelf is, so it takes the window's width; a friend's tail or
+     ears that reach past the edge never scroll the page. */
+  main { max-width: none; overflow-x: clip; }
+  /* What the keyboard focuses, or the browser finds, is brought clear of the stage that stays at the top of a phone. */
+  html { scroll-padding-top: calc(var(--stage-height) + var(--overhang)); }
+
+  /* ---- The bar: the title, short, and sit or stand at the right, as tune.html's bar has its title and its buttons. */
+  body > header.bar { display: flex; align-items: center; gap: 16px; height: var(--bar); max-width: none; padding-top: 0; }
+  .bar h1 { font-size: 31px; line-height: var(--bar); height: var(--bar); top: 0; white-space: nowrap; flex: none; }
+  .bar .choice { margin-left: auto; margin-right: 8px; flex-wrap: nowrap; }  /* The ring round "stand" stays on the screen. */
+
+  /* ---- Choices: plain words, the chosen one ringed, as the nav rings the current page. The radio itself is
+     invisible and lies over its words, a little larger than them, so that it is at least 44px to touch. */
+  .choice { display: flex; flex-wrap: wrap; column-gap: 1.6em; margin: 0; padding: 0; border: 0; min-width: 0; }
+  .choice label { position: relative; display: block; min-height: var(--L); line-height: var(--L); padding: 0 2px; cursor: pointer;
+    color: var(--ink-2); touch-action: manipulation; }
+  .choice label > span { position: relative; top: var(--sit); display: block; white-space: nowrap; }
+  .choice input { position: absolute; left: 50%; top: 50%; height: max(44px, 100%); width: max(44px, calc(100% + 16px));
+    transform: translate(-50%, -50%); margin: 0; opacity: 0; cursor: pointer; z-index: 1; }
+  .choice label:has(:checked) { color: var(--ink); }
+  .choice label:has(:checked) > span::before { content: ''; position: absolute; inset: -8px -16px -9px -14px; pointer-events: none;
+    background: var(--mark-ring) 0 0 / 100% 100% no-repeat; }
+  .choice label:has(:focus-visible) > span { outline: 1.5px dashed var(--ink-2); outline-offset: 12px; border-radius: 3px; }
+  .choice label:hover { color: var(--ink); }
+
+  /* ---- The stage: the chosen friend, large, on its ground, playing the chosen feeling, with its caption. On a phone
+     it is a blank band across the paper that stays at the top of the screen while the slice scrolls under it, the
+     caption on its first rule and the friend standing on its last; on a wider screen it is the left column, the
+     caption under the figure. The whole figure is the place to tap; the words over it let a tap through. */
+  .sheet { position: relative; }
+  .stage { position: sticky; top: 0; z-index: 3; display: grid; grid-template: 'all' minmax(0, 1fr) / minmax(0, 1fr);
+    height: var(--stage-height); margin: 0 calc(var(--column-right) * -1) 0 calc(var(--column-left) * -1);
+    padding: 0 var(--column-right) 0 var(--column-left);
+    background: linear-gradient(var(--margin), var(--margin)) var(--margin-x) 0 / 1px 100% no-repeat, var(--paper); }
+  .figure { grid-area: all; align-self: end; position: relative; display: flex; align-items: flex-end; justify-content: flex-end;
+    height: calc(var(--stage-height) - var(--L)); cursor: pointer; border-radius: 3px;
+    touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .figure:focus { outline: none; }
+  .figure:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: 4px; }
+  /* The ground, the kit's mark over the rule at the figure's bottom edge, through the graphite filter. */
+  .figure::after { content: ''; position: absolute; left: -8px; right: -8px; top: calc(100% - 5px); height: 8px; pointer-events: none;
+    background: var(--mark-ground) 0 0 / 100% 100% no-repeat; filter: url(#graphite); }
+  .figure .drawing { width: var(--fig); }
+  .figure .loading { margin: 0; align-self: flex-end; font-size: 15px; }
+  .side { grid-area: all; position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; min-width: 0;
+    pointer-events: none; }
+  .side > * { margin: 0; }
+  .caption { --hand: 50; font: 300 22px/var(--L) var(--face); position: relative; top: var(--sit); max-width: 100%; overflow-wrap: break-word; }
+  /* Claude's note, on the rules under the caption, over the top of its square, which Claude, seated and short, leaves
+     empty. */
+  .aside { font-size: 15px; color: var(--ink-2); position: relative; top: var(--sit); text-wrap: balance; max-width: min(100%, 15em); }
+  .side .play { margin: var(--L) 0 0 3px; pointer-events: auto; }  /* A rule under the words, clear of their descenders. */
+  .play::after { content: ''; position: absolute; inset: -7px 0; }  /* At least 44px to touch. */
+  /* Under the band, a strip of paper, so that what scrolls under the band goes out of sight below its ground line. */
+  @media (max-width: 639px) {
+    .stage::before { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: var(--overhang); pointer-events: none;
+      background: inherit; }
+  }
+
+  /* A friend's drawing, a square that holds the rig (PhyFriends.mount) and its mark, and whose width is the unit by
+     which the mark is placed, as lib/fwiends/src/live.js places it. */
+  .drawing { position: relative; flex: none; aspect-ratio: 1 / 1; container-type: inline-size; }
+  .drawing > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  /* A feeling's mark, by the friend's head as a live page shows it: in the hand, pressed harder, in ink-2. */
+  .feeling-mark { position: absolute; left: 0; top: 0; pointer-events: none; white-space: pre; line-height: 1; --hand: 50;
+    font-family: var(--face); font-weight: 600; color: var(--ink-2); transform-origin: 50% 100%; }
+
+  /* ---- The slices */
+  .slices { min-width: 0; container-type: inline-size; }
+  .slices .choice { margin-top: var(--L); }
+  .options { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 1.6em; }
+  .options .check { position: relative; display: block; height: var(--L); line-height: var(--L); cursor: pointer; }
+  .options .check > span { position: relative; top: var(--sit); }
+  .options .check input { position: relative; top: var(--sit); }
+  .options .check::after { content: ''; position: absolute; inset: -7px -6px; }  /* At least 44px to touch. */
+  .grid { min-height: calc(var(--L) * 4); }
+  .grid > .loading { margin: 0; position: relative; top: var(--sit); font-size: 15px; }
+
+  /* A cell: a friend's still, standing on a rule, with its name or its feeling on the next rule. */
+  .cells { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 6px; }
+  .cell { position: relative; display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit;
+    cursor: pointer; border-radius: 3px; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .cell:focus { outline: none; }
+  .cell:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: 2px; }
+  .cell .fig { position: relative; display: flex; align-items: flex-end; justify-content: center; height: calc(var(--L) * var(--cell-rules)); }
+  .cell .drawing { width: min(100%, calc(var(--L) * var(--cell-rules))); }
+  .cell .label { --hand: 50; display: block; height: var(--L); font: 300 15px/var(--L) var(--face); position: relative; top: var(--sit);
+    white-space: nowrap; text-align: center; color: var(--ink-2); }
+  .cell[aria-current="true"] .label { color: var(--ink); }
+  .cells .feeling-mark { font-size: max(15px, calc(44 * 100cqw / 340)); }
+  /* The chosen pair's cell: the ring, round "this one", in green, the page's one colour, drawn round the friend. */
+  .cell[aria-current="true"] .fig::before { content: ''; position: absolute; inset: -2px -6px -14px; pointer-events: none; z-index: 1;
+    background: var(--green); -webkit-mask: var(--mark-ring) 0 0 / 100% 100% no-repeat; mask: var(--mark-ring) 0 0 / 100% 100% no-repeat; }
+
+  /* The whole sheet: a row for each friend and a column for each feeling, in a box that scrolls by itself, with the
+     friends' names held at its left and the feelings' at its top. Its rows are ruled, since the page's rules stay
+     where they are while it scrolls. On a phone it runs across the paper, as the stage does, margin line and all. */
+  .sheet-box { --margin-line: linear-gradient(var(--margin), var(--margin)) var(--margin-x) 0 / 1px 100% no-repeat;
+    position: relative; isolation: isolate; width: fit-content; max-width: calc(100% + var(--column-left) + var(--column-right));
+    margin: 0 calc(var(--column-right) * -1) 0 calc(var(--column-left) * -1); max-height: calc(100svh - var(--stage-height) - env(safe-area-inset-bottom, 0px));
+    overflow: auto; overscroll-behavior-x: contain; background: var(--margin-line), var(--paper); }
+  .sheet-box table { border-collapse: separate; border-spacing: 0; }
+  .sheet-box th { --hand: 50; padding: 0; font: 300 15px/1.2 var(--face); color: var(--ink-2); background: var(--paper); white-space: nowrap; }
+  /* The feelings' names keep clear of the paper under the stage when the sheet is scrolled up to it. */
+  .sheet-box thead th { position: sticky; top: 0; z-index: 2; padding: calc(var(--overhang) + 2px) 4px 4px; vertical-align: bottom;
+    text-align: center; }
+  .sheet-box tbody th { position: sticky; left: 0; z-index: 2; padding: 0 8px 0 var(--column-left); text-align: right; color: var(--ink); }
+  .sheet-box thead th:first-child { left: 0; z-index: 3; }
+  .sheet-box :is(tbody th, thead th:first-child) { background: var(--margin-line), var(--paper); }
+  .sheet-box td, .sheet-box tbody th { border-bottom: 1px solid var(--rule); }
+  .sheet-box td { padding: 0; }
+  .sheet-box .head-mark { display: flex; justify-content: center; align-items: flex-end; height: 24px; margin-top: 2px;
+    font: 600 20px/1 var(--face); }
+  .sheet-box .cell .fig { width: var(--sheet-cell); height: var(--sheet-cell); }
+  .sheet-box .cell .drawing { width: var(--sheet-cell); }
+  .sheet-box .cell[aria-current="true"] .fig::before { inset: 0 -2px -6px; }
+
+  /* ---- The foot: what the page is, the note for a review, folded, and the footer, which ends with room enough to be
+     read above a browser's toolbar that floats over the bottom of the screen. */
+  .about { margin: calc(var(--L) * 2) 0 0; font-size: 15px; color: var(--ink-2); position: relative; top: var(--sit); }
+  .review { max-width: 42em; }
+  body > footer { padding-bottom: max(calc(var(--L) * 3), calc(env(safe-area-inset-bottom, 0px) + var(--L) * 2)); }
+  /* The way back to the gallery, 44px to touch: the kit's reach for small print, taken further down, where the
+     footer's own room is, since the footer clips what reaches above it. */
+  body > footer a[href]::after { inset: -6px -3px -18px; }
+  .review summary { display: block; width: fit-content; height: var(--L); font-size: 15px; color: var(--ink-2); cursor: pointer; list-style: none;
+    position: relative; top: var(--sit); }
+  .review summary::-webkit-details-marker { display: none; }
+  .review summary::after { content: ''; display: inline-block; width: .8em; height: .6em; margin-left: .4em; vertical-align: .05em;
+    background: var(--mark-caret) center / contain no-repeat; }
+  .review[open] summary::after { transform: rotate(180deg); }
+  .review summary::before { content: ''; position: absolute; inset: -7px -4px; }  /* At least 44px to touch. */
+  .review summary:hover { color: var(--ink); }
+  .review summary:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: 3px; border-radius: 3px; }
+  .review .doc { margin-top: 0; font-size: 15px; color: var(--ink-2); }
+
+  /* A slice too narrow for the three names on one rule, the longest of them included ("everyone, determined",
+     "WhiteDeer's feelings"), writes each on two rules, side by side, so that a change of name never moves the cells
+     under the reader's finger. */
+  @container (max-width: 579px) {
+    .slices .choice { display: grid; grid-template-columns: repeat(3, max-content); justify-content: space-between; column-gap: 12px;
+      padding-right: 8px; }
+    .slices .choice label { min-height: calc(var(--L) * 2); }
+    .slices .choice label > span { white-space: normal; }
+    .slices .choice .line { display: block; white-space: nowrap; }
+    .slices .choice label:has(:checked) > span::before { inset: -10px -20px -14px -22px; }
+  }
+  /* A cell's name fits its column: a little smaller on a phone, and three across on the narrowest, where four would
+     leave "determined" no room. */
+  @media (max-width: 399px) { .cell .label { font-size: min(14px, 3.75vw); } }
+  @media (max-width: 359px) {
+    .cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .cell .label { font-size: 14px; }
+    /* The ring round the third choice stays on the screen. */
+    .slices .choice { font-size: 16px; column-gap: 8px; padding-right: 14px; }
+    body > header.bar { gap: 8px; }
+    .bar h1 { font-size: 26px; }
+    .bar .choice { column-gap: 1.1em; }
+    .stage .caption { font-size: 18px; }
+  }
+
+  /* Wider screens, and phones on their side: the stage is the left column, and stays in view as the slice scrolls. */
+  @media (min-width: 640px) {
+    :root { --stage-width: clamp(220px, 30vw, 380px); --fig: min(var(--stage-width), calc(var(--L) * 11), calc(100dvh - var(--L) * 6));
+      --cell-rules: 4; --sheet-cell: 96px; --stage-height: 0px; }
+    /* sit or stand ends where the stage's column ends. */
+    body > header.bar { width: fit-content; min-width: calc(var(--column-left) + var(--stage-width) + var(--column-right)); }
+    .sheet { display: grid; grid-template-columns: var(--stage-width) minmax(0, 1fr); column-gap: calc(var(--L) * 1.5); align-items: start; }
+    .stage { grid-template: 'figure' auto 'side' auto / minmax(0, 1fr); height: auto; margin: 0; padding: var(--L) 0 0; background: none; }
+    .figure { grid-area: figure; align-self: start; justify-content: center; height: var(--fig); }
+    .figure::after { left: 0; right: 0; }
+    .side { grid-area: side; pointer-events: auto; }
+    .aside { max-width: none; }
+    .stage .caption { font-size: 26px; }
+    .cells { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); column-gap: 8px; }
+    .cell .label { font-size: 18px; }
+    .sheet-box { max-height: calc(100dvh - var(--L) * 2); margin: 0; max-width: 100%; background: var(--paper); }
+    .sheet-box th { font-size: 18px; }
+    .sheet-box tbody th { padding-left: 0; }
+    .sheet-box :is(tbody th, thead th:first-child) { background: var(--paper); }
+  }
+  /* Phones on their side: the figure fits the short screen. */
+  @media (min-width: 640px) and (max-height: 500px) {
+    :root { --fig: min(var(--stage-width), calc(100dvh - var(--L) * 5)); --cell-rules: 3; }
+    .stage { padding-top: calc(var(--L) / 2); }
+  }
+
+  /* ?cell=240 draws every cell that tall. */
+  .sized .cells { grid-template-columns: repeat(auto-fill, minmax(min(var(--cell), 100%), 1fr)); }
+  .sized .cell .fig { height: var(--cell); }
+  .sized .cell .drawing { width: min(100%, var(--cell)); }
+  .sized { --sheet-cell: var(--cell); }
+
+  @media print { .stage { position: static; } .stage::before { content: none; } .sheet-box { max-height: none; overflow: visible; } .choice, .options, .review { display: none; } }
 </style>
 </head>
 <body>
-<p>every friend in every feeling of lib/fwiends/src/emotion.js. <label><input id="live" type="checkbox"> play them</label>
-  (each plays its reaction, then holds the feeling, then starts again). <label><input id="stand" type="checkbox"> stand them up</label>
-  (a standing friend adds its arms and legs). ?who=howdi,phy and ?feel=sad,cross narrow the sheet; ?live plays it and ?stand
-  stands them up; ?at=1.5 holds every cell that many seconds into its feeling (its reaction, then the feeling held), and
-  ?cell=240 draws the cells larger. under each feeling, its mark, if it has one.</p>
-<table><thead><tr id="feelings"><th></th></tr></thead><tbody id="rows"></tbody></table>
+<script src="../lib/style/site/graphite.js"></script>
+<header class="bar">
+  <h1>feelings</h1>
+  <fieldset class="choice" aria-label="sit or stand">
+    <label><input type="radio" name="stance" value="sit" checked><span>sit</span></label>
+    <label><input type="radio" name="stance" value="stand"><span>stand</span></label>
+  </fieldset>
+</header>
+
+<main>
+  <div class="sheet">
+    <section class="stage" aria-label="the stage">
+      <div class="figure" role="button" tabindex="0" aria-label="play phy, happy again">
+        <div class="drawing"><p class="loading">drawing…</p></div>
+      </div>
+      <div class="side">
+        <p class="caption" aria-live="polite"><span id="who">phy</span><span id="what-part">, <span id="what">happy</span></span></p>
+        <p class="aside" id="claude-note" hidden>no feelings: the movement of <span id="claude-feeling">happy</span> alone, seated.</p>
+        <button class="btn play" id="play" type="button" hidden>play</button>
+      </div>
+    </section>
+
+    <section class="slices" aria-label="the sheet">
+      <fieldset class="choice" aria-label="which slice of the sheet">
+        <label><input type="radio" name="slice" value="feeling" checked><span><span class="line">everyone,</span> <span class="line" id="slice-feeling">happy</span></span></label>
+        <label><input type="radio" name="slice" value="friend"><span><span class="line" id="slice-friend">phy's</span> <span class="line" id="slice-friend-what">feelings</span></span></label>
+        <label><input type="radio" name="slice" value="sheet"><span><span class="line">the whole</span> <span class="line">sheet</span></span></label>
+      </fieldset>
+      <div class="options">
+        <label class="check"><input type="checkbox" id="live"><span>play them all</span></label>
+      </div>
+      <div class="grid" id="grid"><p class="loading">drawing…</p></div>
+    </section>
+  </div>
+
+  <p class="about">every friend in every feeling of the emotion library.</p>
+  <details class="review">
+    <summary>for a review</summary>
+    <div class="doc">
+      <ul>
+        <li><code>?who=howdi,phy</code> and <code>?feel=sad,cross</code> narrow the sheet to those friends and feelings, and open it on the whole sheet</li>
+        <li><code>?live</code> plays them all, and <code>?stand</code> stands them up</li>
+        <li><code>?at=1.5</code> holds the stage and every cell that many seconds into the feeling: its reaction, then the feeling held</li>
+        <li><code>?cell=240</code> draws the cells that many pixels tall</li>
+        <li>every feeling is in <code>lib/fwiends/src/emotion.js</code></li>
+      </ul>
+    </div>
+  </details>
+</main>
+
+<footer>
+  <ul>
+    <li>characters belong to the people named under them on the <a href="../index.html">gallery</a></li>
+  </ul>
+</footer>
 
 <script src="../lib/fwiends/src/phyfriends.js"></script>
 <script src="../lib/fwiends/src/anim.js"></script>
 <script src="../lib/fwiends/src/emotion.js"></script>
+<script src="../lib/fwiends/src/live.js"></script>
 <script src="../lib/fwiends/characters/howdi/howdi.js"></script>
 <script src="../lib/fwiends/characters/yuanyuan/yuanyuan.js"></script>
 <script src="../lib/fwiends/characters/phy/phy.js"></script>
@@ -64,83 +315,431 @@
 <script src="../lib/fwiends/characters/whitedeer/whitedeer.js"></script>
 <script src="../lib/fwiends/characters/jiaoyue/jiaoyue.js"></script>
 <script src="../lib/fwiends/characters/claude/claude.js"></script>
+<script src="../lib/fwiends/src/cast.js"></script>
+<script src="../lib/fwiends/characters/cast.js"></script>
 <script>
-  // A review sheet for the emotion library: a row per friend and a column per feeling, drawn still
-  // (the feeling's face) or playing (its reaction, then the feeling held, over and over), seated or
-  // standing. Claude's row shows what the library gives a friend that shows no feelings: the movement
-  // alone, seated, since it has no standing figure.
+  // A review sheet for the emotion library (lib/fwiends/src/emotion.js). A friend and a feeling are always chosen:
+  // the stage plays that pair (its reaction, then the feeling held, again every LOOP_SECONDS), and the grid shows one
+  // slice of the sheet of every friend in every feeling, drawn still: every friend in the chosen feeling, the chosen
+  // friend in every feeling, or the whole sheet. A tap in a slice chooses the name that the slice does not fix (both,
+  // on the whole sheet). Claude shows what the library gives a friend that shows no feelings: the movement alone,
+  // seated, since it has no standing figure. Under reduced motion, or the reader's "keep still"
+  // (PhyFriends.live.still), the stage holds the feeling's face and plays it once when asked, and a playing slice
+  // shows only the faces, as a live page does.
   const PF = PhyFriends, A = PF.anim, E = PF.emotion;
-  const LOOP_SECONDS = 6;   // A playing cell starts its feeling again this often.
-  const VIEW = { w: 300, h: 300, x: 150, y: 150, scale: 0.95, rotate: 0 };  // Room for ears and a hop.
-  const STANDING_VIEW = { ...VIEW, y: 165, scale: 0.85 };                  // Room for the ears of a friend standing.
+  const LOOP_SECONDS = 6;  // The stage, and a playing slice, start the feeling again this often.
+  // The views, in head units: a square whose bottom edge is the friend's ground (PhyFriends.standingView), with room
+  // above for a hop and for the ears of a friend standing, so that a friend keeps its size as it stands up.
+  const STAGE_BOX = 360, CELL_BOX = 340;
+  const MARK = PF.live.MARK;  // Where a live page shows a feeling's mark, and how large.
   const query = new URLSearchParams(location.search);
-  const pick = (key, all) => (query.get(key) ? query.get(key).split(',').filter(name => all.includes(name)) : all);
-  const friends = pick('who', PF.list()), feelings = pick('feel', E.names);
-  const at = query.has('at') ? Number(query.get('at')) : null;  // Seconds into each feeling for a still, or the face alone.
-  if (query.has('cell')) document.documentElement.style.setProperty('--cell', `${Number(query.get('cell'))}px`);
+  // The names a query parameter keeps, in its order, or null if it keeps none.
+  const pick = (key, all) => {
+    const kept = (query.get(key) || '').split(',').filter(name => all.includes(name));
+    return kept.length ? kept : null;
+  };
+  const narrowed = { friends: pick('who', PF.list()), feelings: pick('feel', E.names) };
+  const friends = narrowed.friends || PF.list(), feelings = narrowed.feelings || E.names;
+  const at = query.has('at') ? Number(query.get('at')) || 0 : null;  // Seconds into each feeling for a still, or the face alone.
+  if (query.has('cell') && Number(query.get('cell')) > 0) {
+    document.documentElement.style.setProperty('--cell', `${Number(query.get('cell'))}px`);
+    document.documentElement.classList.add('sized');
+  }
+  const named = name => PF.cast.friend(name).name;  // A friend's name as its owner writes it.
+  // A friend that shows no feelings (E.fits) plays a feeling's movement alone, and is named for that.
+  const feels = name => E.fits(name);
+  const pairName = (name, feeling) => `${named(name)}, ${feels(name) ? feeling : `the movement of ${feeling}`}`;
+  const reduced = () => PF.live.still.matches;
+  const $ = selector => document.querySelector(selector);
 
-  const live = document.getElementById('live'), stand = document.getElementById('stand');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  live.checked = query.has('live');
-  stand.checked = query.has('stand');
-  let start = 0, cells = [];
+  const state = {
+    friend: friends.includes('phy') ? 'phy' : friends[0],
+    feeling: feelings.includes('happy') ? 'happy' : feelings[0],
+    slice: narrowed.friends || narrowed.feelings ? 'sheet' : 'feeling',  // A narrowed sheet opens whole, as it always has.
+    stance: query.has('stand') ? 'stand' : 'sit',
+    live: query.has('live'),
+  };
 
-  for (const feeling of feelings) {
-    const mark = E.mark(feeling);
-    document.getElementById('feelings').insertAdjacentHTML('beforeend',
-      `<th>${feeling}<div class="mark" aria-hidden="true">${mark ? E.markMarkup(mark.text) : ''}</div></th>`);
+  // ---- A friend in a feeling: its rig, the clip it plays and the still it holds, and the mark by its head.
+
+  function figureOf(drawing, name, feeling, { box, mark }) {
+    const spec = PF.get(name), view = PF.standingView(spec, box);
+    const rig = PF.mount(drawing, spec, { view, bg: 'page' });
+    rig.svg.setAttribute('aria-hidden', 'true');
+    // Weighed for the friend (anim.weighed), as a page or a scene plays a feeling: a hop for joy trails its ears.
+    const clip = A.weighed(E.feel(feeling, { spec: name }), { spec: name });
+    const still = at === null ? E.face(feeling, { spec: name }) : clip(at);
+    // A friend that shows no feelings shows no mark either, as on a live page.
+    const shown = mark && E.fits(spec) ? E.mark(feeling) : null;
+    let node = null;
+    if (shown) {
+      node = document.createElement('span');
+      node.className = 'feeling-mark';
+      node.setAttribute('aria-hidden', 'true');
+      node.innerHTML = E.markMarkup(shown.text);
+      drawing.appendChild(node);
+    }
+    return { name, feeling, spec, view, rig, clip, still, shown, node, lifts: {} };
   }
 
-  // Mounts a cell for every friend and feeling, seated or standing as the checkbox says.
-  function build() {
-    const stance = stand.checked ? 'stand' : 'sit', view = stand.checked ? STANDING_VIEW : VIEW;
-    const rows = document.getElementById('rows');
-    rows.textContent = '';
+  // Poses a figure in its stance: a partial pose (a moment of its clip, or its still) laid over the rest.
+  function pose(figure, partial) {
+    figure.rig.setPose(A.sample({ ...partial, stance: state.stance }), true);
+  }
+
+  // Places a figure's mark as a live page does (lib/fwiends/src/live.js showMark): by the right ear, just above the
+  // head as the stance lifts it, or lower and drifting up for a mark that repeats. look is how E.markAt says it looks,
+  // null for a mark held still, or false while a mark that repeats is between its showings.
+  function placeMark(figure, look = null) {
+    const node = figure.node;
+    if (!node) return;
+    node.hidden = look === false;
+    if (look === false) return;
+    const place = figure.shown.every ? MARK.drifting : MARK, unit = `100cqw / ${figure.view.w}`;
+    const lift = figure.lifts[state.stance] ??= PF.riseOf(figure.spec, A.sample({ ...figure.still, stance: state.stance }));
+    const { opacity = 1, scale = 1, rise = 0 } = look || {};
+    Object.assign(node.style, {
+      left: `calc(${figure.view.x + place.x} * ${unit})`, top: `calc(${figure.view.y - lift + place.y} * ${unit})`,
+      fontSize: node.closest('.cells') ? '' : `calc(${MARK.size} * ${unit})`, opacity: String(opacity),
+      transform: `translate(-50%, calc(-100% - ${rise} * ${unit})) scale(${scale}) rotate(-2deg)`,
+    });
+  }
+
+  // How a figure's mark looks u seconds into its feeling: a mark that repeats (the z of sleep) shows every `every`
+  // seconds, drifting up, for MARK.seconds each time; any other shows once, as the feeling plays.
+  function markLook(figure, u) {
+    if (!figure.shown) return null;
+    if (!figure.shown.every) return E.markAt(u, LOOP_SECONDS - u);
+    const age = u % figure.shown.every;
+    return age < E.MARK.seconds ? E.markAt(age, E.MARK.seconds - age, { drifting: true }) : false;
+  }
+
+  // ---- The stage
+
+  const stage = { box: $('.figure'), drawing: $('.figure .drawing'), figure: null, start: 0, once: false };
+
+  // Draws the chosen friend in the chosen feeling on the stage, and plays it from the start; under reduced motion, it
+  // holds the feeling's face until it is asked to play.
+  function showStage() {
+    stage.figure = figureOf(stage.drawing, state.friend, state.feeling, { box: STAGE_BOX, mark: true });
+    $('#who').textContent = named(state.friend);
+    $('#what').textContent = state.feeling;
+    $('#what-part').hidden = !feels(state.friend);
+    $('#claude-note').hidden = feels(state.friend);
+    $('#claude-feeling').textContent = state.feeling;
+    replay({ asked: false });
+  }
+
+  // Plays the stage's feeling again from its start. Asked for, it plays once under reduced motion too.
+  function replay({ asked = true } = {}) {
+    stage.start = performance.now();
+    stage.once = asked && reduced();
+    labelStage();
+    schedule();
+  }
+
+  function labelStage() {
+    const pair = pairName(state.friend, state.feeling);
+    stage.box.setAttribute('aria-label', reduced() || at !== null ? `play ${pair}` : `play ${pair} again`);
+    $('#play').hidden = !(reduced() && at === null);
+  }
+
+  // Draws the stage at `now`, and says whether it needs another frame. ?at holds it at that moment, and reduced
+  // motion holds its still but for a playing that was asked for.
+  function drawStage(now) {
+    const figure = stage.figure;
+    if (!figure) return false;
+    const t = (now - stage.start) / 1000;
+    if (at !== null || (reduced() && !(stage.once && t < LOOP_SECONDS))) {
+      stage.once = false;
+      pose(figure, figure.still);
+      figure.rig.setTexture(0);
+      placeMark(figure);
+      return false;
+    }
+    const u = t % LOOP_SECONDS;
+    pose(figure, figure.clip(u));
+    figure.rig.setTexture(PF.pencil.variantAt(u));
+    placeMark(figure, markLook(figure, u));
+    return true;
+  }
+
+  // ---- The slices
+
+  const grid = $('#grid');
+  const ROW_BUDGET_MS = 12;  // How long the whole sheet spends adding rows in a frame, so that the page keeps answering.
+  let cells = [], liveStart = 0, slicing = 0;  // slicing counts the slices drawn, so that one no longer shown stops.
+  let stop = null;  // The whole sheet's one stop for Tab: its chosen cell, its first, or the one the arrows came to.
+
+  // The cells in view, on the screen and, on the whole sheet, inside its box: while they all play, only these move,
+  // and the rest hold their stills.
+  const inView = new Set();
+  const seen = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (isIntersecting) inView.add(target);
+      else inView.delete(target);
+    }
+  });
+
+  // The whole sheet's box is as tall as its rows or as the screen, neither of them a whole number of rules. A margin
+  // under it makes up the rest of a rule, so that the words after it sit on the page's rules.
+  const onRules = new ResizeObserver(entries => {
+    for (const { target: box } of entries) {
+      const rule = parseFloat(getComputedStyle(box).getPropertyValue('--L')), height = box.getBoundingClientRect().height;
+      box.style.marginBottom = height ? `${(Math.ceil(height / rule - 1e-3) * rule - height).toFixed(2)}px` : '';
+    }
+  });
+
+  // Draws the chosen slice of the sheet, each cell still. The whole sheet, some 480 drawings, comes in a few rows a
+  // frame.
+  function showSlice() {
+    const drawing = ++slicing;
+    onRules.disconnect();
+    seen.disconnect();
+    inView.clear();
+    grid.textContent = '';
     cells = [];
-    for (const name of friends) {
-      const row = document.createElement('tr');
-      row.innerHTML = `<th>${name}</th>`;
-      for (const feeling of feelings) {
-        const cell = document.createElement('td'), box = document.createElement('div');
-        box.className = 'cell';
-        cell.appendChild(box);
-        row.appendChild(cell);
-        const rig = PF.mount(box, name, { view, bg: false });
-        rig.svg.setAttribute('role', 'img');
-        rig.svg.setAttribute('aria-label', `${name}, ${feeling}${stand.checked ? ', standing' : ''}`);
-        // Weighed for the friend (anim.weighed), as a page or a scene plays a feeling: a hop for joy trails its ears.
-        const clip = A.weighed(E.feel(feeling, { spec: name }), { spec: name }), still = at === null ? E.face(feeling, { spec: name }) : clip(at);
-        cells.push({ rig, stance, clip, still: A.sample({ ...still, stance }) });
+    stop = null;
+    liveStart = performance.now();
+    if (state.slice === 'sheet') {
+      const { box, body } = wholeSheet();
+      grid.appendChild(box);
+      onRules.observe(box);
+      let next = 0;
+      const addRows = () => {
+        if (drawing !== slicing) return;
+        const until = performance.now() + ROW_BUDGET_MS;
+        while (next < friends.length && (next === 0 || performance.now() < until)) addRow(body, friends[next++]);
+        markChosen();
+        padSheet(box);
+        if (next < friends.length) requestAnimationFrame(addRows);
+      };
+      addRows();
+    } else {
+      const list = document.createElement('ul');
+      list.className = 'cells';
+      const pairs = state.slice === 'feeling' ? friends.map(name => [name, state.feeling]) : feelings.map(feeling => [state.friend, feeling]);
+      for (const [name, feeling] of pairs) {
+        const item = document.createElement('li');
+        item.appendChild(cell(name, feeling, state.slice === 'feeling' ? named(name) : feeling));
+        list.appendChild(item);
       }
-      rows.appendChild(row);
+      grid.appendChild(list);
+      markChosen();
     }
+    if (state.live) schedule();
   }
 
-  // Under reduced motion a playing cell shows only the faces, as a live page does.
+  // A cell: a button that chooses its pair, holding its friend's still and, under it, its label.
+  function cell(name, feeling, label) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'cell';
+    button.setAttribute('aria-label', pairName(name, feeling));
+    button.innerHTML = `<span class="fig"><span class="drawing"></span></span>${label ? `<span class="label"></span>` : ''}`;
+    if (label) button.querySelector('.label').textContent = label;
+    if (state.slice === 'sheet') button.tabIndex = -1;  // The whole sheet is one stop for Tab (rove).
+    const figure = figureOf(button.querySelector('.drawing'), name, feeling, { box: CELL_BOX, mark: state.slice === 'friend' });
+    pose(figure, figure.still);
+    placeMark(figure);
+    cells.push({ button, figure, moving: false });
+    seen.observe(button);
+    return button;
+  }
+
+  // The whole sheet's frame: a column for each feeling, with its mark under its name, and a body for the rows.
+  function wholeSheet() {
+    const box = document.createElement('div'), table = document.createElement('table');
+    box.className = 'sheet-box';
+    box.setAttribute('role', 'region');
+    box.setAttribute('aria-label', 'the whole sheet');
+    const head = table.createTHead().insertRow();
+    head.appendChild(document.createElement('th'));
+    for (const feeling of feelings) {
+      const th = document.createElement('th'), mark = E.mark(feeling);
+      th.scope = 'col';
+      th.textContent = feeling;
+      th.insertAdjacentHTML('beforeend', `<div class="head-mark" aria-hidden="true">${mark ? E.markMarkup(mark.text) : ''}</div>`);
+      head.appendChild(th);
+    }
+    box.appendChild(table);
+    return { box, body: table.createTBody() };
+  }
+
+  // A friend's row of the whole sheet: its name, then a cell for each feeling.
+  function addRow(body, name) {
+    const row = body.insertRow(), th = document.createElement('th');
+    th.scope = 'row';
+    th.textContent = named(name);
+    row.appendChild(th);
+    for (const feeling of feelings) row.insertCell().appendChild(cell(name, feeling, ''));
+  }
+
+  // What the keyboard brings into view inside the whole sheet's box clears the feelings' names held at its top and
+  // the friends' names held at its left.
+  function padSheet(box) {
+    const corner = box.querySelector('thead th');
+    box.style.scrollPadding = `${corner.offsetHeight}px 0 0 ${corner.offsetWidth}px`;
+  }
+
+  // Makes a cell of the whole sheet its one stop for Tab.
+  function rove(button) {
+    if (stop && stop !== button) stop.tabIndex = -1;
+    stop = button;
+    stop.tabIndex = 0;
+  }
+
+  // Rings the chosen pair's cell, which on the whole sheet becomes its stop for Tab, unless the keyboard is in the
+  // sheet already.
+  function markChosen() {
+    let chosen = null;
+    for (const { button, figure } of cells) {
+      if (figure.name === state.friend && figure.feeling === state.feeling) {
+        button.setAttribute('aria-current', 'true');
+        chosen = button;
+      } else button.removeAttribute('aria-current');
+    }
+    if (state.slice !== 'sheet' || !cells.length) return;
+    const inside = grid.contains(document.activeElement) && document.activeElement !== grid;
+    if (!stop || (chosen && chosen !== stop && !inside)) rove(chosen || cells[0].button);
+  }
+
+  // Draws the cells at `now`: each still, or, while they all play, each in view at its moment of its feeling, with its
+  // mark, or its face alone under reduced motion; a cell out of view holds its still. force redraws every cell, as a
+  // change of stance needs. Says whether they need another frame.
+  function drawCells(now, force = false) {
+    const playing = state.live && at === null;
+    if (!playing && !force) return false;
+    const t = ((now - liveStart) / 1000) % LOOP_SECONDS, faces = reduced();
+    for (const c of cells) {
+      const figure = c.figure;
+      if (playing && inView.has(c.button)) {
+        const partial = figure.clip(t);
+        pose(figure, faces ? A.faceOnly(partial) : partial);
+        placeMark(figure, faces ? null : markLook(figure, t));
+        c.moving = true;
+      } else if (c.moving || force) {
+        pose(figure, figure.still);
+        placeMark(figure);
+        c.moving = false;
+      }
+    }
+    return playing;
+  }
+
+  // ---- The names in the controls follow the chosen pair.
+
+  function labelSlices() {
+    $('#slice-feeling').textContent = state.feeling;
+    $('#slice-friend').textContent = `${named(state.friend)}'s`;
+    $('#slice-friend-what').textContent = feels(state.friend) ? 'feelings' : 'movements';
+  }
+
+  // Chooses a pair: the stage plays it, and its cell is ringed. Choosing the pair already chosen plays it again.
+  function choose(name, feeling) {
+    if (name === state.friend && feeling === state.feeling) return replay({ asked: false });
+    state.friend = name;
+    state.feeling = feeling;
+    showStage();
+    labelSlices();
+    markChosen();
+  }
+
+  // ---- One frame loop for the stage and the cells, which runs only while something moves.
+
+  let frameId = 0;
+  function schedule() {
+    if (!frameId) frameId = requestAnimationFrame(frame);
+  }
   function frame(now) {
-    if (!live.checked) return drawStill();
-    const t = ((now - start) / 1000) % LOOP_SECONDS;
-    for (const cell of cells) {
-      const partial = cell.clip(t);
-      cell.rig.setPose(A.sample({ ...(reduced.matches ? A.faceOnly(partial) : partial), stance: cell.stance }), true);
+    frameId = 0;
+    const stageMoves = drawStage(now), cellsMove = drawCells(now);
+    if (stageMoves || cellsMove) schedule();
+  }
+
+  // ---- Wiring
+
+  grid.addEventListener('click', event => {
+    const button = event.target.closest('.cell');
+    const found = button && cells.find(c => c.button === button);
+    if (!found) return;
+    if (state.slice === 'sheet') rove(button);
+    choose(found.figure.name, found.figure.feeling);
+  });
+  // When the keyboard leaves the whole sheet, its stop goes back to the chosen cell, or the first.
+  grid.addEventListener('focusout', event => {
+    if (state.slice !== 'sheet' || grid.contains(event.relatedTarget)) return;
+    const chosen = cells.find(c => c.button.hasAttribute('aria-current'));
+    if (cells.length) rove((chosen || cells[0]).button);
+  });
+  // The whole sheet's keys: the arrows move from cell to cell, Home and End to the ends of a row (with Ctrl, of the
+  // sheet), and Enter or Space chooses, as for any button. The cell reached is brought into view inside the box.
+  grid.addEventListener('keydown', event => {
+    if (state.slice !== 'sheet' || event.altKey || event.metaKey || event.shiftKey) return;
+    const from = cells.findIndex(c => c.button === event.target);
+    if (from < 0) return;
+    const across = feelings.length, rows = cells.length / across;
+    let row = Math.floor(from / across), col = from % across;
+    switch (event.key) {
+      case 'ArrowLeft': col--; break;
+      case 'ArrowRight': col++; break;
+      case 'ArrowUp': row--; break;
+      case 'ArrowDown': row++; break;
+      case 'Home': col = 0; if (event.ctrlKey) row = 0; break;
+      case 'End': col = across - 1; if (event.ctrlKey) row = rows - 1; break;
+      default: return;
     }
-    requestAnimationFrame(frame);
+    event.preventDefault();
+    row = Math.max(0, Math.min(rows - 1, row));
+    col = Math.max(0, Math.min(across - 1, col));
+    const to = cells[row * across + col].button;
+    rove(to);
+    padSheet(to.closest('.sheet-box'));
+    to.focus({ preventScroll: true });
+    to.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  });
+  stage.box.addEventListener('click', () => replay());
+  stage.box.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    if (!event.repeat) replay();
+  });
+  $('#play').addEventListener('click', () => replay());
+  for (const input of document.querySelectorAll('input[name="slice"]')) {
+    input.checked = input.value === state.slice;
+    input.addEventListener('change', () => {
+      state.slice = input.value;
+      showSlice();
+    });
   }
-
-  function drawStill() {
-    for (const cell of cells) cell.rig.setPose(cell.still, true);
+  for (const input of document.querySelectorAll('input[name="stance"]')) {
+    input.checked = input.value === state.stance;
+    input.addEventListener('change', () => {
+      state.stance = input.value;
+      drawCells(performance.now(), true);
+      schedule();
+    });
   }
-
+  const live = $('#live');
+  live.checked = state.live;
   live.addEventListener('change', () => {
-    start = performance.now();
-    requestAnimationFrame(frame);
+    state.live = live.checked;
+    liveStart = performance.now();
+    drawCells(liveStart, true);
+    schedule();
   });
-  stand.addEventListener('change', () => {
-    build();
-    if (!live.checked) drawStill();  // A playing sheet draws the new cells on its next frame.
-  });
-  build();
-  requestAnimationFrame(frame);
+  // The system's reduced motion, or the reader's "keep still" changed in another tab, takes effect at once.
+  const motionChanged = () => {
+    stage.once = false;
+    labelStage();
+    schedule();
+  };
+  PF.live.still.system.addEventListener?.('change', motionChanged);
+  addEventListener('storage', motionChanged);
+
+  labelSlices();
+  showStage();
+  showSlice();
 </script>
 </body>
 </html>
