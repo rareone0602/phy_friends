@@ -282,7 +282,8 @@ In the order the work goes:
 
 - **Discuss before building** anything big: say what you'll make and wait
   for a yes. The surprise is in the idea, not the scope: add no work phy did
-  not ask for.
+  not ask for. The plan agreed is then the plan: a better one is put to phy,
+  with its evidence, before the work turns to it.
 - **Three ideas first**, for a work the reader enjoys (§1). Think first of
   what the viewer will enjoy, and sketch three ideas before choosing. One of
   them leaves the kit entirely, keeping only the hand, the voice and a quiet
@@ -294,6 +295,16 @@ In the order the work goes:
 - **Show, don't describe.** Render the options, put them side by side and say
   which you would pick. Looks are settled by looking, and a look settled for
   one piece stays with that piece: it never becomes a rule here.
+- **Report as to an advisor**, who reads to help. A result goes to phy when
+  it exists, and a dead end as soon as it is one: silence is not a status. A
+  report leads with the result (§1) and what phy must decide, says what of
+  the plan is done and what is not, and ends with the next steps, each with
+  its owner. Being stuck is narrowed, never "it doesn't work": it works up to
+  A, fails at B, and W and Z are ruled out. A project keeps one running
+  report, newest first, so that last month's results are a scroll away.
+  Jia-Bin Huang's [notes on working with a mentor](https://github.com/jbhuang0604/awesome-tips/blob/main/working-with-mentor.md)
+  and Bill Freeman's [How to do research](http://people.csail.mit.edu/billf/publications/How_To_Do_Research.pdf)
+  say more.
 - **Keep the source** (a spec, a script, a Markdown file) and the command
   that builds from it; a built file is never edited by hand. A first version
   is a sketch, to be redrawn once phy has looked, and the candidates that lose

@@ -205,11 +205,12 @@ select.field { width: auto; min-width: 12em; padding-right: 28px; cursor: pointe
    signed titleline, whose line runs under the title too; the portrait then never hides. Anywhere else (a slide, a
    card, a poster) it is <span class="signature"><span class="words">...</span><span class="sitter"></span></span>,
    whose --s is the words' size. The sitter holds phy, feet on its bottom edge, which is the words' baseline: drawn by
-   the library, or signature.svg where there is none. */
+   the library, or signature.svg where there is none. Its text-indent is its own, so that in a footer's item, which
+   hangs its dot with a negative one, the words never slide over the dot. */
 .titleline.signed { position: relative; width: fit-content; }
 .titleline.signed .portrait::after { content: none; }
 .signature { --hand: 50; --s: 40px; position: relative; display: inline-flex; align-items: baseline; gap: calc(var(--s) * .44);
-  font: 300 var(--s)/1 var(--face); white-space: nowrap; }
+  font: 300 var(--s)/1 var(--face); white-space: nowrap; text-indent: 0; }
 .signature .words { filter: url(#graphite); }
 .signature .sitter { position: relative; flex: none; width: calc(var(--s) * 2); height: calc(var(--s) * 2); }
 .signature .sitter svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }

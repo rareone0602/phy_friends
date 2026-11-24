@@ -1,14 +1,17 @@
 # Dotfiles
 
 phy's setup, the same on every machine where it can be: the editor, Claude
-Code's status line, and the settings recommended for Claude Code. The inks in
-`vimrc` and `claude/statusline.py` are the kit's, which
+Code's status line, its instructions and house-style skill, and the settings
+recommended for Claude Code. The inks in `vimrc` and `claude/statusline.py`,
+and the data colours in the skill, are the kit's, which
 `python3 tools/dark_sheet.py` writes into them.
 
 | file | on a machine |
 |---|---|
 | `vimrc` | linked as `~/.vimrc`: Google's indents and line lengths, in the house inks |
 | `claude/statusline.py` | linked as `~/.claude/statusline.py`: who, where, which model, and a meter for each limit |
+| `claude/CLAUDE.md` | linked as `~/.claude/CLAUDE.md`, which every session loads: anything visual follows the style guide, through the skill |
+| `claude/skills/phy-style/` | each file linked into `~/.claude/skills/phy-style/`: the skill a session loads before making anything visual or reporting to phy. `SKILL.md` says where the rules are, and how phy likes work done and reported; `phy_kit.py` caches the guide, the figures' styles and the face, and inlines the kit into a Claude artifact, whose policy blocks the published stylesheet; `template.src.html` is an artifact's starting page |
 | `claude/settings.json` | not linked: the settings recommended for `~/.claude/settings.json` |
 
 ## Setting up a machine
@@ -23,9 +26,11 @@ git -C ~/.dotfiles sparse-checkout set lib/dotfiles
 ~/.dotfiles/lib/dotfiles/install.sh
 ```
 
-`install.sh` links `~/.vimrc` and the status line in place of the machine's
-own, which it keeps as `<file>.before-dotfiles` unless it already matched. Run
-it again after a pull that adds a file; anything already linked stays as it is.
+`install.sh` links each of them in place of the machine's own, which it
+keeps as `<file>.before-dotfiles` unless it already matched. Run it again
+after a pull that adds a file; anything already linked stays as it is. A
+machine that keeps no clone, by choice, takes plain copies of the files
+instead, and takes them again after a change.
 
 ## Claude Code's settings
 
@@ -59,5 +64,7 @@ silently ignoring them. This command does not install either agent.
 
 The login (the Keychain on macOS, `~/.claude/.credentials.json` elsewhere),
 `~/.claude.json` (the account, the folders trusted and any MCP servers),
-`~/.claude/settings.json`, any `~/.claude/CLAUDE.md`, the history, the sessions
-and each project's memory, which is kept under the machine's own paths.
+`~/.claude/settings.json`, the history, the sessions and each project's
+memory, which is kept under the machine's own paths. `~/.claude/CLAUDE.md` is
+shared: an instruction one machine alone needs belongs in that machine's
+project, not there.
