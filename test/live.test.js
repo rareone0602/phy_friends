@@ -572,4 +572,37 @@
       boxes.forEach(box => box.remove());
     }
   });
+
+  test('stage.destroy removes listeners, marks and rigs, and keepStill honors an AbortSignal', () => {
+    const box = document.createElement('div');
+    Object.assign(box.style, { position: 'relative', width: '160px', height: '160px' });
+    document.body.appendChild(box);
+    const checkbox = Object.assign(document.createElement('input'), { type: 'checkbox' });
+    document.body.appendChild(checkbox);
+    try {
+      const stage = L.stage({ announce: () => {}, ...moving });
+      const howdi = stage.add(box, 'howdi', { label: 'Howdi' });
+      stage.start();
+      stage.draw(0);
+      howdi.feel('surprised');
+      stage.draw(0.1);
+      assert(box.querySelector('.pf-live-mark') && box.classList.contains('pf-live'), 'mounted with mark and class');
+      stage.destroy();
+      assert(stage.destroyed && howdi.rig.destroyed, 'stage and rig are marked destroyed');
+      assertEqual([stage.friends.length, box.querySelectorAll('.pf-live-mark, svg').length, box.classList.contains('pf-live')], [0, 0, false]);
+      assertThrows(() => stage.add(box, 'phy'), /destroyed/);
+
+      L.still.choose(false);
+      const controller = new AbortController();
+      L.keepStill(checkbox, { signal: controller.signal });
+      controller.abort();
+      checkbox.checked = true;
+      checkbox.dispatchEvent(new Event('change'));
+      assert(!L.still.matches, 'aborted keepStill no longer listens to the checkbox');
+    } finally {
+      L.still.choose(null);
+      box.remove();
+      checkbox.remove();
+    }
+  });
 })();

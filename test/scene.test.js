@@ -489,4 +489,19 @@
       assert(!/NaN/.test(snapshot(el)), 'no NaN in any transform');
     });
   });
+
+  test('destroying a scene destroys its actors\' rigs', () => {
+    const el = document.createElement('div');
+    Object.assign(el.style, { width: '400px', height: '225px' });
+    document.body.appendChild(el);
+    try {
+      const scene = S.create(el, { width: 1600, height: 900 });
+      const phy = scene.add('phy', { x: 800 });
+      assert(!phy.rig.destroyed, 'rig is live before destroy');
+      scene.destroy();
+      assert(phy.rig.destroyed && scene.actors.length === 0, 'destroy tears down actor rigs and clears actors');
+    } finally {
+      el.remove();
+    }
+  });
 })();

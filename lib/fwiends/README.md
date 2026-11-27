@@ -29,6 +29,7 @@ classic script (`window.PhyFriends`, or CommonJS), so pages work straight from
 | path | what |
 |---|---|
 | `lib/fwiends/src/phyfriends.js` | core: shape generators, spec registry, renderer, pose rig, seated and standing |
+| `lib/fwiends/phyfriends.d.ts` | TypeScript declarations for the core and its modules |
 | `lib/fwiends/src/anim.js` | animation: clips of movement (idle, hop, bounce, nod, turning round; and for a friend standing, walk, wave, cheer, jump, dance, stretch, point, beckon, and standing up and sitting down), composition, stacks of timed layers, a browser player, and the hop and the walk by which a friend gets about |
 | `lib/fwiends/src/emotion.js` | feelings: happy, excited, laughing, playful, fond, content, relieved, proud, determined, inspired, curious, thoughtful, shy, surprised, confused, nervous, scared, cross, dizzy, bored, sad, sleepy and asleep, each as a face, a reaction and a held loop, for every friend drawn on the house template; a friend standing adds its arms and a gesture; and the marks over a friend's head, written in the hand or drawn in its line |
 | `lib/fwiends/src/live.js` | friends alive on an ordinary page, as the gallery and the style guide's portrait are: one clock for all of them, the idle clip, following the pointer, a hi, and the feelings a visitor stirs (shy, content, curious, asleep) |
@@ -100,7 +101,9 @@ did: the floor stays put. Any part a spec leaves out comes from
 `PhyFriends.STAND_DEFAULT`, and a spec may tune the fit for itself
 (`stand.fit`, any of `STAND_FIT`'s numbers), so most give only their seated
 paws and feet (`stand.seat`) and their limbs' colours and bands.
-`PhyFriends.standFor(spec)` returns a spec's figure with all of this filled in.
+`PhyFriends.standFor(spec)` returns a spec's figure with all of this filled in,
+and cached figures and turns invalidate automatically if the shared tuning
+objects (`STAND_DEFAULT`, `STAND_FIT`, `ONIGIRI`, `BODY`, `TURN`) are changed.
 
 Every friend that stands has a body `PhyFriends.BODY.height` times as tall as
 its spec draws it: 1.1, a tenth taller, about 9 units. A taller body
@@ -299,10 +302,11 @@ change any of `TURN`'s numbers for itself (`turn`), though a difference shared
 by several friends belongs in the rules. A part that shows only once a friend
 turns, drawn from its owner's own picture of its back, lies under the body
 facing the viewer: WhiteDeer's sailor-collar flap and the knot of Brian's
-bandana. A mounted rig draws a friend afresh when it turns, into the same
-`<svg>`, keeping `rig.parts` and its pencil texture, since a turned friend is
-drawn in another order; every other change of pose rewrites a few transforms,
-as before. `PhyFriends.anim.make.turn({ quarters })` turns a friend round a
+bandana. A mounted rig draws each quarter turn once, then caches that quarter's DOM
+nodes and reuses them on later turns, into the same `<svg>`, keeping `rig.parts`
+and its pencil texture; every other change of pose rewrites a few transforms,
+as before. `rig.destroy()` stops watching its size, releases its bitmap
+reference and cached quarter views, and removes its `<svg>`. `PhyFriends.anim.make.turn({ quarters })` turns a friend round a
 quarter at a time, each turn landing with a small hop. A turn has a lead
 (`anim.TURN_LEAD`): the eyes go first (`lookX`), then the head (`turnX`), and
 then the view snaps round, after which the head, left a little behind in the
@@ -351,7 +355,9 @@ PhyFriends.define('name', {
 `render(spec, options)` returns the SVG and `mount(el, spec, options)` a live
 rig, and both take the same options: `view` (a view's name, or a camera), `pose`,
 `size` (the width in pixels to which the view is scaled, keeping its proportions),
-`bg` and `pencil` (see [The pencil](#the-pencil)), `fluid` (no width or height,
+`bg` and `pencil` (see [The pencil](#the-pencil)), `injectStyle: false` (leaves
+out the `<style>` tag that `bg: 'page'` otherwise adds to `document.head`, for
+headless renders; `PhyFriends.pencil.cutoutStyle` holds the rules), `fluid` (no width or height,
 so that the drawing fills its box: a mounted rig's default) and `uid` (the
 prefix of the drawing's ids, otherwise new for every render: a page names its
 own where it refers to them, or where a still must come out the same every
@@ -553,7 +559,9 @@ pencil shows the page's own paper; `{ bg: 'page' }`, for a page that may turn
 to the dark sheet, does the same but adds the cut-out with the class
 `pf-cutout`, which the library shows only on the kit's dark sheet and in
 forced colours (it adds its own rules to the page the first time it draws such
-a friend). `{ pencil: false }` draws the flat shapes
+a friend; `PhyFriends.pencil.cutoutStyle` holds the CSS text, and
+`PhyFriends.pencil.clear()` releases cached pencil bitmaps that no live rig
+displays, revoking their blob URLs). `{ pencil: false }` draws the flat shapes
 alone, for an icon too small to hold the texture or for matching a flat
 reference picture.
 
@@ -576,7 +584,9 @@ if (!scene.film({ duration: 4 })) scene.play();   // Filmed by pf.py film; playe
 
 Friends hop, look, show marks and feelings (`yuda.feel('surprised', { at: 2
 })`, from `lib/fwiends/src/emotion.js`, with its mark) and play clips, each
-made for the friend that plays it (`PhyFriends.anim.parse(clip, { spec })`):
+made for the friend that plays it (`PhyFriends.anim.parse(clip, { spec })`,
+which evaluates clip expressions through a small parser without `eval` or
+`Function`):
 `yuda.play('wave')` waves with the arm away from his tail, and a feeling in an
 expression is his own; phy, the host, may also speak. A friend sits unless it
 is added standing (`scene.add('yuda', { stance: 'stand' })`) or stands up on
@@ -875,9 +885,12 @@ after a hi or a stroke) and set how long the friends wait before they doze
 (`?doze=<seconds>`). Woken, the sleepers start one after another rather than in
 one frame: by a key, in a seeded order over 0.4 s (`live.wakeSchedule`), and by
 the pointer, the nearest first. Under reduced motion the friends keep still but for their
-eyes; `PhyFriends.live.keepStill(checkbox)` gives a reader the same choice
+eyes; `PhyFriends.live.keepStill(checkbox, { signal })` gives a reader the same choice
 ("keep still"), remembered on the device in `live.still`, which every stage
-follows unless given a `reducedMotion` of its own. A page loads
+follows unless given a `reducedMotion` of its own (passing an `AbortSignal`
+removes its listeners when aborted). `stage.destroy()` stops the frame loop,
+disconnects every observer and listener, removes any marks and destroys each
+mounted rig. A page loads
 `lib/fwiends/src/phyfriends.js`, the characters, `lib/fwiends/src/anim.js`,
 `lib/fwiends/src/emotion.js` and `lib/fwiends/src/live.js`, in that order.
 `stage.sitStill(true)` holds every friend as still as reduced motion does

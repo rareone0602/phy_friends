@@ -95,6 +95,21 @@
     }
   });
 
+  test('pencil.clear revokes cached blob URLs that no live rig displays', async () => {
+    const revoke = URL.revokeObjectURL, revoked = [];
+    URL.revokeObjectURL = function (url) { revoked.push(url); return revoke.call(this, url); };
+    try {
+      const url = await PF.pencil.bitmap(-50, -50, 100, 100, 1, 0);
+      PF.pencil.clear();
+      assert(revoked.includes(url), 'clear revokes an unused cached bitmap');
+      const again = await PF.pencil.bitmap(-50, -50, 100, 100, 1, 0);
+      assert(again !== url, 'a cleared bitmap is regenerated on the next request');
+      PF.pencil.clear();
+    } finally {
+      URL.revokeObjectURL = revoke;
+    }
+  });
+
   // The gray levels of an image drawn over black, as the rig's mask reads it.
   async function pixelsOf(src, width, height) {
     const image = new Image();

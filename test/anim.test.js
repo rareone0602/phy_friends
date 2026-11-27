@@ -75,6 +75,23 @@
     assertThrows(() => A.extend({ layer: () => null }), 'already a name');
   });
 
+  test('parse evaluates clip expressions without Function() and rejects globals and prototype access', () => {
+    const half = A.parse('weight(still({ tilt: 20 / 2 - 4 }), 0.5)');
+    assertEqual(half(0).tilt, 3, 'supports arithmetic and nested calls');
+    for (const [bad, pattern] of [
+      ['window', /unknown identifier/],
+      ['document', /unknown identifier/],
+      ['globalThis', /unknown identifier/],
+      ['Function("return 1")()', /unknown identifier/],
+      ['idle.constructor', /disallowed property/],
+      ['idle["__proto__"]', /disallowed property/],
+      ['({ __proto__: {} })', /disallowed key/],
+      ['still({ a: 1 }); alert(1)', /unexpected trailing token/],
+    ]) {
+      assertThrows(() => A.parse(bad), pattern);
+    }
+  });
+
   test('a stack fades its layers in and out, eased, and plays each from its own start', () => {
     const stack = A.stack(), tilt = A.track({ tilt: [[0, 0], [1, 10, 'linear']] }), near = (a, b) => Math.abs(a - b) < 1e-9;
     const layer = stack.add(tilt, { at: 2, fade: 0.5 });

@@ -737,4 +737,79 @@
     assertEqual(withTip({}), withTip({ fluff: [house] }), 'the house tip');
     assertEqual(withTip({ n: 4, span: 30 }), withTip({ fluff: [{ ...house, n: 4, from: 60, to: 120 }] }), 'its own number of tufts and span');
   });
+
+  test('a mounted rig reuses cached quarter-turn nodes on return and cleans up on destroy', () => {
+    const { observe, unobserve } = ResizeObserver.prototype, watched = new Set();
+    ResizeObserver.prototype.observe = function (target, options) { watched.add(target); return observe.call(this, target, options); };
+    ResizeObserver.prototype.unobserve = function (target) { watched.delete(target); return unobserve.call(this, target); };
+    try {
+      support.withBoxSync(box => {
+        const rig = PF.mount(box, TURNER, { view: PF.standingView(TURNER) });
+        const frontBody = rig.parts.body;
+        assert(watched.has(rig.svg), 'watched while mounted');
+        rig.setPose({ facing: 90 });
+        const sideBody = rig.parts.body;
+        assert(sideBody !== frontBody, 'side-on uses its own nodes');
+        rig.setPose({ facing: 0 });
+        assert(rig.parts.body === frontBody && rig.parts.body.isConnected, 'turning back reuses the front nodes');
+        rig.setPose({ facing: 90 });
+        assert(rig.parts.body === sideBody && rig.parts.body.isConnected, 'turning side-on again reuses the side nodes');
+        rig.destroy();
+        assert(rig.destroyed && !watched.has(rig.svg) && !rig.svg.isConnected, 'destroy unwatches and removes the svg');
+        rig.setPose({ facing: 0, lookX: 0.5 }).setTexture(1);
+        rig.destroy();
+        assert(!rig.svg.isConnected, 'methods after destroy are no-ops and destroy is idempotent');
+      }, 160);
+    } finally {
+      Object.assign(ResizeObserver.prototype, { observe, unobserve });
+    }
+  });
+
+  test('palette walks color references without string-matching false positives, and render respects injectStyle: false', () => {
+    const spec = {
+      name: 'test-palette',
+      palette: { fur: '#888888', accent: '#336699' },
+      head: { cx: 0, cy: 0, rx: 60, ry: 50 },
+      extras: [{ on: 'base', feature: 'accentShade', kind: 'ellipse', fill: 'furShade', cx: 0, cy: 0, rx: 10, ry: 10 }],
+    };
+    const pal = PF.palette(spec);
+    assert('furShade' in pal, 'a shade named in fill is included');
+    assert(!('accentShade' in pal), 'a non-color field matching a shade name is not included');
+    const existing = document.getElementById('pf-cutout-style');
+    if (existing) existing.remove();
+    try {
+      PF.render('phy', { bg: 'page', injectStyle: false });
+      assertEqual(document.getElementById('pf-cutout-style'), null, 'injectStyle: false leaves document.head untouched');
+      assert(PF.pencil.cutoutStyle.includes('.pf-cutout'), 'cutoutStyle exposes the stylesheet text');
+    } finally {
+      if (existing) document.head.appendChild(existing);
+    }
+  });
+
+  test('mutating shared tuning objects invalidates cached figures automatically, and degenerate paths do not hang or produce NaN', () => {
+    const howdi = PF.get('howdi'), beforeGround = PF.standFor(howdi).ground;
+    const savedHeight = PF.BODY.height, savedTurnBody = PF.TURN.body;
+    try {
+      PF.BODY.height = savedHeight + 0.2;
+      assert(PF.standFor(howdi).ground > beforeGround, 'standFor reflects BODY.height changes on registered specs without cloning');
+      PF.TURN.body = 0.6;
+      assert(PF.render(howdi, { pose: { facing: 90 } }) !== PF.render(howdi, { pose: { facing: 0 } }), 'turn cache updates with TURN changes');
+    } finally {
+      PF.BODY.height = savedHeight;
+      PF.TURN.body = savedTurnBody;
+    }
+    assertEqual(PF.standFor(howdi).ground, beforeGround, 'restored tuning restores the cached figure');
+
+    const edgeSpec = {
+      ...TURNER, name: 'test-edge-paths',
+      head: { nodes: [[0, -40, 1], [0, -40, 1], [40, 0, 1], [0, 40, 1], [-40, 0, 1]], round: 0.2 },
+      extras: [
+        ...TURNER.extras,
+        { feature: 'brows', on: 'face', d: 'M0 0 Z 10 20', fill: 'fur' },
+        { feature: 'chest', on: 'body', cx: 0, cy: 80, rx: 20, ry: 20, fluff: [{ from: 30, to: 30, n: 2, len: 5 }], fill: 'fur' },
+      ],
+    };
+    const svg = PF.render(edgeSpec, { pose: { facing: 90 }, pencil: false });
+    assert(!svg.includes('NaN'), 'coincident rounded corners, zero-span fluff and trailing tokens after Z render cleanly');
+  });
 })();
