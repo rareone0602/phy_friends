@@ -24,7 +24,7 @@ lib/                      the library: what other work uses
   fwiends/props/          the things the films share: a spec each
   style/site/             the kit, phy's CSS library: the stylesheets, the face, the graphite filter and the icons
   style/figures/          the house style for charts and diagrams
-  dotfiles/               phy's setup on every machine: the vimrc, and Claude Code's settings and status line
+  dotfiles/               phy's setup on every machine: the vimrc, and Claude Code's settings, status line and house-style skill
 index.html  style.html  phy.html  preview.png  phy-preview.png
                           the site (GitHub Pages serves it from the root), and its link previews
 demo/                     one-off pieces, each in a folder of its own
@@ -50,7 +50,7 @@ name a page linking it may use, and that no tracked file holds CJK text.
 | `lib/style/figures/` | the house style for charts, slides and a paper's diagram (its README lists the data colours and the rules): matplotlib styles; `phy-diagram.sty`, for a paper's TikZ diagram (`diagram.tex` is an example); and `fonts/`, the house face, Shantell Sans, with its licence |
 | `lib/style/CASEBOOK.md` | phy's finished pieces, one line each: what it is, its idea in one sentence and a link, so that the next piece can do something else |
 | `lib/fwiends/` | the fwiends' library: the factory that draws a friend from its spec, animation, feelings, friends alive on a page, the film kit, the props and the characters; its README is the reference |
-| `lib/dotfiles/` | phy's setup, one set of files for every machine (its README says how to set one up): `vimrc` (Google's indents and line lengths, in the house inks); Claude Code's recommended settings and its status line (`claude/`); and `install.sh`, which links the vimrc and the status line from a clone of their own, so that a `git pull` updates them |
+| `lib/dotfiles/` | phy's setup, one set of files for every machine (its README says how to set one up): `vimrc` (Google's indents and line lengths, in the house inks); Claude Code's recommended settings, its status line, its instructions and the `phy-style` skill, which points every session making something visual to the style guide and inlines the kit into a Claude artifact (`claude/`); and `install.sh`, which links all but the settings from a clone of their own, so that a `git pull` updates them |
 | `demo/` | one-off pieces, each in its own folder: `index.html` lists the films (`roll-call/`, `card/`, `say-hi/`), which are made with the film kit |
 | `design/` | page mockups: `index.html` lists them (C, the notebook, became the real page; A and B are kept as backups in `design/backup/`) |
 | `tools/pf.py` | CLI: render stills, compare with a reference, export animations, film pages (with sound) and run the tests (headless Chrome + ffmpeg) |

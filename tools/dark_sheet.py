@@ -26,8 +26,8 @@ while the words written on it keep what they need.
 
 Run it after an ink, a mark, a sheet or a data color changes. It rewrites the block between its markers in
 lib/style/site/notebook.css, lib/style/site/pencil.css and lib/style/site/papers.css, the data colors' table in
-lib/style/figures/README.md, and the inks of both sheets in the dotfiles (lib/dotfiles/vimrc and
-claude/statusline.py), and prints each color's contrast on both sheets. The pages' theme colors (their
+lib/style/figures/README.md, the inks of both sheets in the dotfiles (lib/dotfiles/vimrc and
+claude/statusline.py) and the data colors in their house-style skill (claude/skills/phy-style/SKILL.md), and prints each color's contrast on both sheets. The pages' theme colors (their
 theme-color metas) are kept by hand: the paper's, and the dark sheet's where a page has one; and so are the inks'
 contrasts that the kit's README and the style guide (style.html) give, and the style guide's data colors.
 `python3 tools/pf.py test` checks them, and everything written here, with written(), theme_drift() and
@@ -36,6 +36,7 @@ shown_drift().
 import html.parser
 import math
 import re
+import textwrap
 from pathlib import Path
 
 from layout import DOTFILES, FIGURES, KIT, ROOT
@@ -49,6 +50,7 @@ VIMRC = DOTFILES / 'vimrc'
 KIT_README = KIT / 'README.md'
 GUIDE = ROOT / 'style.html'
 STATUSLINE = DOTFILES / 'claude' / 'statusline.py'
+SKILL = DOTFILES / 'claude' / 'skills' / 'phy-style' / 'SKILL.md'
 SERIES = ['blue', 'red', 'slate', 'ochre', 'pink']  # The data colors' names, in their order.
 # The colors a terminal is painted in: the inks, and the data colors but the red, which there would read as an error.
 TERMINAL_INKS = {'ink': 'ink', 'ink2': 'ink-2', 'ink3': 'ink-3', 'red': 'red', 'rule': 'rule'}
@@ -84,6 +86,11 @@ VIM_BEGIN = """    " The inks, written by `python3 tools/dark_sheet.py` from the
 VIM_END = '    " The end of the inks.'
 PYTHON_BEGIN = "# The inks, written by `python3 tools/dark_sheet.py` from the kit's and the figures' (lib/style): edit those and run it."
 PYTHON_END = '# The end of the inks.'
+SKILL_BEGIN = ("<!-- The data colours, written by `python3 tools/dark_sheet.py` from the figures' (lib/style/figures): "
+               'edit those and run it. -->')
+SKILL_END = '<!-- The end of the data colours. -->'
+# The figures' README gives the blue's steps for data on a scale, lightest first.
+SCALE = re.compile(r'\*\*Data on a scale\*\* takes the blue in steps:(.*?)\. ', re.S)
 TABLE_HEAD = '| series | colour | shade |'
 # An ink deepened from a color of its own to hold its floor on the paper, and where that color is given: the file and
 # the key it is written under.
@@ -405,6 +412,19 @@ def with_python_inks(text, sheets):
     return replace_block(text, PYTHON_BEGIN, PYTHON_END, body)
 
 
+def with_skill_colors(text, data, data_dark, figures_readme):
+    """lib/dotfiles/claude/skills/phy-style/SKILL.md's text with the data colors of both sheets, and the blue's steps
+    for data on a scale, written in."""
+    def item(words):
+        return textwrap.fill(words, width=104, subsequent_indent='  ', break_long_words=False, break_on_hyphens=False)
+    series = ', '.join(f'{name} `{color}`' for name, color in data.items())
+    dark = ' '.join(f'`{color}`' for color in data_dark.values())
+    steps = ' '.join(f'`{color}`' for color in re.findall(r'#[0-9a-f]{6}', SCALE.search(figures_readme)[1]))
+    body = (item(f'- Data colours, in order: {series}; on the dark sheet {dark}.') + '\n'
+            + item(f'- Data on a scale, lightest first: {steps}.') + '\n')
+    return replace_block(text, SKILL_BEGIN, SKILL_END, body)
+
+
 def replace_block(text, begin, end, body):
     start, stop = text.index(begin), text.index(end)
     return text[:start] + begin + '\n' + body + end + text[stop + len(end):]
@@ -433,11 +453,12 @@ def written(day=None):
     dark, data = dark_inks(day), day_data()
     data_dark = dark_data(day, data)
     sheets = terminal_sheets(day, dark, data, data_dark)
-    texts = {path: path.read_text() for path in (NOTEBOOK, PENCIL, PAPERS, FIGURES_README, VIMRC, STATUSLINE)}
+    texts = {path: path.read_text() for path in (NOTEBOOK, PENCIL, PAPERS, FIGURES_README, VIMRC, STATUSLINE, SKILL)}
     write = {NOTEBOOK: lambda text: with_inks(text, dark), PENCIL: lambda text: with_marks(text, day, dark),
              PAPERS: lambda text: with_papers(text, texts[PENCIL], day),
              FIGURES_README: lambda text: with_data_table(text, data_dark), VIMRC: lambda text: with_vim_inks(text, sheets),
-             STATUSLINE: lambda text: with_python_inks(text, sheets)}
+             STATUSLINE: lambda text: with_python_inks(text, sheets),
+             SKILL: lambda text: with_skill_colors(text, data, data_dark, texts[FIGURES_README])}
     return {path: (text, write[path](text)) for path, text in texts.items()}
 
 
