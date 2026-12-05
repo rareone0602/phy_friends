@@ -632,9 +632,9 @@ def label_drift(cast, gallery=GALLERY):
     The cast (lib/fwiends/characters/cast.js) is the source, and the gallery repeats it by hand: each friend's
     label (name, species and credit), the name that opens its aria-label, and which friend is the
     host. A friend is there only with its owner's agreement to the gallery. Any other link that
-    credits an owner, such as the footer's to Terry's, uses the cast's name or handle and credit link. The
-    link preview's alt text counts the friends and names them in the gallery's order, as the preview
-    pictures them.
+    credits an owner, such as the footer's to Terry's and tanyuan's, uses the cast's name or handle and
+    credit link. The link preview's alt text counts the friends and names them in the gallery's order,
+    as the preview pictures them.
     cast: {host, friends: {key: entry}}, as READ_CAST_JS reads it, or None.
     """
     if cast is None:

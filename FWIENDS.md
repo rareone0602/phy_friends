@@ -50,8 +50,8 @@ The page has five parts, in this order:
 4. **The stage**, a group photo: the fwiends stand together on pencilled
    ground and all watch the cursor.
 5. The footer: "characters belong to the people named under them"; a credit
-   to Terry's owner, who tuned the fwiends' proportions by eye on the tuning
-   page; the style guide; and the source.
+   to Terry's and tanyuan's owners, with whose help the fwiends' proportions
+   were tuned on the tuning page; the style guide; and the source.
 
 **The stage:**
 - It is the one centred and the one wide thing on the page, as the subject
@@ -173,8 +173,8 @@ library:
   then the other.
 - A fwiend knows its person: pointing at its owner's handle, or tabbing to
   it, makes that fwiend look at the handle and smile until the pointer
-  leaves. Terry does the same for the footer's credit to his owner, and
-  Claude for "this machine".
+  leaves. Terry and tanyuan do the same for the footer's credit to their
+  owners, and Claude for "this machine".
 - A click, a tap, Enter or Space says hi, with the hop for joy: happy eyes, a
   small mouth, two bounces, while the others glance at it. Its ground gives
   under each landing, dipping a little and springing back. A friend in
@@ -384,10 +384,10 @@ and no mouth by default.
 - The origin sits between the eyes. The head is widest around eye level,
   about 140–190 units across the cheeks. Ear tips reach about −155 (floppy
   ears less), and the paws reach the ground (`PhyFriends.groundOf`), about
-  +140. The eyes are about 13 × 32 units, centred 31–35 either side.
+  +133. The eyes are about 13 × 32 units, centred 31–35 either side.
 - **One figure sits and stands.** Standing, a friend keeps its seated body on
-  two short plush legs that show 30 units below it, with arms hung high and
-  well out from its sides; its feet touch `stand.ground`, and the rig lifts it
+  two short plush legs that show 26 units below it, with arms hung high and
+  a little out from its sides; its feet touch `stand.ground`, and the rig lifts it
   so that they stand where its seated paws did. The body is a pear, round in
   the belly; each limb narrows to a paw or a foot broader than itself, as a
   puppy's is; an arm hangs in a soft curve, never as a stick; a foot is flat
@@ -510,7 +510,7 @@ side and four short legs.
   head units, where the house's move 6), as the glyphs move the notches.
 - Having no tail, it does not sway. It is short, so its legs meet the ground
   at 112 rather than at the house's 131 (`rig.ground`, which
-  `PhyFriends.groundOf` lowers with the others' taller bodies, to about 140),
+  `PhyFriends.groundOf` lowers with the others' taller bodies, to about 133),
   and standing already on four legs, it never stands up (`stand: false`).
 - Its laptop, for its routine, is a grey base and screen drawn only on cue (an
   extra's `show`): on its arm while held, then on the ground

@@ -320,14 +320,17 @@
     }
   });
 
-  test('seated, its arms hang straight down in front of its body to its paws, from the body\'s middle, sleeves and all', () => atHeight(1, () => {
+  test('seated, its arms hang straight down in front of its body to its paws, from where the house hangs its forelegs, sleeves and all', () => atHeight(1, () => {
     const NUBBED = {
       ...STANDER, name: 'test-nubbed',
       stand: { seat: { paw: { cx: 18, cy: 115, rx: 12, ry: 10 } }, arms: { bands: [{ from: 0, to: 0.4, color: 'fur', grow: 2 }] } },
     };
-    const arm = PF.standFor(NUBBED).seat.arms.L;
-    assertEqual([arm.shoulder, arm.angle, arm.length, arm.width], [[18, 90], 0, 25, 20],
-      'its round end at the body\'s center (80), and as wide as the paw is tall');
+    // The arm's round end lies STAND_FIT.forelegs of the body's half-height (45) below its center (80), and the arm is
+    // as wide as the paw is tall (20), so its shoulder is half that width lower.
+    const arm = PF.standFor(NUBBED).seat.arms.L, from = 80 + 45 * PF.STAND_FIT.forelegs;
+    assertEqual([arm.shoulder[0], arm.angle, arm.width], [18, 0, 20], 'over its paw, straight, and as wide as the paw is tall');
+    assert(Math.abs(arm.shoulder[1] - (from + 10)) < 1e-9 && Math.abs(arm.length - (115 - from - 10)) < 1e-9,
+      `its round end where the forelegs hang from (${from}): shoulder ${arm.shoulder[1]}, length ${arm.length}`);
     assertEqual(placeOf(PF.poseState(NUBBED, { stance: 'sit' }).transform.pawL), [-18, 115], 'its end at the paw');
     withRig(rig => {
       const width = name => rig.svg.querySelector(`[data-pf-d="${name}"]`).getBBox().width;
@@ -507,6 +510,10 @@
 
   const middleOf = rect => [(rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2];
 
+  // The seated friend with forelegs of a length of its own, so that how far they reach in a lean does not turn on
+  // where the house hangs a foreleg from (STAND_FIT.forelegs) or on how tall it draws the body (BODY.height).
+  const LEANER = { ...SEATED, name: 'test-leaner', stand: { seat: { ...SEATED.stand.seat, arms: { length: 12 } } } };
+
   test('seated, a friend leans from its seat, head and all, its base and its forepaws staying where they rest, as far as its arms reach', () => {
     withRig(rig => {
       const unit = rig.svg.getBoundingClientRect().height / PF.STANDING_BOX, parts = ['head', 'pawL', 'pawR', 'body'];
@@ -521,7 +528,7 @@
       // can stretch no further.
       for (const [part, then] of [['pawL', pawL], ['pawR', pawR]]) assert(moved(rectOf(rig, part), then) < 3, `${part} stays planted (moved ${moved(rectOf(rig, part), then).toFixed(1)} units)`);
       assert(Math.hypot(base().x - rested.x, base().y - rested.y) / unit < 1, 'the body rests on its base');
-    }, SEATED);
+    }, LEANER);
   });
 
   test('standing, tip turns the whole figure about its planted feet, and counts for nothing while it sits', () => {
@@ -731,6 +738,43 @@
       rig.setPose({ stance: 'stand', facing: 0 }, true);
       assert(Math.abs(side / faceWidth() - PF.TURN.patch) < 0.03, `the face's patch is TURN.patch as wide side-on (${(side / faceWidth()).toFixed(2)})`);
     }, 160);
+  });
+
+  // The widths at which the shapes of one color are drawn in a pose, narrowest first: a shape's own, whatever clips it.
+  const widthsOf = (spec, facing, fill) => support.withBoxSync(box => {
+    const rig = PF.mount(box, spec, { view: PF.standingView(spec), pose: { stance: 'stand', facing }, bitmap: false });
+    return [...rig.svg.querySelectorAll(`[fill="${fill}"]`)].map(n => n.getBoundingClientRect().width).sort((a, b) => a - b);
+  }, 160);
+
+  test('side-on, a print keeps its dots no wider than they are facing the viewer where the outline cuts one, while a patch that the outline cuts runs on round', () => {
+    // A row of dots across each half of the body and out past its edge, so that the outline cuts one of them, and the
+    // same row as one patch.
+    const body = TURNER.body, reach = body.rx + 8, xs = Array.from({ length: Math.ceil((reach - 10) / 6) + 1 }, (_, i) => 10 + 6 * i);
+    const dots = { feature: 'print', on: 'body', clip: true, fill: '#123456', polys: xs.flatMap(x => [[-x, body.cy, 4, 12], [x, body.cy, 4, 12]]) };
+    const band = side => ({ feature: 'thighs', on: 'body', clip: true, fill: '#123456',
+      nodes: [[side * 10, body.cy - 4], [side * reach, body.cy - 4], [side * reach, body.cy + 4], [side * 10, body.cy + 4]] });
+    const print = { ...TURNER, name: 'test-turner-print', extras: [...TURNER.extras, dots] };
+    const patch = { ...TURNER, name: 'test-turner-patch', extras: [...TURNER.extras, band(-1), band(1)] };
+    // Facing the viewer a print is drawn as one shape, so one dot alone gives a dot's width there.
+    const dot = widthsOf({ ...TURNER, name: 'test-turner-dot', extras: [...TURNER.extras, { ...dots, polys: [[0, body.cy, 4, 12]] }] }, 0, '#123456')[0];
+    for (const facing of [90, 270]) {
+      const side = widthsOf(print, facing, '#123456');
+      assertEqual(side.length, xs.length, `facing ${facing}: the near half's dots alone`);
+      assert(side[side.length - 1] <= dot * 1.02, `facing ${facing}: no dot is wider side-on (${side[side.length - 1].toFixed(1)} for ${dot.toFixed(1)})`);
+      const whole = widthsOf(patch, 0, '#123456')[0], turned = widthsOf(patch, facing, '#123456');
+      assert(turned.length === 1 && turned[0] > whole, `facing ${facing}: the patch runs on to the back edge (${turned[0].toFixed(1)} for ${whole.toFixed(1)})`);
+    }
+  });
+
+  test('side-on, a marking of the body on the shoulder closes up with the limbs, and a mark with a shape of its own keeps it while small and is never drawn narrower for being wider', () => {
+    const mark = (rx, clip) => ({ ...TURNER, name: `test-turner-shoulder-${rx}-${clip}`, extras: [...TURNER.extras,
+      ...[-1, 1].map(side => ({ feature: 'shoulders', on: 'body', kind: 'ellipse', clip, fill: '#123456', cx: side * 40, cy: 70, rx, ry: 6 }))] });
+    const ratio = spec => widthsOf(spec, 90, '#123456')[0] / widthsOf(spec, 0, '#123456')[0];
+    assert(Math.abs(ratio(mark(20, true)) - PF.TURN.limbs) < 0.02, `a marking clipped to the body is TURN.limbs as wide (${ratio(mark(20, true)).toFixed(2)})`);
+    assert(Math.abs(ratio(mark(6, false)) - 1) < 0.02, `a small mark keeps its shape (${ratio(mark(6, false)).toFixed(2)})`);
+    const turned = [6, 10, 12, 13, 14, 16, 20, 30].map(rx => widthsOf(mark(rx, false), 90, '#123456')[0]);
+    assert(turned.every((w, i) => i === 0 || w >= turned[i - 1] - 0.25), `a wider mark is never drawn narrower than a narrower one (${turned.map(w => w.toFixed(1)).join(', ')})`);
+    assert(Math.abs(ratio(mark(200, false)) - PF.TURN.limbs) < 0.02, 'a very wide one closes up with the limbs');
   });
 
   test('side-on, a friend is drawn from the shared numbers: its body as wide as TURN.body has it, whatever its figure', () => {

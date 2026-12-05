@@ -171,9 +171,10 @@ pencil at 1440p needs about `--crf 12` to get there.
 non-zero on a failure or a page error. The page also works opened by hand.
 `test` also checks the gallery against the cast, which `index.html` repeats by
 hand: each friend's name, species and credit, the name in its `aria-label`, the
-host, the owner's agreement to the gallery, the footer's credit to Terry's owner
-(any link marked `data-credit`), and the names in the link preview's alt text.
-A mismatch is a failure that names the friend and the field. What
+host, the owner's agreement to the gallery, the footer's credits to Terry's and
+tanyuan's owners (any link marked `data-credit`), and the names in the link
+preview's alt text. A mismatch is a failure that names the friend and the
+field. What
 follows from the cast and the drawings is written, not typed: `pf.py pages`
 (`tools/gallery.py`) writes the script tags of every page that loads all the
 friends, in the cast's order, the gallery's rows and slots, from the

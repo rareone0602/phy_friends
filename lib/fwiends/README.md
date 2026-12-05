@@ -95,18 +95,20 @@ is a ball, and a standing foot its ellipse on top and flat underneath
 on them, and whatever its owner drew on the ellipse still lies on the foot. An
 arm keeps its length; a leg squashes or stretches a little, as stuffing does.
 Unless a spec places them, the limbs are fitted to its body
-(`PhyFriends.STAND_FIT`): the legs show 30 units below the body's bottom, from
-hips tucked under it and set close together, and each
-arm, 42 units long, hangs from high on the body's side, just inside it, and
-well out from the side below it, so that its paw shows past the body. These
-numbers, with the rice ball's and the body's height below, were chosen by eye
-on the tuning page (`tools/tune.html`) by Terry's owner,
-[@FreshSnails_x_6](https://x.com/FreshSnails_x_6), all but the rice ball's
-taper, which is phy's. The shapes that the tuning page does not measure (the
-rice ball's belly, the limbs' tapers, the arms' bend, the foot's flat base, the
-seated haunch and the side-on toe) are the house's. The feet touch the
-figure's own ground (`stand.ground`, the body's bottom plus 30, about 171 for
-most friends), and the rig lifts the
+(`PhyFriends.STAND_FIT`): the legs show 26 units below the body's bottom, from
+hips tucked under it and set a little apart, and each
+arm, 34 units long, hangs from high on the body's side, just inside it, and
+a little out from the side below it, so that its paw shows past the body. These
+numbers, with the rice ball's, the body's height and the turn's below, are
+the ones phy chose on the tuning page (`tools/tune.html`) in December 2026:
+the even mix of three bodies chosen there by eye, that of Terry's owner,
+[@FreshSnails_x_6](https://x.com/FreshSnails_x_6), which the code held from
+October 2026, Fable 5.2's and Gemini 4 Neon's, each number the mean of the
+three on its measure's nearest step. The shapes that the tuning page does not
+measure (the rice ball's belly, the limbs' tapers, the arms' bend, the foot's
+flat base, the seated haunch and the side-on toe) are the house's. The feet
+touch the figure's own ground (`stand.ground`, the body's bottom plus 26,
+about 160 for most friends), and the rig lifts the
 friend by the difference
 (`PhyFriends.standLift(spec)`), so that its feet stand where its seated paws
 did: the floor stays put. Any part a spec leaves out comes from
@@ -118,7 +120,7 @@ and cached figures and turns invalidate automatically if the shared tuning
 objects (`STAND_DEFAULT`, `STAND_FIT`, `ONIGIRI`, `BODY`, `TURN`) are changed.
 
 Every friend that stands has a body `PhyFriends.BODY.height` times as tall as
-its spec draws it: 1.1, a tenth taller, about 9 units. A taller body
+its spec draws it: 1.02, a fiftieth taller, about 2 units. A taller body
 keeps its top under the chin and reaches lower: its markings and clothes
 stretch with it, the tail's root moves down with the hip, and the seated paws
 and feet, the props and the ground itself drop as far as its base does, while
@@ -160,8 +162,9 @@ The seat (`stand.seat`) is the friend's own seated drawing: `seat.paw` and
 ellipses in head space (`{ cx, cy, rx, ry, rot }`, with `cx` measured outwards
 from the centre line), and `seat.right` holds overrides for the right ones.
 Seated, each paw and foot is exactly that ellipse. Each arm hangs straight down
-to its paw in front of the body, sleeves and all, from the middle of the body's
-height (`STAND_FIT.forelegs`), as a seated animal's forelegs do, and each leg's
+to its paw in front of the body, sleeves and all, from just below the middle
+of the body's height (`STAND_FIT.forelegs`, 0.05 of its half-height below its
+centre), as a seated animal's forelegs do, and each leg's
 hose is hidden behind the body; as the friend rises, the ellipse moves, turns
 and stretches into the standing paw or foot, the arm swings up to its shoulder
 and the leg unfolds out of the foot. Where the standing foot is a rice ball,
@@ -214,7 +217,7 @@ shows. A ruff or bib of fur round the neck, or a scarf, goes in the extras on
 `scarf`; other clothes, a hood lying round the neck included, stay on the body,
 under the arms, and a sleeve takes its cloth's house shade, so that it shows
 against the garment's front. Only the shoulder end of each arm
-(`STAND_FIT.tuck`, 0.6 of its length) tucks under the scarf and the head, so
+(`STAND_FIT.tuck`, 0.4 of its length) tucks under the scarf and the head, so
 the arms come out from under the fur; the paws never do. Seated, the arms hang
 in front of the scarf, a bib of fur included, and the tuck fades in as they
 come down to the friend's sides, fully once they are halfway there (three
@@ -271,8 +274,10 @@ mouth and the near side's markings of the face, which come in with the head
 above the eyes; a blaze or an emblem across the face keeps at least `patch` of
 its width. The far eye is hidden, and so is anything wholly on the far side of
 the centre line, a brow or a cheek mark. Glasses are left out, as is the custom
-in a side view, so Alfie turns without them. A dotted mark turns dot by dot. The
-head loses the tufts in front of it. The hair bends from the head to the face:
+in a side view, so Alfie turns without them. A dotted mark turns dot by dot, and
+no dot is drawn wider than it is facing the viewer, wherever the outline cuts
+one. The head loses the tufts in front of it. The hair bends from the head to
+the face:
 its top stays on the head and lower down it comes ever further with the face,
 so that a fringe, or a lock beside the face, goes with it, while hair that
 covers the crown (at least `crown` of the head's width) keeps covering the side
@@ -280,16 +285,21 @@ of the head as well. The ears close up behind the middle of the head and stand
 more upright, the far one first, showing its back, in its house shade where it
 is the colour of the head, and an ear folded over, as cowosus's is, keeps its
 fold; horns and antlers stand with them, but the far one is left out. The body
-is narrower (`body`, 0.8): what lies on its front (a chest, a collar, a yukata's
+is narrower (`body`, 0.79): what lies on its front (a chest, a collar, a yukata's
 crossed front) comes to its front, a ruff or a bib round the neck a little wider
 (`scarf`), hanging forward where it is wider than the body, and a neckerchief's
 knot and ends turn together; what lies on its back (a hood, a ponytail) goes to
 its back, and what lies on one side of it (wings, a bow) reaches out behind. A
 marking on one side of the head or the body (a thigh, a knot, cowosus's eye
 patch) wraps round the near side where it lies, as on a round body turned a
-quarter, never wider than it is facing the viewer, and hides on the far side; a
-shoulder patch or an arm's stripe goes with the near arm. The pieces of one
-marking turn together. The limbs close up and hang down, each arm's curve
+quarter, never wider than it is facing the viewer, and hides on the far side;
+one clipped to its part that reaches past the outline (a patch over half the
+head, a stripe round a hip) runs on to the back edge. A shoulder patch or an
+arm's stripe goes with the near arm: clipped to the body, it closes up with the
+limbs, so that the arm hangs over it; with a shape of its own, it keeps that
+shape while it is small (two eye widths) and is never drawn narrower for being
+wider. The pieces of one marking turn together. The limbs close up and hang
+down, each arm's curve
 turned to curl its paw forwards, the far arm behind the body and the far leg
 behind the near one, the feet pointing forwards, each a little longer by its
 reach, so that its toe shows a step ahead; seated, the forepaws come
@@ -432,7 +442,7 @@ Shape primitives (`PhyFriends.shapes`):
   with a round tummy. Its `flat` squares off its lower half alone, so that
   it lies flat on what it stands on under a top that stays as round as it
   was. `onigiri: 1` is `PhyFriends.ONIGIRI`'s rice ball
-  (`{ taper: 0.8, square: 0, belly: 0.6, flat: 0 }`: a soft pear, round at
+  (`{ taper: 0.55, square: 1, belly: 0.6, flat: 0 }`: a soft pear, broad at
   the base), and `onigiri: { taper, square, belly, flat }` gives a rice ball
   its own: how much narrower its top is, how far it squares off, how full its
   belly is, and how flat it lies, each the house's unless it is given. A
@@ -906,7 +916,7 @@ the gallery while a friend's owner's credit is pointed at. The stage's
 `onStroke(friend, seconds, held)` tells a page how long a friend has been
 stroked, and whether a finger held still on it has stroked it;
 on the gallery, stroking Terry for five seconds opens the tuning page
-(`tools/tune.html`), on which his owner chose the proportions, and stroking
+(`tools/tune.html`), on which the proportions are tuned, and stroking
 every friend that shows feelings, each at least once in one visit, opens the
 feelings sheet (`tools/feelings.html`) once the last one's ♪ has shown.
 Options fix a pointer, a hi or a feeling for screenshots (the gallery's
