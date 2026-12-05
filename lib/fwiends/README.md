@@ -83,18 +83,30 @@ drawn a little smaller so that its ears stay in the square.
 A friend sits unless its pose says `stance: 'stand'`. Standing, it keeps its
 seated body, with every marking and garment on it, and stands that body on two
 short legs, with two arms hanging from its sides. The limbs are a stuffed
-toy's: soft, straight hoses with round ends, bent along an arc when a pose bends
-them, so that they never show a joint. An arm keeps its length; a leg squashes
-or stretches a little, as stuffing does. Unless a spec places them, the limbs
-are fitted to its body (`PhyFriends.STAND_FIT`): the legs show 30 units below
-the body's bottom, from hips tucked under it and set close together, and each
+toy's: soft hoses with round ends, bent along an arc, so that they never show
+a joint. Each narrows towards its end (`taper`: an arm by 0.3 of its width, a
+leg by 0.2), so that the paw or the foot there is broader than the wrist or
+the ankle it sits on, as a puppy's is. An arm at rest hangs in a soft curve,
+its paw curling in to the body's side (`bend: -20`), and forwards side-on; the
+curve is the way it hangs, so it leaves the arm as a pose swings it up, and is
+gone 60 degrees out, where a wave or a cheer is the pose's own. A standing paw
+is a ball, and a standing foot its ellipse on top and flat underneath
+(`foot.onigiri`), so that the friend stands on its feet rather than balancing
+on them, and whatever its owner drew on the ellipse still lies on the foot. An
+arm keeps its length; a leg squashes or stretches a little, as stuffing does.
+Unless a spec places them, the limbs are fitted to its body
+(`PhyFriends.STAND_FIT`): the legs show 30 units below the body's bottom, from
+hips tucked under it and set close together, and each
 arm, 42 units long, hangs from high on the body's side, just inside it, and
 well out from the side below it, so that its paw shows past the body. These
 numbers, with the rice ball's and the body's height below, were chosen by eye
 on the tuning page (`tools/tune.html`) by Terry's owner,
 [@FreshSnails_x_6](https://x.com/FreshSnails_x_6), all but the rice ball's
-taper, which is phy's. The feet touch the figure's own ground (`stand.ground`,
-the body's bottom plus 30, about 171 for most friends), and the rig lifts the
+taper, which is phy's. The shapes that the tuning page does not measure (the
+rice ball's belly, the limbs' tapers, the arms' bend, the foot's flat base, the
+seated haunch and the side-on toe) are the house's. The feet touch the
+figure's own ground (`stand.ground`, the body's bottom plus 30, about 171 for
+most friends), and the rig lifts the
 friend by the difference
 (`PhyFriends.standLift(spec)`), so that its feet stand where its seated paws
 did: the floor stays put. Any part a spec leaves out comes from
@@ -152,7 +164,11 @@ to its paw in front of the body, sleeves and all, from the middle of the body's
 height (`STAND_FIT.forelegs`), as a seated animal's forelegs do, and each leg's
 hose is hidden behind the body; as the friend rises, the ellipse moves, turns
 and stretches into the standing paw or foot, the arm swings up to its shoulder
-and the leg unfolds out of the foot. A seated paw tall enough to be a foreleg
+and the leg unfolds out of the foot. Where the standing foot is a rice ball,
+as the house's is, the ellipse settles into it on the way, and whatever is
+clipped to the foot with it. A leg folding toward sitting rounds out into a
+haunch over its foot, on the side it leans out to, and its socks with it; and
+a foot that a step lifts on the way up or down rolls as it goes, heel first. A seated paw tall enough to be a foreleg
 itself, as Terry's is, takes `seat.arms: { length: 0 }`, which folds the arm
 into it. A foot that the seated drawing does not show is left out of `seat`,
 and tucks under the body. Extras on `paws` and `feet` (or `pawL`, `footR`…) are
@@ -167,13 +183,15 @@ ground in front), and `seat.arms` and `seat.legs` override the folded limbs'
 numbers. So a seated drawing's paws and feet on the ground belong in `seat`,
 not in the body's extras, and their markings in extras on `paws` and
 `feet`. A body drawn as an onigiri (`body.onigiri`, see the shapes below),
-narrow under the chin and broad at the base, reads as a seated friend
-does and stands just as well.
+narrow under the chin, round in the belly and broad at the base, reads as a
+seated friend does and stands just as well.
 
 An arm is posed by its angles; a leg reaches from its hip to its foot, which
 stays planted while the hips drop (`crouch`), lean (`lean`) or the foot steps
 up (`stepL`), and while the whole figure tips about the ground between its feet
-(`tip`), hips, head and all. A plush leg (the default, `knees: false`) squashes
+(`tip`), hips, head and all. A leg ends `ankle` above the ground, or lower
+where neither its round end nor its foot would then touch it, as under a thick
+leg that narrows to its ankle. A plush leg (the default, `knees: false`) squashes
 to take up the slack, where one with knees (`knees: true`) bows out; a leg that
 cannot reach stretches a little before its foot leaves the ground. Seated, a
 friend leans from its seat, head and all, its base staying on the ground: an
@@ -271,9 +289,11 @@ marking on one side of the head or the body (a thigh, a knot, cowosus's eye
 patch) wraps round the near side where it lies, as on a round body turned a
 quarter, never wider than it is facing the viewer, and hides on the far side; a
 shoulder patch or an arm's stripe goes with the near arm. The pieces of one
-marking turn together. The limbs close up and hang straight down, the far arm
-behind the body and the far leg behind the near one, the feet pointing
-forwards; seated, the forepaws come forwards. The tail grows from the back of
+marking turn together. The limbs close up and hang down, each arm's curve
+turned to curl its paw forwards, the far arm behind the body and the far leg
+behind the near one, the feet pointing forwards, each a little longer by its
+reach, so that its toe shows a step ahead; seated, the forepaws come
+forwards. The tail grows from the back of
 the body. Each side keeps its own colours, so K3V1N shows his blue eye facing
 right and his orange one facing left.
 
@@ -329,14 +349,14 @@ PhyFriends.define('name', {
   eyes:  { x, y, w, h, shape: 'pill' | 'dot', tilt, shine, range, stroke, arc, right: { shine } },  // shine: a highlight, or a list of marks (iris, highlight); right: the right eye's own (its color is irisRight); false: none
   blush: { x, y, rx, ry, tilt },                                      // tilt > 0 raises the outer ends
   mouth: { x, y, size, shape, fang },                                 // shape: the default mouth; false: none
-  body:  { ...fluffy ellipse..., onigiri },                            // onigiri: a rice ball rather than an ellipse (0..1, or { taper, square })
+  body:  { ...fluffy ellipse..., onigiri },                            // onigiri: a rice ball rather than an ellipse (0..1, or { taper, square, belly, flat })
   tail:  { base, angle, length, width, curl, bend, taper, root, fluff, tip: { at, n, len, span, color, fluff } },  // Optional; tip: the house's tip unless it says otherwise (see tail, below)
   stand: {                                                             // The standing figure: the seated body on two legs (false: never stands); any part left out takes the default, fitted to the body
     seat:  { paw, foot, right: { paw, foot }, arms, legs },            // The seated forepaw and hind foot, ellipses { cx, cy, rx, ry, rot }, down to which the arms hang and into which the legs fold (false: one the seated drawing hides, which tucks under the body); arms and legs override the folded limbs' numbers (arms: { length: 0 } folds an arm into its paw)
     fit,                                                               // Any of STAND_FIT's numbers, for this friend
     ground, hips,                                                      // Where the feet touch, and the pivot of a lean
     arms:  { shoulder, angle, bend, length, width, taper, paw: { cx, cy, rx, ry }, bands: [{ from, to, color, grow, teeth, depth }], right: {...overrides} },
-    legs:  { hip, spread, ankle, bow, knees, width, taper, foot: { cx, cy, rx, ry }, bands, right },  // A paw or foot the seat leaves out may be any shape
+    legs:  { hip, spread, ankle, bow, knees, width, taper, foot: { cx, cy, rx, ry, onigiri }, bands, right },  // A paw or foot the seat leaves out may be any shape
     tail:  { base, angle },                                            // The tail's place while standing
   },
   turn:  { eye, reach, patch, body, ..., backHair, backLit },        // Optional: this friend's own numbers for turning round (TURN)
@@ -405,13 +425,20 @@ Shape primitives (`PhyFriends.shapes`):
   range can flatten an arc. Ranges must not overlap. With `onigiri` (0 to 1)
   the ellipse becomes a rice ball by that much: it narrows towards its top
   and may square off into a broad, flat base with round corners, resting
-  where the ellipse's bottom did, and its tufts keep their angles.
-  `onigiri: 1` is `PhyFriends.ONIGIRI`'s rice ball (`{ taper: 0.8,
-  square: 0 }`: a soft rounded triangle, round at the base), and
-  `onigiri: { taper, square }` gives a rice ball its own: how much narrower
-  its top is, and how far its base squares off. `outlineOf`
-  gives the outline a fluffy grows its tufts on, and `reachAt` how far it
-  reaches either side at a given height.
+  where the ellipse's bottom did, and its tufts keep their angles. Its
+  `belly` says where it narrows: with none, evenly all the way up, so that
+  its sides run straight, as a cone's do; with more, later, so that the sides
+  stay full before they turn in under the chin, and the rice ball is a pear
+  with a round tummy. Its `flat` squares off its lower half alone, so that
+  it lies flat on what it stands on under a top that stays as round as it
+  was. `onigiri: 1` is `PhyFriends.ONIGIRI`'s rice ball
+  (`{ taper: 0.8, square: 0, belly: 0.6, flat: 0 }`: a soft pear, round at
+  the base), and `onigiri: { taper, square, belly, flat }` gives a rice ball
+  its own: how much narrower its top is, how far it squares off, how full its
+  belly is, and how flat it lies, each the house's unless it is given. A
+  number scales the taper, the squareness and the flat base, and keeps the
+  house's belly. `outlineOf` gives the outline a fluffy grows its tufts on,
+  and `reachAt` how far it reaches either side at a given height.
 - **star**: a hair mop. Absolute tip points; valleys sit on a scaled base
   ellipse between tips, and each edge can bend concave (`b > 0`) or convex (`b < 0`).
 - **ear**: a rounded triangle in local space with an inner ear and stripe bands
@@ -454,9 +481,12 @@ Shape primitives (`PhyFriends.shapes`):
   cloth does, and its upper edge may be cut into `teeth` points `depth` deep.
   The standing paw and foot are ellipses in their own space, with the origin at
   the end of the limb, +y carrying on along it (down, for a foot) and +x towards
-  the centre line, into which the seated ones (`seat`) rise; one that the seat
-  leaves out may be any shape there. Extras on `paws` or `feet` are drawn in the
-  seated paw's or foot's space, on both (see [Standing](#standing)).
+  the centre line, into which the seated ones (`seat`) rise; with `onigiri`
+  (`{ taper, square, belly, flat }`), one is the rice ball that fills its
+  ellipse's box, as the house's foot is (`{ taper: 0, square: 0, flat: 1 }`:
+  the ellipse on top, flat underneath); one that the seat leaves out may be
+  any shape there. Extras on `paws` or `feet` are drawn in the seated paw's or
+  foot's space, on both (see [Standing](#standing)).
 - **polys**: several rounded polygons in one shape, for crumbs and spots:
   `polys: [[x, y, r, sides, rot, aspect], ...]`. `r` reaches the corners, `rot`
   turns it (degrees), and `aspect` < 1 squashes it across its first corner (a

@@ -134,6 +134,18 @@
     assertEqual(PF.shapes.fluffy(O).filter(n => n.c).length, PF.shapes.fluffy(E).filter(n => n.c).length, 'the same tufts');
   });
 
+  test('a rice ball\'s belly keeps its sides full on the way up: a pear, as narrow under the chin and on the same base', () => {
+    const E = { cx: 0, cy: 80, rx: 60, ry: 45 }, R = PF.shapes.reachAt, O = PF.shapes.outlineOf, d = s => PF.shapes.shapeD(s, 3);
+    const cone = { ...E, onigiri: { taper: 0.8, square: 0, belly: 0 } }, pear = { ...E, onigiri: { taper: 0.8, square: 0, belly: 0.6 } };
+    assert(Math.abs(R(cone, 80) - 60 * 0.6) < 0.5, `without a belly, its sides run straight: halfway up, halfway between its top and its base (${R(cone, 80)})`);
+    assert(R(pear, 80) > R(cone, 80) + 5, 'with one, it is fuller halfway up');
+    assert(R(pear, 40) < 0.5 * R(E, 40), 'and still narrow under the chin');
+    assertEqual([O(pear).point(90), O(pear).point(-90)], [O(cone).point(90), O(cone).point(-90)], 'between the same top and the same base');
+    assert(PF.ONIGIRI.belly > 0, 'the house\'s rice ball has a belly');
+    assertEqual(d({ ...E, onigiri: { taper: 0.8, square: 0 } }), d({ ...E, onigiri: { taper: 0.8, square: 0, belly: PF.ONIGIRI.belly } }), 'which a rice ball of its own takes unless it gives one');
+    assertEqual(d({ ...E, onigiri: 0.5 }), d({ ...E, onigiri: { taper: PF.ONIGIRI.taper / 2, square: PF.ONIGIRI.square / 2 } }), 'as one given as a number does');
+  });
+
   test('a friend with stand: false, or without a body, keeps its seated figure in any stance', () => {
     withRig(rig => {
       const seated = rig.parts.root.getAttribute('transform');
@@ -357,6 +369,61 @@
       assert(early > 0 && early < 1 && gathered === 0 && sole() === 0,
         `the sole flattens as the feet come in under it, to nothing once they have (${early} of it a fifth of the way up)`);
     }, seated);
+  }));
+
+  test('the house\'s limbs narrow to a paw and a foot broader than the wrist and the ankle, and an arm hangs in a curve that a raised arm leaves behind', () => atHeight(1, () => {
+    const D = PF.STAND_DEFAULT, nodes = PF.shapes.limbNodes(PF.shapes.limbArc([0, 0], Math.PI / 2, 0, 42), 42, { width: 20, taper: 0.3 });
+    assert(Math.abs(nodes[0].x + 10) < 1e-6 && Math.abs(nodes[7].x + 7) < 1e-6 && Math.abs(nodes[7].y - 42) < 1e-6,
+      'a limb is as wide as its width where it leaves the body, and narrower by its taper at its end');
+    for (const [name, limb, end] of [['arm', D.arms, D.arms.paw], ['leg', D.legs, D.legs.foot]]) {
+      assert(limb.taper > 0 && limb.width * (1 - limb.taper) < 2 * end.rx - 4, `the ${name} ends narrower than what it ends in is broad`);
+    }
+    const straight = { ...STANDER, name: 'test-straight', stand: { arms: { bend: 0 } } };
+    const pawAt = (spec, pose) => placeOf(PF.poseState(spec, { stance: 'stand', ...pose }).transform.pawL);
+    assert(D.arms.bend < 0 && pawAt({ ...STANDER }, {})[0] > pawAt(straight, {})[0] + 2, 'at rest, the left paw curls in toward the body\'s side');
+    assertEqual(pawAt({ ...STANDER }, { armL: 70, elbowL: 40 }), pawAt(straight, { armL: 70, elbowL: 40 }), 'a wave is the pose\'s own, whatever the hang');
+    const ahead = facing => pawAt({ ...STANDER }, { facing })[0] - pawAt(straight, { facing })[0];
+    assert(ahead(90) > 2 && ahead(270) < -2, `side-on, the paw curls forward, whichever way the friend faces (${ahead(90)}, ${ahead(270)})`);
+    assertEqual(pawAt({ ...SEATED }, { stance: 'sit' }), [-20, 98], 'and seated, the arm hangs straight down to its paw');
+  }));
+
+  test('standing, the house\'s foot is its ellipse on top and flat underneath, into which its seated ellipse settles as the leg unfolds', () => atHeight(1, () => {
+    const seated = { ...SEATED }, foot = PF.STAND_DEFAULT.legs.foot, O = PF.shapes.outlineOf, R = PF.shapes.reachAt;
+    const flat = { cx: 0, cy: 0, rx: foot.rx, ry: foot.ry, onigiri: foot.onigiri }, oval = { cx: 0, cy: 0, rx: foot.rx, ry: foot.ry };
+    const same = (a, b) => Math.abs(a - b) < 1e-6;
+    assert(same(O(flat).point(90)[1], foot.ry) && same(O(flat).point(-90)[1], -foot.ry) && same(O(flat).point(0)[0], foot.rx), 'the foot fills its ellipse\'s box');
+    assert(R(flat, 0.85 * foot.ry) > R(oval, 0.85 * foot.ry) + 2, 'it is flatter underneath than the ellipse');
+    assert([-0.9, -0.6, -0.3].every(y => same(R(flat, y * foot.ry), R(oval, y * foot.ry))), 'and the ellipse itself on top, so that what is drawn on the ellipse lies on the foot');
+    assert(PF.ONIGIRI.flat === 0 && same(R({ ...oval, onigiri: { taper: 0, square: 0 } }, 0.85 * foot.ry), R(oval, 0.85 * foot.ry)), 'the house\'s rice ball, the body\'s, is round underneath');
+    const shape = pose => PF.poseState(seated, pose).paths.footLshape;
+    assertEqual(shape({ stance: 'sit' }), PF.shapes.ellipseD({ rx: 18, ry: 11, rot: -10 }), 'seated, the foot is its seated drawing\'s ellipse');
+    assert(shape({ stance: 'stand' }) !== shape({ stance: 'sit' }) && shape({ rise: 0.2 }) !== shape({ stance: 'stand' }) && shape({ rise: 0.2 }) !== shape({ stance: 'sit' }),
+      'it settles into the standing foot on the way up');
+    const ovalFooted = { ...seated, name: 'test-oval-feet', stand: { ...seated.stand, legs: { foot: { cx: 0, cy: 2, rx: foot.rx, ry: foot.ry, onigiri: 0 } } } };
+    assert(!('footLshape' in PF.poseState(ovalFooted, { stance: 'stand' }).paths), 'a foot that is an ellipse standing keeps its seated outline');
+    const standing = spec => {
+      let box;
+      withRig(rig => {
+        rig.setPose({ stance: 'stand' });
+        box = rig.parts.footLseat.querySelector('path').getBoundingClientRect();
+      }, spec);
+      return box;
+    };
+    near(standing(seated), standing(ovalFooted), 'standing, the foot fills the box that the ellipse would, down to the ground');
+    withRig(rig => {
+      const drawn = rig.svg.querySelectorAll('[data-pf-d="footLshape"]');
+      assert(drawn.length === 2 && drawn[0].closest('clipPath') && drawn[1].closest('[data-pf="footLseat"]'), 'the pose redraws the foot and the clip of what lies on it');
+      rig.setPose({ stance: 'stand' });
+      assert([...drawn].every(path => path.getAttribute('d') === shape({ stance: 'stand' })), 'both, as it stands');
+    }, seated);
+  }));
+
+  test('a leg that narrows to its ankle still stands on the ground, however thick it is', () => atHeight(1, () => {
+    const foot = PF.STAND_DEFAULT.legs.foot, low = (foot.cy || 0) + foot.ry;
+    const ankleOf = legs => PF.standFor({ ...STANDER, stand: { legs } }).legs.L.ankle;
+    assertEqual(ankleOf({ width: 40, taper: 0.25, ankle: 20 }), 15, 'an ankle set for the full width comes down to the leg\'s round end');
+    assertEqual(ankleOf({ width: 20, taper: 0.25, ankle: 20 }), low, 'or to the foot\'s bottom, where that is lower');
+    assertEqual(ankleOf({ width: 40, taper: 0.25, ankle: 9 }), 9, 'and a lower ankle stays where it is given');
   }));
 
   test('its feet lie in front of its body, and a crouch drops its paws with the body, by the crouch and no more', () => {

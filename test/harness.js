@@ -100,6 +100,9 @@
   async function runAll() {
     const results = { passed: [], failed: [] };
     for (const { name, fn } of registered) {
+      // Each test starts as a task of its own, so that the page's load finishes and is reported (a run of tests that
+      // never wait would otherwise hold it until the last), and the drawings of the test before can be let go.
+      await new Promise(resolve => setTimeout(resolve, 0));
       window.testRunning = name;
       try {
         await withTimeout(Promise.resolve().then(fn));

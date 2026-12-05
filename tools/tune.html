@@ -168,6 +168,38 @@
   .bench > .choices { grid-row: span 2; display: flex; align-items: center; column-gap: 1.6em; }
   .bench > .choices .btn.quiet { --shift: 0px; top: 0; }
   .bench > .choices .btn.quiet:active { top: 1px; }
+  /* The mix: a triangle whose corners are three bodies, with the ring at the point in hand, where each corner's share
+     is how near the point lies to it. It takes the rows of the hint, the line and the words at its ends. Each
+     corner's name is the menu of the bodies that it may be, the system's own laid unseen over the name, as the
+     pager's is; three range inputs under the triangle take the keyboard and a screen reader, a share each. The ring
+     is faint while the current one is in hand. */
+  .bench > .mix { grid-row: span 4; position: relative; --th: calc(var(--L) * 4 - 22px); --tw: calc(var(--th) * 1.2);
+    --thumb: 30px; }
+  .mix .tri { position: absolute; left: calc(50% - var(--tw) / 2); top: 12px; width: var(--tw); height: var(--th); cursor: pointer;
+    touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .mix .tri::before { content: ''; position: absolute; inset: -12px; }  /* A finger's reach past the sides. */
+  .mix .tri svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; filter: url(#graphite); }
+  .mix .tri path { fill: none; stroke: var(--ink-2); stroke-width: 1.3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .mix input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+  .mix .tri:has(input:focus-visible) { outline: 1.5px dashed var(--ink-2); outline-offset: 10px; border-radius: 3px; }
+  .mix .thumb { position: absolute; left: calc(var(--x, .5) * 100% - var(--thumb) / 2); top: calc(var(--y, .67) * 100% - var(--thumb) / 2);
+    width: var(--thumb); height: var(--thumb); pointer-events: none;
+    background: var(--mark-ring) 0 0 / 100% 100% no-repeat, radial-gradient(closest-side, var(--paper) 80%, transparent 84%); }
+  .mix:not(.held) .thumb { opacity: .4; }
+  /* Each name beside its corner: the lower two level with the base, outside it, and the top one to the right of the
+     apex; ringed while the mix in hand is that corner's body whole. */
+  .mix .corner { --at: calc(12px + var(--th) - var(--L) / 2 - 4px); position: absolute; top: var(--at); height: var(--L);
+    font-size: 15px; line-height: var(--L); color: var(--ink-2); white-space: nowrap; }
+  .mix .corner .words { position: relative; top: var(--sit); }
+  .mix .corner select { position: absolute; left: -8px; top: -7px; width: calc(100% + 16px); height: calc(100% + 14px); margin: 0;
+    opacity: 0; font-size: 16px; cursor: pointer; }
+  .mix .corner:has(select:focus-visible) { outline: 1.5px dashed var(--ink-2); outline-offset: 3px; border-radius: 3px; }
+  .mix .corner[data-corner="0"] { right: calc(50% + var(--tw) / 2 + 10px); }
+  .mix .corner[data-corner="1"] { --at: calc(16px - var(--L) / 2); left: calc(50% + 14px); }
+  .mix .corner[data-corner="2"] { left: calc(50% + var(--tw) / 2 + 10px); }
+  .mix .corner.whole { color: var(--ink); }
+  .mix .corner.whole::before { content: ''; position: absolute; inset: 0 -12px -3px -12px; pointer-events: none;
+    background: var(--mark-ring) 0 0 / 100% 100% no-repeat; }
   /* Under the line, a word at each end for one step, and between them the way back to what the measure was, or to a
      friend on whom the measure shows. The row under them holds only what the page has to say. */
   .ends .btn { --up: 0px; --down: 14px; }
@@ -226,6 +258,7 @@
      whole), so that the longest name has room between them, and everyone still stands two to a row. */
   @media (max-width: 389px) {
     .who .spare, .actions .spare { display: none; }  /* The offer of the work left here is made in fewer words, too. */
+    .bench > .mix { --tw: calc(var(--th) * 1.1); }  /* The longest names, at the lower corners, keep inside the sheet. */
     .doc .cast { column-gap: calc(var(--L) * .7); }
   }
   /* Narrower than that: the pager names the measure's part without its place in it, and everyone stands in boxes of
@@ -239,6 +272,8 @@
     .intro .mid { display: none; }
     .intro .short { display: inline; }
     .what .title { font-size: 18px; }  /* The longest name, "seated shoulder height", beside its value. */
+    .mix .corner { font-size: 14px; }
+    .bench > .mix { --tw: var(--th); }
     .who .btn.quiet, .pager .btn.quiet, .ends .btn.quiet, .actions .btn.quiet, .bench > .choices .btn.quiet { font-size: 15px; }
     .actions .btn:not(.quiet) { font-size: 16px; }
     .bench > .choices { column-gap: 1.2em; }
@@ -291,6 +326,11 @@
     .slide .thumb { background: Canvas; border: 2px solid CanvasText; border-radius: 50%; }
     .slide .was { background: CanvasText; width: 2px; height: 10px; left: calc(var(--was) * (100% - var(--thumb)) + var(--thumb) / 2 - 1px); }
     .ring { background: none; border: 2px solid Highlight; border-radius: 50%; filter: none; }
+    .mix .tri svg { filter: none; }
+    .mix .tri path { stroke: CanvasText; }
+    .mix .thumb { background: Canvas; border: 2px solid CanvasText; border-radius: 50%; }
+    .mix .corner.whole::before { background: none; border: 2px solid Highlight; border-radius: 50%; }
+    .mix .corner.whole { color: Highlight; }
     .figure::after, .cast .box::after { background: CanvasText; height: 1px; top: calc(100% - 1px); filter: none; }
     .desk .choices [aria-pressed="true"]::before, .desk .list [aria-current="true"]::before, .cast [aria-pressed="true"] .name::after { background: none;
       border: 2px solid Highlight; border-radius: 50%; }
@@ -347,7 +387,14 @@
         <span class="was" aria-hidden="true"></span><span class="thumb" aria-hidden="true"></span>
       </div>
       <div class="choices" id="choices" role="group" hidden></div>
-      <div class="ends">
+      <div class="mix" id="mix" role="group" aria-label="three bodies, mixed" hidden>
+        <div class="tri" id="tri">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path
+            d="M-.6 100.4C15 70 32 35 50.4-.8M49.4.6C66 33 84 68 100.6 100.6M101 99.6C67 98.8 33 100.6-1 99.8"/></svg>
+          <span class="thumb" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="ends" id="ends">
         <button type="button" class="btn quiet" id="less"></button>
         <span class="middle">
           <button type="button" class="btn quiet" id="back" hidden></button>
@@ -432,8 +479,10 @@
 // friend goes to the first measure of that part. The friend takes the pose that shows the measure in hand (seated or
 // standing, toward the viewer, side-on or away), and is redrawn at every movement of the line.
 //
-// There are two bodies to start from: the current one, which is the values in the code, and Fable 5.2 (FABLE). One
-// is in hand, and a tap on the other's name under the friend draws the friend on it, at the same scale and on the
+// There are two bodies to start from: the current one, which is the values in the code, and the mix, a point in a
+// triangle whose corners are three bodies, which is the bench's first stop. Each corner is any of the bodies in
+// CONFIGS: three that AI models chose by eye, two that people sent from this page, and the reader's own. One is in
+// hand, and a tap on the other's name under the friend draws the friend on it, at the same scale and on the
 // same ground, so that the two are compared by going from one to the other. Each body keeps the reader's own changes
 // to it, and its own undo, whichever is in hand, so nothing is lost by the going. What the reader has changed is
 // told against the body it was changed on; what goes to phy is told against the code as well.
@@ -529,14 +578,64 @@
     ...(Array.isArray(min) ? { choices: min } : { min, max, step, less, more }),
   })));
   const BY_KEY = new Map(MEASURES.map(m => [m.key, m]));
-  // The second body: the 34 measures as Fable 5.2 chose them by eye on 16 November 2026, without sight of the values
-  // in the code. Every value lies on its measure's steps. It stays as it was chosen: `python3 tools/pf.py test` holds
-  // it to a copy of its own (TUNE_FABLE in tools/pf.py).
-  const FABLE = { height: 1.08, taper: 0.35, square: 2, legs: 30, legWidth: 27, footRx: 17.5, footRy: 10.5, hip: 0.41,
-    armLength: 36, armWidth: 22, paw: 12, shoulder: -8, out: 10, tuck: 0.8, forelegs: 0.15,
-    turnEye: 0.56, turnReach: 0.96, turnPatch: 0.7, turnHead: 0.88, turnEars: 0.3, turnEarBack: 0.2, turnEarTilt: 0.4, turnEarWidth: 0.7,
-    turnBody: 0.76, turnFront: 0.5, turnScarf: 0.7, turnTailRoot: 0.85, turnLimbs: 0.4, turnToes: 0.5, turnPaws: 0.65, turnFeet: 0.1,
-    turnTail: 0.3, turnCrown: 0.6, turnBackHair: 'auto' };
+  // The bench's first stop, before the measures: the triangle of the mix, with the friend standing toward the viewer,
+  // where the whole body shows.
+  const MIX = { key: 'mix', name: 'three bodies, mixed', part: 'the mix', place: '', facing: FRONT, stance: 'stand', move: 'all',
+    hint: '', regions: [] };
+  const STOPS = [MIX, ...MEASURES];
+  const STOP_BY_KEY = new Map(STOPS.map(m => [m.key, m]));
+  // Three bodies that a corner of the mix may be: the 34 measures as an AI model chose them by eye, each without sight
+  // of the values in the code or of the others' choices, on 6 December 2026, on the house's body as Fable 5.2 and
+  // GPT-6.2 Astra redrew it that month: Fable 5.2 (by way of Claude Code), GPT-6.2 Astra (by way of Codex) and Gemini 4
+  // Neon (by way of Antigravity), asked for the cutest body that suits every friend, each over three rounds of
+  // drawings of the friends, the first at the middle of every measure and the others at its own last choice. Every
+  // value lies on its measure's steps.
+  // They stay as they were chosen: `python3 tools/pf.py test` holds them to copies of their own (TUNE_MODELS in
+  // tools/pf.py).
+  const FABLE = { height: 0.98, taper: 0.45, square: 1.6, legs: 26, legWidth: 30, footRx: 17.5, footRy: 11.5, hip: 0.4,
+    armLength: 29, armWidth: 21, paw: 13, shoulder: -13, out: 6, tuck: 0.5, forelegs: 0.1,
+    turnEye: 0.55, turnReach: 0.9, turnPatch: 0.6, turnHead: 0.93, turnEars: 0.38, turnEarBack: 0.18, turnEarTilt: 0.4, turnEarWidth: 0.65,
+    turnBody: 0.78, turnFront: 0.55, turnScarf: 0.6, turnTailRoot: 0.8, turnLimbs: 0.28, turnToes: 0.5, turnPaws: 0.55, turnFeet: 0.35,
+    turnTail: 0.4, turnCrown: 0.65, turnBackHair: 'auto' };
+  const ASTRA = { height: 0.96, taper: 0.65, square: 1.1, legs: 29, legWidth: 27, footRx: 16, footRy: 12, hip: 0.43,
+    armLength: 32, armWidth: 23, paw: 13.5, shoulder: -6, out: 18, tuck: 0.3, forelegs: -0.3,
+    turnEye: 0.49, turnReach: 0.82, turnPatch: 0.7, turnHead: 0.94, turnEars: 0.55, turnEarBack: 0.13, turnEarTilt: 0.6, turnEarWidth: 0.75,
+    turnBody: 0.84, turnFront: 0.65, turnScarf: 0.7, turnTailRoot: 0.8, turnLimbs: 0.7, turnToes: 0.55, turnPaws: 0.6, turnFeet: 0.65,
+    turnTail: 0.6, turnCrown: 0.65, turnBackHair: 'auto' };
+  const NEON = { height: 0.98, taper: 0.35, square: 1.3, legs: 23, legWidth: 26, footRx: 13.5, footRy: 9.5, hip: 0.39,
+    armLength: 31, armWidth: 21, paw: 10.5, shoulder: -9, out: 24, tuck: 0.15, forelegs: 0.1,
+    turnEye: 0.52, turnReach: 0.76, turnPatch: 0.55, turnHead: 0.91, turnEars: 0.22, turnEarBack: 0.06, turnEarTilt: 0.35, turnEarWidth: 0.8,
+    turnBody: 0.79, turnFront: 0.55, turnScarf: 0.65, turnTailRoot: 0.75, turnLimbs: 0.2, turnToes: 0.35, turnPaws: 0.7, turnFeet: 0.3,
+    turnTail: 0.4, turnCrown: 0.6, turnBackHair: 'auto' };
+  // Two bodies sent to phy from this page: Terrylo's, which Terry's owner chose in October 2026 and which the code has
+  // held since, and tanyuan's, which is Terrylo's with a taller body.
+  const TERRYLO = { height: 1.1, taper: 0.8, square: 0, legs: 30, legWidth: 26, footRx: 15, footRy: 11, hip: 0.3,
+    armLength: 42, armWidth: 22, paw: 11.5, shoulder: -12, out: 12, tuck: 0.6, forelegs: 0,
+    turnEye: 0.55, turnReach: 0.92, turnPatch: 0.55, turnHead: 1, turnEars: 0.35, turnEarBack: 0.15, turnEarTilt: 0.35, turnEarWidth: 0.75,
+    turnBody: 0.8, turnFront: 0.5, turnScarf: 0.8, turnTailRoot: 0.85, turnLimbs: 0.3, turnToes: 0.3, turnPaws: 0.45, turnFeet: 0.15,
+    turnTail: 0.35, turnCrown: 0.6, turnBackHair: 'auto' };
+  const TANYUAN = { ...TERRYLO, height: 1.15 };
+  // The bodies that a corner of the mix may be: each by its id (which the address carries), the short name that the
+  // corner shows and the full one that its menu and the message to phy give. The last is the reader's own: the current
+  // one as the reader had it when a corner was set to it (saved), whose numbers the mix keeps.
+  const CONFIGS = [
+    { id: 'astra', name: 'Astra', full: 'GPT-6.2 Astra', values: ASTRA },
+    { id: 'fable', name: 'Fable', full: 'Fable 5.2', values: FABLE },
+    { id: 'neon', name: 'Neon', full: 'Gemini 4 Neon', values: NEON },
+    { id: 'terrylo', name: 'Terrylo', full: 'Terrylo', values: TERRYLO },
+    { id: 'tanyuan', name: 'tanyuan', full: 'tanyuan', values: TANYUAN },
+    { id: 'saved', name: 'saved', full: 'saved: the current one as you have it', values: null },
+  ];
+  const CONFIG_BY_ID = new Map(CONFIGS.map(config => [config.id, config]));
+  // The triangle's corners, each as a share of its box across and down (the lower left, the top and the lower right),
+  // and the bodies that they open on.
+  const CORNERS = [[0, 1], [0.5, 0], [1, 1]];
+  const CORNER_NAMES = ['the lower left corner', 'the top corner', 'the lower right corner'];
+  const PICKS = Object.freeze(['fable', 'astra', 'neon']);
+  // A mix is in thirtieths: a whole number of them for each corner, thirty in all, so that a third is one of them and
+  // the address carries three small numbers. It opens in the middle.
+  const SHARES = 30;
+  const CENTRE = Object.freeze([10, 10, 10]);
   // The friends listed first, before the rest in the cast's order: the one whose owner the page was made for, the
   // plain placeholder (lorem.js) and the host.
   const FIRST = ['terry', 'lorem', 'phy'];
@@ -568,9 +667,12 @@
     ...Object.fromEntries(Object.keys(T).map(key => [`turn${key[0].toUpperCase()}${key.slice(1)}`, [() => T[key], v => { T[key] = v; }]])
       .filter(([name]) => BY_KEY.has(name))),
   };
-  const unplaced = MEASURES.filter(m => !Object.hasOwn(PARAMS, m.key) || !Object.hasOwn(FABLE, m.key)).map(m => m.key);
-  if (unplaced.length || Object.keys(PARAMS).length !== MEASURES.length || Object.keys(FABLE).length !== MEASURES.length) {
-    throw new Error(`tune: no parameter, or no value in the second body, for ${unplaced.join(', ') || 'a measure'}`);
+  const KEPT_BODIES = CONFIGS.filter(config => config.values).map(config => config.values);
+  const unplaced = MEASURES.filter(m => !Object.hasOwn(PARAMS, m.key) || KEPT_BODIES.some(values => !Object.hasOwn(values, m.key)))
+    .map(m => m.key);
+  if (unplaced.length || Object.keys(PARAMS).length !== MEASURES.length
+    || KEPT_BODIES.some(values => Object.keys(values).length !== MEASURES.length)) {
+    throw new Error(`tune: no parameter, or no value in a kept body, for ${unplaced.join(', ') || 'a measure'}`);
   }
 
   // The core's five objects as the code has them, kept so that a measure at the code's value leaves every number it
@@ -633,53 +735,133 @@
   // A value as the page shows it: a number as the code would print it, and a choice by its plain word.
   const tell = (m, v) => (m.choices ? WORDS.get(v) ?? v : fixed(v));
 
-  // The two bodies. Each: the name its link carries, the name the page shows, the values it starts from (base), the
-  // reader's numbers for it (mine), and every set of them that was settled on, for undo and redo. A set is never
+  // The mix: a point (its shares, mix), the body at each corner (corners: ids of CONFIGS) and the reader's saved body
+  // if a corner is that (saved). As a set of values: each number the corners' own, weighted by their shares and put
+  // on its measure's steps, and each word the one with the most shares behind it, a tie going to the corner named
+  // first. The set carries the mix, and each mix's set is made once, so that the same mix is the same set.
+  const mixes = new Map();
+  const savedKey = saved => (saved ? MEASURES.map(m => saved[m.key]).join() : '');
+  const mixKey = set => (set.mix ? `${set.mix}|${set.corners}|${savedKey(set.saved)}` : '');
+  function mixOf(counts, picks = PICKS, saved = undefined) {
+    const mix = { mix: Object.freeze([...counts]), corners: Object.freeze([...picks]), ...(picks.includes('saved') ? { saved } : {}) };
+    const id = mixKey(mix);
+    if (!mixes.has(id)) {
+      const bodies = picks.map(pick => (pick === 'saved' ? saved : CONFIG_BY_ID.get(pick).values)), set = { ...mix };
+      for (const m of MEASURES) {
+        if (m.choices) {
+          const weight = value => bodies.reduce((sum, body, i) => sum + (body[m.key] === value ? counts[i] : 0), 0);
+          set[m.key] = bodies.map(body => body[m.key]).reduce((best, value) => (weight(value) > weight(best) ? value : best));
+        } else {
+          const v = bodies.reduce((sum, body, i) => sum + (counts[i] / SHARES) * body[m.key], 0);
+          set[m.key] = onStep(m, Math.round((v - m.min) / m.step));
+        }
+      }
+      mixes.set(id, Object.freeze(set));
+    }
+    return mixes.get(id);
+  }
+  // The shares of a corner whole; a share as a percentage; and a mix's shares in words.
+  const cornerOf = i => CORNERS.map((_, j) => (i === j ? SHARES : 0));
+  const percent = count => Math.round((count * 100) / SHARES);
+  const toldOf = pick => (pick === 'saved' ? 'my saved body' : CONFIG_BY_ID.get(pick).full);
+  const sharesIn = set => set.corners.map((pick, i) => `${toldOf(pick)} ${percent(set.mix[i])}%`).join(', ');
+
+  // The two bodies. Each: the name its link carries, the name the page shows, the set it opens on (start), the values
+  // that a set of the reader's is told against (baseOf: the code's, or the mix at the set's own point), the reader's
+  // numbers for it (mine) and their base, and every set of them that was settled on, for undo and redo. A set is never
   // changed once made: a change makes a new one. One body is in hand: the one drawn, changed and sent.
-  const bodyOf = (id, name, base) => ({ id, name, base, mine: base, past: [base], present: 0 });
-  const BODIES = [bodyOf('current', 'the current one', CODE), bodyOf('fable', 'Fable 5.2', Object.freeze({ ...FABLE }))];
+  const bodyOf = (id, name, start, baseOf) => ({ id, name, start, baseOf, mine: start, past: [start], present: 0,
+    get base() { return this.baseOf(this.mine); } });
+  const BODIES = [bodyOf('current', 'the current one', CODE, () => CODE),
+    bodyOf('mix', 'the mix', mixOf(CENTRE), set => mixOf(set.mix, set.corners, set.saved))];
+  const MIXED = BODIES[1];
   let hand = BODIES[0];
   const otherThan = body => BODIES.find(each => each !== body);
-  // What the reader has changed on a body, what a body has that the code has not, and whether the reader has
-  // changed nothing on either.
+  // Whether two sets are the same: in every measure, and in the mix.
+  const sameSet = (a, b) => MEASURES.every(m => a[m.key] === b[m.key]) && mixKey(a) === mixKey(b);
+  // What the reader has changed on a body by hand, and what a body has that the code has not.
   const changedOn = body => MEASURES.filter(m => body.mine[m.key] !== body.base[m.key]);
   const offCode = body => MEASURES.filter(m => body.mine[m.key] !== CODE[m.key]);
-  const untouched = () => BODIES.every(body => !changedOn(body).length);
+  // Whether a set's mix has been moved from the middle or has other corners; whether a set holds anything of the
+  // reader's, by hand or by the mix; and whether the reader has changed nothing on either body.
+  const movedOf = set => !!set.mix && (String(set.mix) !== String(CENTRE) || String(set.corners) !== String(PICKS));
+  const touchedSet = (body, set) => movedOf(set) || MEASURES.some(m => set[m.key] !== body.baseOf(set)[m.key]);
+  const touched = body => touchedSet(body, body.mine);
+  const untouched = () => BODIES.every(body => !touched(body));
   const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
   // ---- The address
 
-  // The address carries the body in hand: which body it started from, and every one of its numbers by name, so that a
-  // link shows exactly what its sender saw whatever the code has become since. It also carries what the reader
-  // changed on the other body (x.<measure>), so that a reload loses nothing. Reading one back takes nothing on trust:
-  // only the names of the bodies and of the measures are looked for, a number is plain decimal digits and nothing
-  // else, and a number that neither body starts from and that is off its measure's steps or past its ends is moved to
-  // the nearest step, since the line could never have made it. An address that names some measures and not all, or
-  // gives a value that is no number, is not read at all.
-  const PLAIN = /^-?(0|[1-9]\d*)(\.\d+)?$/;
-  const pair = (prefix, m, body) => `${prefix}${m.key}=${encodeURIComponent(String(body.mine[m.key]))}`;
-  const query = (body, aside) => [`from=${body.id}`, ...MEASURES.map(m => pair('', m, body)),
-    ...(aside ? BODIES.filter(each => each !== body).flatMap(each => changedOn(each).map(m => pair('x.', m, each))) : [])].join('&');
+  // The address carries the body in hand: which body it started from; if that is the mix, its point, the bodies at
+  // its corners and, if one is the reader's saved body, that body's numbers (saved.<measure>); and every one of its
+  // numbers by name, so that a link shows exactly what its sender saw whatever the code has become since. It also
+  // carries what the reader changed on the other body (x.mix, x.corners, x.saved.<measure>, x.<measure>), so that a
+  // reload loses nothing. Reading one back takes nothing on trust: only the names of the bodies and of the measures
+  // are looked for, a number is plain decimal digits and nothing else, a point is three whole numbers of thirtieths,
+  // thirty in all, the corners are three of the bodies that a corner may be, and a number that no body starts from
+  // and that is off its measure's steps or past its ends is moved to the nearest step, since the line could never
+  // have made it. An address that names some measures and not all, or gives a value that is no number, a point that
+  // is none or a corner that is no body, is not read at all.
+  const PLAIN = /^-?(0|[1-9]\d*)(\.\d+)?$/, SPLIT = /^(\d{1,2}),(\d{1,2}),(\d{1,2})$/;
+  const STARTS = [CODE, ...KEPT_BODIES];
+  const pair = (prefix, m, value) => `${prefix}${m.key}=${encodeURIComponent(String(value))}`;
+  const pointIn = (prefix, set) => (set.mix ? [`${prefix}mix=${set.mix.join(',')}`, `${prefix}corners=${set.corners.join(',')}`,
+    ...(set.saved ? MEASURES.map(m => pair(`${prefix}saved.`, m, set.saved[m.key])) : [])] : []);
+  const query = (body, aside) => [`from=${body.id}`, ...pointIn('', body.mine), ...MEASURES.map(m => pair('', m, body.mine[m.key])),
+    ...(aside ? BODIES.filter(each => each !== body && touched(each))
+      .flatMap(each => [...pointIn('x.', each.mine), ...changedOn(each).map(m => pair('x.', m, each.mine[m.key]))]) : [])].join('&');
   function read(m, text) {
-    if (m.choices) return m.choices.includes(text) || BODIES.some(body => body.base[m.key] === text) ? { value: text } : null;
+    if (m.choices) return m.choices.includes(text) || STARTS.some(set => set[m.key] === text) ? { value: text } : null;
     if (!PLAIN.test(text)) return null;
     const value = Number(text);
-    if (BODIES.some(body => body.base[m.key] === value)) return { value };
+    if (STARTS.some(set => set[m.key] === value)) return { value };
     const near = onStep(m, Math.round((Math.min(m.max, Math.max(m.min, value)) - m.min) / m.step));
     return { value: near, moved: near !== value };
   }
-  // The numbers an address carries: null where it carries none, and false where it cannot be read.
+  function pointOf(text) {
+    const found = SPLIT.exec(text), counts = found && found.slice(1).map(Number);
+    return counts && counts.reduce((sum, each) => sum + each, 0) === SHARES ? Object.freeze(counts) : null;
+  }
+  // The bodies at the corners that an address gives: three ids of CONFIGS, or null.
+  function picksOf(text) {
+    const picks = text.split(',');
+    return picks.length === 3 && picks.every(pick => CONFIG_BY_ID.has(pick)) ? Object.freeze(picks) : null;
+  }
+  // The numbers an address carries: null where it carries none, and false where it cannot be read. A link from before
+  // the mix, which offered Fable 5.2's body in its place, starts from 'fable' and gives no point: that body is the mix
+  // at Fable 5.2's corner, and so are the changes it carries to the body not in hand. Its numbers are its own, though
+  // Fable 5.2 has chosen again since, on the body as redrawn. A link from before the corners
+  // could be chosen gives none: its corners are those that the mix opens with.
   function carried(search) {
     const given = new URLSearchParams(search);
-    const named = MEASURES.filter(m => given.has(m.key)).length;
-    if (!named && !given.has('from') && !MEASURES.some(m => given.has(`x.${m.key}`))) return null;
-    const from = BODIES.find(body => body.id === (given.get('from') ?? BODIES[0].id));
+    const named = MEASURES.filter(m => given.has(m.key)).length, asides = MEASURES.some(m => given.has(`x.${m.key}`));
+    if (!named && !asides && !['from', 'mix', 'x.mix'].some(key => given.has(key))) return null;
+    const id = given.get('from') ?? BODIES[0].id, old = cornerOf(PICKS.indexOf('fable'));
+    const from = BODIES.find(body => body.id === (id === 'fable' ? MIXED.id : id));
     if (!from || (named && named !== MEASURES.length)) return false;
-    const other = BODIES.find(body => body !== from), mine = {}, aside = {};
+    const other = otherThan(from);
+    // The mix of the body that is the mix: the one given, or else where the body stood when the link was written; and
+    // its saved body, every number of which the address must give if a corner is that body.
+    function mixFor(body, prefix, before) {
+      if (body !== MIXED) return {};
+      const point = given.has(`${prefix}mix`) ? pointOf(given.get(`${prefix}mix`)) : before ? old : CENTRE;
+      const picks = given.has(`${prefix}corners`) ? picksOf(given.get(`${prefix}corners`)) : PICKS;
+      if (!point || !picks) return null;
+      if (!picks.includes('saved')) return { mix: point, corners: picks };
+      const saved = {};
+      for (const m of MEASURES) {
+        const text = given.get(`${prefix}saved.${m.key}`), got = text === null ? null : read(m, text);
+        if (!got) return null;
+        saved[m.key] = got.value;
+      }
+      return { mix: point, corners: picks, saved: Object.freeze(saved) };
+    }
+    const mine = mixFor(from, '', id === 'fable'), aside = mixFor(other, 'x.', asides);
+    if (!mine || !aside) return false;
     let moved = 0;
     for (const m of MEASURES) {
-      for (const [set, text, base] of [[mine, given.get(m.key), from.base], [aside, given.get(`x.${m.key}`), other.base]]) {
-        const got = text === null ? { value: base[m.key] } : read(m, text);
+      for (const [set, text, body] of [[mine, given.get(m.key), from], [aside, given.get(`x.${m.key}`), other]]) {
+        const got = text === null ? { value: body.baseOf(set)[m.key] } : read(m, text);
         if (!got) return false;
         set[m.key] = got.value;
         if (got.moved) moved += 1;
@@ -722,11 +904,11 @@
   let offered = null;   // The work found on the device at opening, until the reader picks it up.
   let worked = false;   // Whether the reader has changed a number since the page opened.
   // A friend and a measure as a record names them, or null for a name that is neither.
-  const whereOf = record => ({ friend: FRIENDS.includes(record.friend) ? record.friend : null, measure: BY_KEY.get(record.measure) || null });
+  const whereOf = record => ({ friend: FRIENDS.includes(record.friend) ? record.friend : null, measure: STOP_BY_KEY.get(record.measure) || null });
   function keptWork() {
     try {
       const text = localStorage.getItem(WORK_KEY), record = JSON.parse(text), given = carried(`?${record.query}`);
-      const idle = !given || (MEASURES.every(m => given.mine[m.key] === given.from.base[m.key] && given.aside[m.key] === given.other.base[m.key]));
+      const idle = !given || (!touchedSet(given.from, given.mine) && !touchedSet(given.other, given.aside));
       return idle ? null : { text, given, ...whereOf(record) };
     } catch {
       return null;
@@ -761,7 +943,7 @@
   // ---- The page's state
 
   let friend = FRIENDS[0];            // The friend on the stage.
-  let measure = MEASURES[0];          // The measure in hand.
+  let measure = STOPS[0];             // The measure in hand, or the mix (MIX).
   let flipped = false;                // Whether the friend was asked to take the other stance for this measure.
   let paired = false;                 // Whether the stage shows the friend seated and standing side by side.
   let slots = [];                     // The friend's drawings on the stage: { el, stance, rig }.
@@ -1012,6 +1194,8 @@
   ring.setAttribute('aria-hidden', 'true');
   figures.appendChild(ring);
   function showRing() {
+    // The mix changes every part, so it rings none.
+    if (!measure.regions.length) { ring.hidden = true; return; }
     const slot = mainSlot(), names = REGIONS[measure.regions[0]](slot.rig.spec);
     const box = boxOf(names.map(name => slot.rig.parts[name]).filter(Boolean));
     ring.hidden = !box;
@@ -1051,6 +1235,7 @@
 
   const range = $('range'), slide = $('slide'), choices = $('choices'), select = $('measure'), said = $('said'), hint = $('hint');
   const less = $('less'), more = $('more'), back = $('back'), other = $('other'), list = $('list'), bodies = $('bodies');
+  const mix = $('mix'), tri = $('tri');
   // Marks a button as having nothing to do for now, or as having it again. It stays a button the keyboard can stand on.
   const idle = (button, yes) => button.setAttribute('aria-disabled', String(!!yes));
   const isIdle = button => button.getAttribute('aria-disabled') === 'true';
@@ -1086,6 +1271,13 @@
   // The value, the thumb, the words at the line's ends, and under the line the way back to what the measure was on
   // the body in hand, or, where the measure changes nothing on the friend, the way to a friend it shows on.
   function showValue() {
+    // The triangle is kept up to date while it is out of sight, since its inputs say where the mix is.
+    showMix();
+    if (measure === MIX) {
+      $('value').textContent = '';
+      $('value').classList.remove('changed');
+      return;
+    }
     const m = measure, v = hand.mine[m.key], was = hand.base[m.key], differs = v !== was, shows = showsOn(friend, m);
     $('value').textContent = tell(m, v);
     $('value').classList.toggle('changed', differs);
@@ -1120,19 +1312,23 @@
     }
   }
   // The measure in hand: its name, its place among its part's, its line or its words, and the other measures of its
-  // part.
+  // part. Or the mix: its triangle, in place of the hint, the line and the words at its ends.
   function showMeasure() {
-    const m = measure, index = MEASURES.indexOf(m);
+    const m = measure, index = STOPS.indexOf(m), mixing = m === MIX;
     $('title').textContent = m.name;
     // The part and the measure's place in it; the narrowest phones have room for the part alone.
-    $('where').replaceChildren(m.part, Object.assign(document.createElement('span'), { className: 'place', textContent: ` · ${m.place}` }));
+    $('where').replaceChildren(m.part, ...(m.place ? [Object.assign(document.createElement('span'), { className: 'place', textContent: ` · ${m.place}` })] : []));
     select.value = m.key;
     idle($('previous'), index === 0);
-    idle($('next'), index === MEASURES.length - 1);
-    slide.hidden = !!m.choices;
-    choices.hidden = !m.choices;
+    idle($('next'), index === STOPS.length - 1);
+    mix.hidden = !mixing;
+    hint.hidden = $('ends').hidden = mixing;
+    slide.hidden = mixing || !!m.choices;
+    choices.hidden = mixing || !m.choices;
     less.style.visibility = more.style.visibility = m.choices ? 'hidden' : '';
-    if (m.choices) {
+    if (mixing) {
+      // Nothing to set here: the triangle is drawn by showMix.
+    } else if (m.choices) {
       choices.setAttribute('aria-label', m.name);
       if (choices.dataset.key !== m.key) {
         choices.dataset.key = m.key;
@@ -1160,7 +1356,7 @@
       fill(number, each);
       return item;
     }));
-    if (held) list.querySelector('[aria-current="true"]').focus({ preventScroll: true });
+    if (held) (list.querySelector('[aria-current="true"]') || select).focus({ preventScroll: true });
     showValue();
     // What the friend can be asked next: in two words, of which a narrow stage shows the first.
     const [verb, rest] = stanceNow() === 'sit' ? ['stand', ' up'] : ['sit', ' down'];
@@ -1185,7 +1381,7 @@
       button.setAttribute('aria-label', kept ? `${body.name}, with ${count(kept, 'change')} of yours` : body.name);
     });
     $('afresh').textContent = `put ${hand.name} back as it was`;
-    idle($('afresh'), !changedOn(hand).length);
+    idle($('afresh'), !touched(hand));
     showOffer();
   }
   // The offer of the work that the device kept: on the first screen in place of undo and redo, which have nothing to
@@ -1239,7 +1435,7 @@
   }
   // Settles on the numbers in hand: one step of the body's undo, the address, the code and the status line.
   function settle() {
-    if (MEASURES.every(m => hand.mine[m.key] === hand.past[hand.present][m.key])) return;
+    if (sameSet(hand.mine, hand.past[hand.present])) return;
     hand.past.length = hand.present + 1;
     hand.past.push(hand.mine);
     hand.present += 1;
@@ -1412,6 +1608,155 @@
     if (hand.present < hand.past.length - 1) { hand.present += 1; put(hand.past[hand.present]); settled(); }
   });
 
+  // ---- The mix: a point in the triangle, whose corners are three bodies
+  //
+  // Each corner has its body's name, which is the menu of the bodies that it may be, and a range input for its
+  // share, by which the keyboard and a screen reader move the point. A touch or a click anywhere on the triangle takes
+  // the mix in hand and brings the point to it, unless it lands on the point, which then comes along with the finger
+  // and never jumps to it; one outside the triangle brings the point to the nearest place on its sides, and one close
+  // to a corner brings it to that corner, which is its body whole. Whatever moves the point, or changes the body at a
+  // corner, leaves the measures that the reader changed on the mix by hand as they were, and the rest follow.
+
+  const corners = CORNERS.map((_, i) => {
+    const corner = Object.assign(document.createElement('span'), { className: 'corner' });
+    corner.dataset.corner = String(i);
+    corner.innerHTML = '<span class="words"><span class="name"></span><span class="caret-down"></span></span>';
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', `the body at ${CORNER_NAMES[i]}`);
+    for (const config of CONFIGS) select.appendChild(new Option(config.full, config.id));
+    corner.appendChild(select);
+    mix.appendChild(corner);
+    return { corner, name: corner.querySelector('.name'), select };
+  });
+  const shares = CORNERS.map(() => {
+    const input = Object.assign(document.createElement('input'), { type: 'range', min: '0', max: String(SHARES), step: '1' });
+    tri.insertBefore(input, tri.lastElementChild);
+    return input;
+  });
+  // Where a point lies, as a share of the triangle's box across and down.
+  const placeOf = counts => [0, 1].map(axis => CORNERS.reduce((sum, corner, i) => sum + (corner[axis] * counts[i]) / SHARES, 0));
+  // The point, faint while the current one is in hand; the shares on the inputs; each corner's body in its menu; and
+  // the ring round a corner's name while the mix in hand is that body whole.
+  function showMix() {
+    const { mix: counts, corners: picks } = MIXED.mine, held = hand === MIXED, [x, y] = placeOf(counts);
+    tri.style.setProperty('--x', x);
+    tri.style.setProperty('--y', y);
+    mix.classList.toggle('held', held);
+    shares.forEach((input, i) => {
+      input.value = String(counts[i]);
+      input.setAttribute('aria-label', `${CONFIG_BY_ID.get(picks[i]).name}'s share, at ${CORNER_NAMES[i]}`);
+      input.setAttribute('aria-valuetext', `${percent(counts[i])} percent${held ? '' : '; the current one is in hand'}`);
+    });
+    corners.forEach(({ corner, name, select }, i) => {
+      name.textContent = CONFIG_BY_ID.get(picks[i]).name;
+      select.value = picks[i];
+      corner.classList.toggle('whole', held && counts[i] === SHARES);
+    });
+  }
+  // Puts a set of numbers in hand while it is being changed, as take() puts one: nothing is settled.
+  function hold(set) {
+    hand.mine = set;
+    ring.hidden = true;
+    draw();
+    showValue();
+    $('code').textContent = values();
+    stale();
+  }
+  // Moves the mix to new shares, or to new bodies at its corners, and takes it in hand.
+  function blend(counts, picks = MIXED.mine.corners, saved = MIXED.mine.saved) {
+    if (hand !== MIXED) choose(MIXED);
+    const base = mixOf(counts, picks, saved);
+    if (mixKey(base) === mixKey(hand.mine)) return;
+    const own = changedOn(hand);
+    hold(own.length ? { ...base, ...Object.fromEntries(own.map(m => [m.key, hand.mine[m.key]])) } : base);
+  }
+  // The mix with another body at one corner: the reader's saved body is the current one as the reader has it now.
+  function recorner(i, pick) {
+    const picks = MIXED.mine.corners.map((each, j) => (j === i ? pick : each));
+    const saved = pick === 'saved' ? Object.freeze(Object.fromEntries(MEASURES.map(m => [m.key, BODIES[0].mine[m.key]])))
+      : picks.includes('saved') ? MIXED.mine.saved : undefined;
+    blend(MIXED.mine.mix, picks, saved);
+  }
+  // Shares as whole thirtieths, thirty in all: each rounded down, and those left over given to the shares that lost
+  // the most by it.
+  function whole(weights) {
+    const exact = weights.map(weight => Math.max(0, weight) * SHARES), counts = exact.map(Math.floor);
+    let left = SHARES - counts.reduce((sum, each) => sum + each, 0);
+    for (const i of [0, 1, 2].sort((a, b) => (exact[b] - counts[b]) - (exact[a] - counts[a]))) {
+      if (left <= 0) break;
+      counts[i] += 1;
+      left -= 1;
+    }
+    return counts;
+  }
+  // The shares at a point on the screen: a corner whole within a fingertip of it; else how near the point lies to
+  // each corner (its barycentric coordinates), or, outside the triangle, those of the nearest place on its sides.
+  function sharesAt(x, y) {
+    const rect = tri.getBoundingClientRect();
+    const [a, b, c] = CORNERS.map(([u, v]) => [rect.left + u * rect.width, rect.top + v * rect.height]);
+    const near = [a, b, c].findIndex(([cx, cy]) => Math.hypot(x - cx, y - cy) <= 14);
+    if (near >= 0) return cornerOf(near);
+    const area = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+    const wa = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / area;
+    const wb = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / area;
+    let weights = [wa, wb, 1 - wa - wb];
+    if (weights.some(weight => weight < 0)) {
+      const sides = [[a, b, 0, 1], [b, c, 1, 2], [c, a, 2, 0]].map(([p, q, i, j]) => {
+        const dx = q[0] - p[0], dy = q[1] - p[1];
+        const t = Math.min(1, Math.max(0, ((x - p[0]) * dx + (y - p[1]) * dy) / (dx * dx + dy * dy)));
+        const near = [0, 0, 0];
+        near[i] = 1 - t;
+        near[j] = t;
+        return { away: (x - p[0] - t * dx) ** 2 + (y - p[1] - t * dy) ** 2, near };
+      });
+      weights = sides.reduce((best, side) => (side.away < best.away ? side : best)).near;
+    }
+    return whole(weights);
+  }
+  // The shares with one body's share set: the other two share what is left as they shared it before, or evenly.
+  function rebalanced(i, share) {
+    const counts = [...MIXED.mine.mix], [j, k] = [0, 1, 2].filter(each => each !== i), left = SHARES - share, had = counts[j] + counts[k];
+    counts[i] = share;
+    counts[j] = had ? Math.round((left * counts[j]) / had) : Math.ceil(left / 2);
+    counts[k] = left - counts[j];
+    return counts;
+  }
+  let blending = null;  // A drag on the triangle: its pointer, the set it began from, and the grip on the point.
+  // Ends the drag: where it has got to, which is settled on, or back where it began.
+  const endBlend = back => {
+    if (!blending) return;
+    const { from, gesture } = blending;
+    blending = null;
+    gestures.delete(gesture);
+    if (back) hold(from);
+    settle();
+  };
+  tri.addEventListener('pointerdown', event => {
+    if (event.button > 0 || blending) return;
+    letGo();
+    if (hand !== MIXED) choose(MIXED);
+    const rect = tri.getBoundingClientRect(), [u, v] = placeOf(hand.mine.mix);
+    const off = [event.clientX - (rect.left + u * rect.width), event.clientY - (rect.top + v * rect.height)];
+    const onPoint = Math.hypot(...off) <= 30 * 0.7;
+    const gesture = { id: event.pointerId, keep: () => endBlend(false), drop: () => endBlend(true) };
+    blending = { id: event.pointerId, from: hand.mine, grip: onPoint ? off : [0, 0], gesture };
+    gestures.add(gesture);
+    tri.setPointerCapture(event.pointerId);
+    if (event.pointerType === 'mouse') event.preventDefault();
+    if (!onPoint) blend(sharesAt(event.clientX, event.clientY));
+  });
+  tri.addEventListener('pointermove', event => {
+    if (blending && event.pointerId === blending.id) blend(sharesAt(event.clientX - blending.grip[0], event.clientY - blending.grip[1]));
+  });
+  tri.addEventListener('pointerup', event => { if (blending && event.pointerId === blending.id) endBlend(false); });
+  tri.addEventListener('pointercancel', event => { if (blending && event.pointerId === blending.id) endBlend(true); });
+  tri.addEventListener('lostpointercapture', () => endBlend(false));
+  shares.forEach((input, i) => {
+    input.addEventListener('input', () => { if (!blending) blend(rebalanced(i, Number(input.value))); });
+    input.addEventListener('change', () => { if (!blending) settle(); });
+  });
+  corners.forEach(({ select }, i) => select.addEventListener('change', () => { letGo(); recorner(i, select.value); settle(); }));
+
   // ---- Going about: the measures, the friends and what the friend is asked to do
 
   // Goes to a measure. The friend takes the pose that shows it, by turning and by standing up or sitting down where
@@ -1450,9 +1795,9 @@
     showRing();
     keep();
   }
-  $('previous').addEventListener('click', () => go(MEASURES[Math.max(0, MEASURES.indexOf(measure) - 1)]));
-  $('next').addEventListener('click', () => go(MEASURES[Math.min(MEASURES.length - 1, MEASURES.indexOf(measure) + 1)]));
-  select.addEventListener('change', () => { if (BY_KEY.has(select.value)) go(BY_KEY.get(select.value)); });
+  $('previous').addEventListener('click', () => go(STOPS[Math.max(0, STOPS.indexOf(measure) - 1)]));
+  $('next').addEventListener('click', () => go(STOPS[Math.min(STOPS.length - 1, STOPS.indexOf(measure) + 1)]));
+  select.addEventListener('change', () => { if (STOP_BY_KEY.has(select.value)) go(STOP_BY_KEY.get(select.value)); });
   list.addEventListener('click', event => {
     const button = event.target.closest('[data-key]');
     if (button && BY_KEY.has(button.dataset.key)) go(BY_KEY.get(button.dataset.key));
@@ -1531,12 +1876,12 @@
 
   // ---- Starting a body again, the code and sending
 
-  // Puts the body in hand back as it was before the reader changed it. It is one more step of the body's undo, so
-  // undo brings the changes back.
+  // Puts the body in hand back as it was before the reader changed it, the mix in the middle again. It is one more
+  // step of the body's undo, so undo brings the changes back.
   $('afresh').addEventListener('click', () => {
     if (isIdle($('afresh'))) return;
     letGo();
-    put(hand.base);
+    put(hand.start);
     settle();
     say('as it was. undo brings yours back.', 10);
     desk.scrollIntoView({ block: 'start', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
@@ -1550,7 +1895,7 @@
     offered = null;
     worked = true;
     for (const [body, set] of [[given.from, given.mine], [given.other, given.aside]]) {
-      if (MEASURES.every(each => set[each.key] === body.mine[each.key])) continue;
+      if (sameSet(set, body.mine)) continue;
       body.past.length = body.present + 1;
       body.past.push(set);
       body.present += 1;
@@ -1615,12 +1960,14 @@
       else lines.push('The numbers to paste, for lib/fwiends/src/phyfriends.js:', values(body.mine));
       return lines.join('\n');
     };
+    // The body a set was started from: the current one, or the mix with its shares.
+    const start = body => (body === MIXED ? `the mix of three bodies (${sharesIn(body.mine)})` : body.name);
     const other = otherThan(hand), title = 'The fwiends\' body, by eye';
-    if (!changedOn(other).length) {
-      return offCode(hand).length ? account(hand, `${title}, started from ${hand.name}.`) : `${title}: the current one, as it is.`;
+    if (!touched(other)) {
+      return offCode(hand).length ? account(hand, `${title}, started from ${start(hand)}.`) : `${title}: the current one, as it is.`;
     }
     return [`${title}: two bodies. The first was in hand when this was sent.`,
-      ...[hand, other].map((body, i) => account(body, `${i + 1}. Started from ${body.name}.`))].join('\n\n');
+      ...[hand, other].map((body, i) => account(body, `${i + 1}. Started from ${start(body)}.`))].join('\n\n');
   }
   // Sends it: by the share sheet where there is one, and else by the clipboard, for the reader to paste. The friend
   // waves the numbers off, where motion is welcome. A message that will not copy is written out to be copied by hand.
@@ -1653,6 +2000,7 @@
 
   // ---- Opening
 
+  select.appendChild(Object.assign(document.createElement('option'), { value: MIX.key, textContent: MIX.name }));
   for (const [part] of PARTS) {
     const group = Object.assign(document.createElement('optgroup'), { label: part });
     for (const m of MEASURES.filter(each => each.part === part)) {
@@ -1675,16 +2023,17 @@
     measure = view.measure || measure;
   }
   if (given) {
-    const same = (set, base) => (MEASURES.every(m => set[m.key] === base[m.key]) ? base : set);
+    // A set that is its body's base is that base, so that the page tells it as unchanged.
+    const same = (body, set) => (sameSet(set, body.baseOf(set)) ? body.baseOf(set) : set);
     hand = given.from;
-    hand.mine = hand.past[0] = same(given.mine, hand.base);
-    given.other.mine = given.other.past[0] = same(given.aside, given.other.base);
+    hand.mine = hand.past[0] = same(hand, given.mine);
+    given.other.mine = given.other.past[0] = same(given.other, given.aside);
     // A page loaded again shows the reader's own numbers, which need no word, and which the device goes on keeping
     // if they are the work it keeps; one opened from a link says so, and whatever the device keeps is left alone
     // until the reader changes a number.
     const kept = again ? keptWork() : null;
     worked = !!kept && kept.given.from === given.from
-      && MEASURES.every(m => kept.given.mine[m.key] === given.mine[m.key] && kept.given.aside[m.key] === given.aside[m.key]);
+      && sameSet(kept.given.mine, given.mine) && sameSet(kept.given.aside, given.aside);
     note = given.moved ? `from a link: ${count(given.moved, 'number')} moved to a step.`
       : again ? '' : `from a link: ${hand.name}, ${changedOn(hand).length} changed.`;
   } else {

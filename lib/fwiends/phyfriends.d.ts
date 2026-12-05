@@ -392,7 +392,7 @@ declare namespace PhyFriends {
   export const STANDING_BOX: number;
   export const STAND_DEFAULT: Record<string, unknown>;
   export const STAND_FIT: Record<string, number | [number, number]>;
-  export const ONIGIRI: { square: number; taper: number };
+  export const ONIGIRI: { square: number; taper: number; belly: number; flat: number };
   export const BODY: { height: number };
   export const SQUASH: { body: number };
   export const RISE: Record<string, unknown>;

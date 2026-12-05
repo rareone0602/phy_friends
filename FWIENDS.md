@@ -388,7 +388,11 @@ and no mouth by default.
 - **One figure sits and stands.** Standing, a friend keeps its seated body on
   two short plush legs that show 30 units below it, with arms hung high and
   well out from its sides; its feet touch `stand.ground`, and the rig lifts it
-  so that they stand where its seated paws did. Seated, the same arms hang
+  so that they stand where its seated paws did. The body is a pear, round in
+  the belly; each limb narrows to a paw or a foot broader than itself, as a
+  puppy's is; an arm hangs in a soft curve, never as a stick; a foot is flat
+  on the ground under a round top, its toe a step ahead side-on; and a seated
+  thigh rounds into a haunch over its foot. Seated, the same arms hang
   straight down in front as forelegs, to its seated paws (`stand.seat`), and
   the legs fold into its feet, so it stands up and sits down through every
   height between, with nothing appearing or vanishing. Standing up is a

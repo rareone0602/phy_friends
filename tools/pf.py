@@ -45,8 +45,9 @@ checks (film.failures, in the film contract) report a failure at its start, a
 third and two thirds of the way through, or its end. And it drives the tuning
 page (tools/tune.html), which must open on the numbers in the code and print
 them back as they are; whose measures must each set the numbers they claim
-and no other; whose second body must be Fable 5.2's as it was chosen; and
-whose address and links must give both bodies back as they were left
+and no other; whose mix must be each model's body, as it was chosen, at its
+corner, and the bodies' mean in its middle; and whose address and links must
+give both bodies, and the point of the mix, back as they were left
 (tune_drift).
 
 Output goes to out/<name>/ for each character (stills, compare/, anim/),
@@ -872,10 +873,12 @@ GRACE_TEST = "the gallery's drawings show by the end of the opening's grace, or 
 SWAP_TEST = ("the gallery's written drawings are, to the pixel and on both sheets, the live friends at the moment they "
              "take their place, and stand where they do without JavaScript")
 TUNE_TEST = 'the tuning page opens on the numbers in the code, and prints them back as they are'
-TUNE_MEASURES_TEST = ("each of the tuning page's measures has the code's value and the second body's on its line, and sets the "
-                      'numbers it claims and no other')
-TUNE_BODY_TEST = "the tuning page's second body is Fable 5.2's, number for number"
-TUNE_LINKS_TEST = 'what the tuning page keeps in its address and sends in its links gives both bodies back as they were left'
+TUNE_MEASURES_TEST = ("each of the tuning page's measures has the code's value and each kept body's on its line, and sets "
+                      'the numbers it claims and no other')
+TUNE_BODY_TEST = ("the tuning page's mix is, at a corner, the body chosen there, number for number, and between corners "
+                  "their bodies' weighted mean on the measures' steps")
+TUNE_LINKS_TEST = ('what the tuning page keeps in its address and sends in its links gives both bodies, and the mix\'s point '
+                   'and corners, back as they were left, and a link from before the mix opens on Fable 5.2\'s body')
 GRAPHITE = KIT / 'graphite.js'
 PENCIL_SHEETS = {KIT / 'pencil.css', KIT / 'phy.css'}  # The kit's stylesheets that draw through the filter.
 
@@ -1191,7 +1194,7 @@ READ_TUNED_JS = """(() => {
   return JSON.parse(JSON.stringify({
     library: Object.fromEntries(names.map(name => [name, PhyFriends[name]])),
     printed: new Function(`${block}; return { ${names.join(', ')} };`)(),
-    measures: document.querySelectorAll('#measure option').length,
+    measures: document.querySelectorAll('#measure optgroup option').length,
   }));
 })()""" % json.dumps(TUNED)
 # What each measure of the tuning page claims to set, by the measure's name in the page's menu and in its links: places
@@ -1211,20 +1214,65 @@ TUNE_FIELDS = {
 # the lower of its own bottom and its leg's round end. Until then it is whatever the code has.
 TUNE_ANKLE = 'STAND_DEFAULT.legs.ankle'
 TUNE_ANKLE_MOVERS = ('legWidth', 'footRy')
-# The tuning page's second body, by measure: the copy that the page's own is held to. Fable 5.2 chose it by eye on
-# 16 November 2026 without sight of the numbers in the code, and it stays as it was chosen.
-TUNE_FABLE = {
-    'height': 1.08, 'taper': 0.35, 'square': 2, 'legs': 30, 'legWidth': 27, 'footRx': 17.5, 'footRy': 10.5, 'hip': 0.41,
-    'armLength': 36, 'armWidth': 22, 'paw': 12, 'shoulder': -8, 'out': 10, 'tuck': 0.8, 'forelegs': 0.15,
-    'turnEye': 0.56, 'turnReach': 0.96, 'turnPatch': 0.7, 'turnHead': 0.88, 'turnEars': 0.3, 'turnEarBack': 0.2,
-    'turnEarTilt': 0.4, 'turnEarWidth': 0.7, 'turnBody': 0.76, 'turnFront': 0.5, 'turnScarf': 0.7, 'turnTailRoot': 0.85,
-    'turnLimbs': 0.4, 'turnToes': 0.5, 'turnPaws': 0.65, 'turnFeet': 0.1, 'turnTail': 0.3, 'turnCrown': 0.6,
-    'turnBackHair': 'auto',
+# The bodies that a corner of the tuning page's mix may be, by measure: the copies that the page's own are held to.
+# Three were chosen by eye by an AI model without sight of the numbers in the code or of the others' choices, Fable
+# 5.2's, GPT-6.2 Astra's and Gemini 4 Neon's, on 6 December 2026, on the house's body as redrawn that month. They stay
+# as they were chosen.
+TUNE_MODELS = {
+    'fable': {
+        'height': 0.98, 'taper': 0.45, 'square': 1.6, 'legs': 26, 'legWidth': 30, 'footRx': 17.5, 'footRy': 11.5,
+        'hip': 0.4, 'armLength': 29, 'armWidth': 21, 'paw': 13, 'shoulder': -13, 'out': 6, 'tuck': 0.5,
+        'forelegs': 0.1, 'turnEye': 0.55, 'turnReach': 0.9, 'turnPatch': 0.6, 'turnHead': 0.93, 'turnEars': 0.38,
+        'turnEarBack': 0.18, 'turnEarTilt': 0.4, 'turnEarWidth': 0.65, 'turnBody': 0.78, 'turnFront': 0.55,
+        'turnScarf': 0.6, 'turnTailRoot': 0.8, 'turnLimbs': 0.28, 'turnToes': 0.5, 'turnPaws': 0.55, 'turnFeet': 0.35,
+        'turnTail': 0.4, 'turnCrown': 0.65, 'turnBackHair': 'auto',
+    },
+    'astra': {
+        'height': 0.96, 'taper': 0.65, 'square': 1.1, 'legs': 29, 'legWidth': 27, 'footRx': 16, 'footRy': 12,
+        'hip': 0.43, 'armLength': 32, 'armWidth': 23, 'paw': 13.5, 'shoulder': -6, 'out': 18, 'tuck': 0.3,
+        'forelegs': -0.3, 'turnEye': 0.49, 'turnReach': 0.82, 'turnPatch': 0.7, 'turnHead': 0.94, 'turnEars': 0.55,
+        'turnEarBack': 0.13, 'turnEarTilt': 0.6, 'turnEarWidth': 0.75, 'turnBody': 0.84, 'turnFront': 0.65,
+        'turnScarf': 0.7, 'turnTailRoot': 0.8, 'turnLimbs': 0.7, 'turnToes': 0.55, 'turnPaws': 0.6, 'turnFeet': 0.65,
+        'turnTail': 0.6, 'turnCrown': 0.65, 'turnBackHair': 'auto',
+    },
+    'neon': {
+        'height': 0.98, 'taper': 0.35, 'square': 1.3, 'legs': 23, 'legWidth': 26, 'footRx': 13.5, 'footRy': 9.5,
+        'hip': 0.39, 'armLength': 31, 'armWidth': 21, 'paw': 10.5, 'shoulder': -9, 'out': 24, 'tuck': 0.15,
+        'forelegs': 0.1, 'turnEye': 0.52, 'turnReach': 0.76, 'turnPatch': 0.55, 'turnHead': 0.91, 'turnEars': 0.22,
+        'turnEarBack': 0.06, 'turnEarTilt': 0.35, 'turnEarWidth': 0.8, 'turnBody': 0.79, 'turnFront': 0.55,
+        'turnScarf': 0.65, 'turnTailRoot': 0.75, 'turnLimbs': 0.2, 'turnToes': 0.35, 'turnPaws': 0.7, 'turnFeet': 0.3,
+        'turnTail': 0.4, 'turnCrown': 0.6, 'turnBackHair': 'auto',
+    },
 }
+# Two were sent to phy from the page: Terrylo's, which Terry's owner chose in October 2026, and tanyuan's, which is
+# Terrylo's with a taller body.
+TUNE_PEOPLE = {
+    'terrylo': {
+        'height': 1.1, 'taper': 0.8, 'square': 0, 'legs': 30, 'legWidth': 26, 'footRx': 15, 'footRy': 11, 'hip': 0.3,
+        'armLength': 42, 'armWidth': 22, 'paw': 11.5, 'shoulder': -12, 'out': 12, 'tuck': 0.6, 'forelegs': 0,
+        'turnEye': 0.55, 'turnReach': 0.92, 'turnPatch': 0.55, 'turnHead': 1, 'turnEars': 0.35, 'turnEarBack': 0.15,
+        'turnEarTilt': 0.35, 'turnEarWidth': 0.75, 'turnBody': 0.8, 'turnFront': 0.5, 'turnScarf': 0.8,
+        'turnTailRoot': 0.85, 'turnLimbs': 0.3, 'turnToes': 0.3, 'turnPaws': 0.45, 'turnFeet': 0.15, 'turnTail': 0.35,
+        'turnCrown': 0.6, 'turnBackHair': 'auto',
+    },
+}
+TUNE_PEOPLE['tanyuan'] = {**TUNE_PEOPLE['terrylo'], 'height': 1.15}
+TUNE_KEPT = {**TUNE_MODELS, **TUNE_PEOPLE}
+# Every body that a corner's menu offers, in its order: those kept here, and the reader's own (saved), which is the
+# current one as the reader has it when a corner is set to it. The mix opens with these at its three corners.
+TUNE_CORNERS = ('astra', 'fable', 'neon', 'terrylo', 'tanyuan', 'saved')
+TUNE_PICKS = ('fable', 'astra', 'neon')
+# A point of the mix is in thirtieths, thirty in all, and the page opens on the middle.
+TUNE_SHARES = 30
+TUNE_CENTRE = (10, 10, 10)
 # The hands that the checks drive the tuning page with, by the parts of it that a keyboard and a screen reader use:
-# the menu of measures (#measure), the line (#range) or the words (#choices) of the measure in hand, the two bodies
-# (#bodies), the block it prints (#code) and "send to phy" (#send). window.tuned: read() gives the library's numbers
-# and the printed block's; ends() takes each measure in turn to each end of its line, reads, and puts it back.
+# the menu of measures (#measure, whose first entry is the mix and the rest the measures, by part), the line (#range)
+# or the words (#choices) of the measure in hand, the two bodies (#bodies), the mix's corners and its shares (#mix),
+# the block it prints (#code) and "send to phy" (#send). window.tuned: read() gives the library's numbers and the
+# printed block's; ends() takes each measure in turn to each end of its line, reads, and puts it back; lines() gives
+# every measure's line; corner(i) takes the mix at a corner whole, share(i, value) sets a corner's share, and point()
+# gives the shares; pick(i, id) sets the body at a corner by its menu, corners() gives the bodies at the corners, and
+# offers() the bodies that a corner's menu offers.
 TUNE_DRIVER_JS = """(() => {
   const names = %s, $ = id => document.getElementById(id);
   const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true }));
@@ -1242,11 +1290,20 @@ TUNE_DRIVER_JS = """(() => {
     if (typeof value === 'string') document.querySelector(`#choices [data-value="${value}"]`).click();
     else { range().value = String(value); fire(range(), 'input'); fire(range(), 'change'); }
   };
-  const keys = () => [...document.querySelectorAll('#measure option')].map(option => option.value);
+  const keys = () => [...document.querySelectorAll('#measure optgroup option')].map(option => option.value);
+  const shares = () => [...document.querySelectorAll('#tri input')];
+  const menus = () => [...document.querySelectorAll('#mix [data-corner] select')];
   window.tuned = { read, line, go, set, keys,
     bodies: () => [...document.querySelectorAll('#bodies [data-body]')].map(button => button.dataset.body),
     body: id => document.querySelector(`#bodies [data-body="${id}"]`).click(),
     code: () => $('code').textContent,
+    corner: i => window.tuned.share(i, 30),
+    share: (i, value) => { const input = shares()[i]; input.value = String(value); fire(input, 'input'); fire(input, 'change'); },
+    point: () => shares().map(input => Number(input.value)),
+    pick: (i, id) => { const menu = menus()[i]; menu.value = id; fire(menu, 'change'); },
+    corners: () => menus().map(menu => menu.value),
+    offers: () => [...menus()[0].options].map(option => option.value),
+    lines: () => { const lines = Object.fromEntries(keys().map(key => (go(key), [key, line()]))); go(keys()[0]); return lines; },
     far: key => { go(key); const here = line(); set(here.choices ? here.choices[here.choices.length - 1] : here.max); },
     ends: () => Object.fromEntries(keys().map(key => {
       go(key);
@@ -1258,19 +1315,22 @@ TUNE_DRIVER_JS = """(() => {
   };
   return true;
 })()""" % json.dumps(TUNED)
-# Two bodies changed (the first's legs thicker, which moves its ankle; the second's paw and one of its words), the
-# block that the page prints for each, its address once that is written, and what "send to phy" shares.
+# Two bodies changed (the first's legs thicker, which moves its ankle; the second, the mix, with Terrylo's body at its
+# top corner and the reader's saved body, which is the first, at its third, moved toward its first corner, and with
+# its paw and one of its words changed by hand), the block that the page prints for each, the mix's point and
+# corners, its address once that is written, and what "send to phy" shares.
 TUNE_LEAVE_JS = """(async ([first, second]) => {
   tuned.body(first); tuned.far('legWidth');
   const blocks = { [first]: tuned.code() };
-  tuned.body(second); tuned.far('paw'); tuned.far('turnBackHair');
+  tuned.body(second); tuned.pick(1, 'terrylo'); tuned.pick(2, 'saved'); tuned.share(0, 20); tuned.far('paw');
+  tuned.far('turnBackHair');
   blocks[second] = tuned.code();
   await new Promise(done => setTimeout(done, 600));
   let text = null;
   navigator.share = async data => { text = data.text; };
   document.getElementById('send').click();
   await new Promise(done => setTimeout(done, 100));
-  return { blocks, href: location.href, text };
+  return { blocks, point: tuned.point(), corners: tuned.corners(), href: location.href, text };
 })(tuned.bodies())"""
 # Before the library's own script runs: the ankle that it is about to declare is replaced by one that no leg's
 # thickness or foot's height gives, as a hand in the code might leave it.
@@ -1325,6 +1385,28 @@ def tuned_body(code, values):
     return body
 
 
+def tune_mix(counts, bodies, lines):
+    """The values of the tuning page's mix at a point (counts, in thirtieths: TUNE_SHARES) between three bodies at its
+    corners, as the page's mixOf makes them, on the measures' lines (as the driver's lines() gives them): a number is
+    the bodies' own weighted by their shares, summed corner by corner, and moved to its line's nearest step, half a
+    step rounding up; a word is the one with the most shares behind it, a tie going to the first corner's."""
+    mixed = {}
+    for key, line in lines.items():
+        values = [body[key] for body in bodies]
+        if 'choices' in line:
+            weight = {value: sum(count for count, each in zip(counts, values) if each == value) for value in values}
+            mixed[key] = functools.reduce(lambda best, value: value if weight[value] > weight[best] else best, values)
+            continue
+        total = 0
+        for count, value in zip(counts, values):
+            total += (count / TUNE_SHARES) * value
+        steps = round((line['max'] - line['min']) / line['step'])
+        near = min(steps, max(0, math.floor((total - line['min']) / line['step'] + 0.5)))
+        places = max(len(str(x).split('.')[1]) if '.' in str(x) else 0 for x in (line['step'], line['min']))
+        mixed[key] = float(f"{line['min'] + near * line['step']:.{places}f}")
+    return mixed
+
+
 def body_drift(held, want, where):
     """How the numbers that the tuning page holds (held: {'library', 'printed'}, as its driver's read() gives them)
     differ from the leaves they should be, as a list of problems; `where` begins each."""
@@ -1343,15 +1425,21 @@ def tune_drift(page=TUNE_PAGE, core=SRC / 'phyfriends.js'):
 
     TUNE_TEST: on opening, the page leaves each object in the library as declared, and the block it prints for
     pasting back, read as JavaScript, holds the same: a number printed rounded would go back into the code changed.
-    TUNE_MEASURES_TEST: every measure is one that the check knows (TUNE_FIELDS); the code's value and the second
-    body's lie within its line and on its steps, or among its words; at each end of its line the page holds the
+    TUNE_MEASURES_TEST: every measure is one that the check knows (TUNE_FIELDS); the code's value and each kept body's
+    (TUNE_KEPT) lie within its line and on its steps, or among its words; at each end of its line the page holds the
     code's numbers with that end in the places the measure claims, the ankle where it follows, and nothing else
     moved; put back, the code's numbers again. And an ankle that the code does not derive stays as the code has it
     until a measure that moves it leaves the code's value.
-    TUNE_BODY_TEST: the second body, taken in hand, is the copy held here (TUNE_FABLE).
-    TUNE_LINKS_TEST: served, since a page opened from disk has no address to share: with both bodies changed, the
-    page opened again by its address holds both as they were left, and what it sends names the ankle that a thicker
-    leg moved and gives a link for each body, which opens on that body as it was sent.
+    TUNE_BODY_TEST: each corner's menu offers the bodies of TUNE_CORNERS. The mix, taken in hand, is in its middle
+    the three bodies that it opens with (TUNE_PICKS) weighted equally and put on each measure's steps (tune_mix), and
+    at each corner that body; each kept body, set at a corner, is at that corner the copy held here (TUNE_KEPT), and
+    the saved one is the current one as the reader had it; and a point between bodies that the reader set at the
+    corners mixes those bodies.
+    TUNE_LINKS_TEST: served, since a page opened from disk has no address to share: with both bodies changed, and the
+    mix moved and with other bodies at two corners, one of them the reader's saved body, the page opened again by its
+    address holds both as they were left, the mix at the same point between the same bodies, and what it sends names
+    the ankle that a thicker leg moved and gives a link for each body, which opens on that body as it was sent. A
+    link from before the mix, which started from Fable 5.2's body, opens on that body.
 
     A check that cannot be run (a declaration that will not read, a part of the page that is not there) fails as
     itself, and stops no other."""
@@ -1390,7 +1478,8 @@ def tune_drift(page=TUNE_PAGE, core=SRC / 'phyfriends.js'):
     if code:
         with served() as site, HeadlessChrome(*OPENED_VIEWPORT) as chrome:
             chrome.media(prefers_reduced_motion='reduce')
-            run(TUNE_LINKS_TEST, tune_links_drift, chrome, site + page.resolve().relative_to(ROOT).as_posix(), where)
+            run(TUNE_LINKS_TEST, tune_links_drift, chrome, site + page.resolve().relative_to(ROOT).as_posix(), where,
+                code)
     else:
         for name in (TUNE_MEASURES_TEST, TUNE_BODY_TEST, TUNE_LINKS_TEST):
             found[name].append(f'{where}: not checked, since the numbers in the code could not be read')
@@ -1406,7 +1495,7 @@ def tune_measures_drift(chrome, where, code):
         problems.append(f'{where}: its measures are not the ones that the check knows (TUNE_FIELDS): {odd}')
     for key in (key for key in measures if key in TUNE_FIELDS):
         measure, claimed = measures[key], code[TUNE_FIELDS[key][0]]
-        for value, whose in ((claimed, "the code's"), (TUNE_FABLE[key], "the second body's")):
+        for value, whose in ((claimed, "the code's"), *((body[key], f"{name}'s") for name, body in TUNE_KEPT.items())):
             if 'choices' in measure:
                 on_line = value in measure['choices']
             else:
@@ -1424,14 +1513,43 @@ def tune_measures_drift(chrome, where, code):
 
 
 def tune_body_drift(chrome, where, code):
-    """TUNE_BODY_TEST on the page that is open; it leaves the first body in hand again."""
+    """TUNE_BODY_TEST on the page that is open; it leaves the first body in hand again, and the device keeping none
+    of the work that the check did."""
     chrome.evaluate(TUNE_DRIVER_JS)
     bodies = chrome.evaluate('tuned.bodies()')
     if len(bodies) != 2:
         return [f'{where}: it offers {len(bodies)} bodies to start from, not two']
+    lines, problems = chrome.evaluate('tuned.lines()'), []
+    offers = chrome.evaluate('tuned.offers()')
+    if tuple(offers) != TUNE_CORNERS:
+        problems.append(f"{where}: a corner's menu offers {', '.join(offers)}, not {', '.join(TUNE_CORNERS)}")
     held = chrome.evaluate(f'(tuned.body({json.dumps(bodies[1])}), tuned.read())')
-    chrome.evaluate(f'tuned.body({json.dumps(bodies[0])})')
-    return body_drift(held, tuned_body(code, TUNE_FABLE), f'{where}: with the second body in hand')[:8]
+    middle = tuned_body(code, tune_mix(TUNE_CENTRE, [TUNE_KEPT[pick] for pick in TUNE_PICKS], lines))
+    problems += body_drift(held, middle, f'{where}: with the mix in hand, in its middle')[:8]
+    for i, name in enumerate(TUNE_PICKS):
+        held = chrome.evaluate(f'(tuned.corner({i}), tuned.read())')
+        problems += body_drift(held, tuned_body(code, TUNE_KEPT[name]), f"{where}: with the mix at {name}'s corner")[:8]
+    for name, values in TUNE_KEPT.items():
+        held = chrome.evaluate(f'(tuned.pick(1, {json.dumps(name)}), tuned.corner(1), tuned.read())')
+        problems += body_drift(held, tuned_body(code, values), f"{where}: with {name}'s body at the top corner, "
+                                                               'and the mix there')[:8]
+    # The reader's own: the current one with its legs moved, set at the first corner, and the mix there.
+    mine = chrome.evaluate(f"""(tuned.body({json.dumps(bodies[0])}), tuned.far('legs'), tuned.read())""")
+    held = chrome.evaluate(f"""(tuned.body({json.dumps(bodies[1])}), tuned.pick(0, 'saved'), tuned.corner(0),
+      tuned.read())""")
+    problems += body_drift(held, leaves(mine['library']), f"{where}: with the saved body at the first corner, and the "
+                                                          'mix there')[:8]
+    # Bodies that the reader set at the corners, mixed: the point stays where it was.
+    picks = ('tanyuan', 'terrylo', 'astra')
+    held = chrome.evaluate(f"""(tuned.share(0, 12), tuned.share(1, 10), tuned.pick(0, 'tanyuan'),
+      tuned.pick(1, 'terrylo'), tuned.pick(2, 'astra'), {{ point: tuned.point(), corners: tuned.corners(),
+      ...tuned.read() }})""")
+    if tuple(held['corners']) != picks:
+        problems.append(f"{where}: set at the corners, {', '.join(picks)} are not the bodies there")
+    problems += body_drift(held, tuned_body(code, tune_mix(held['point'], [TUNE_KEPT[pick] for pick in picks], lines)),
+                           f"{where}: with the mix at {held['point']} between {', '.join(picks)}")[:8]
+    chrome.evaluate(f'tuned.body({json.dumps(bodies[0])}); localStorage.clear()')
+    return problems
 
 
 def tune_ankle_drift(chrome, page, where, code):
@@ -1463,7 +1581,7 @@ def tune_ankle_drift(chrome, page, where, code):
         (held['after'], odd, 'with both put back')) for problem in body_drift(numbers, want, f'{told}, {when}')[:4]]
 
 
-def tune_links_drift(chrome, url, where):
+def tune_links_drift(chrome, url, where, code):
     """TUNE_LINKS_TEST on the page at a URL of its own."""
     def opened(address, script):
         chrome.open(address)
@@ -1477,6 +1595,9 @@ def tune_links_drift(chrome, url, where):
     again = opened(left['href'], 'Object.fromEntries(tuned.bodies().map(body => (tuned.body(body), [body, tuned.code()])))')
     problems += [f'{where}: opened again by its address, it does not hold the body "{body}" as it was left'
                  for body, block in blocks.items() if again.get(body) != block]
+    if chrome.evaluate('[tuned.point(), tuned.corners()]') != [left['point'], left['corners']]:
+        problems.append(f'{where}: opened again by its address, its mix is not at the point where it was left, '
+                        f'{left["point"]}, between {", ".join(left["corners"])}')
     links = re.findall(r'^https?://\S+$', text, re.MULTILINE)
     if not any('ankle' in line for line in text.splitlines() if line not in links):
         problems.append(f'{where}: what it sends for a thicker leg does not name the ankle, which moved with it')
@@ -1485,6 +1606,9 @@ def tune_links_drift(chrome, url, where):
                         f'link{"" if len(links) == 1 else "s"}, not one for each')
     elif sorted(opened(link, 'tuned.code()') for link in links) != sorted(blocks.values()):
         problems.append(f'{where}: the links that it sends do not open on the two bodies as they were sent')
+    old = opened(f'{url}?from=fable', 'tuned.read()')
+    problems += body_drift(old, tuned_body(code, TUNE_MODELS['fable']),
+                           f"{where}: opened by a link from before the mix, which started from Fable 5.2's body")[:4]
     return problems
 
 
