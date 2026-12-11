@@ -4,11 +4,14 @@
 // primary button, which sends them to phy as one line of text: through the system's share sheet where there is one,
 // with a quiet button beside it that copies the line instead, and otherwise by copying the line for the reader to
 // paste. A front page is kept by its design's name, never its letter, so that a pick saved before the letters change
-// can never come back as another design. A front page's picture opens large on a sheet over the page, with the same front page
-// as a phone shows it beneath. The toys are the spares of demo/spares/, which mount themselves.
+// can never come back as another design. Each front page is the draft itself, live in a frame, as a desktop lays it out
+// where the column is wide enough and as a phone does where it is not, scaled to the column's width. The toys are the
+// spares of demo/spares/, which mount themselves.
 (function () {
   const KEY = 'phy-friends-pick';  // Where the picks are kept on the device.
-  const RATIO = 1344 / 756;        // The width over the height of every front page's wide picture.
+  // A draft in its frame: laid out at a desktop's size (1280 by 720) where the column is at least `wide` px across,
+  // and otherwise at a phone's width (390), `phoneRules` rules tall once scaled.
+  const FRAME = { desktop: { width: 1280, height: 720 }, phone: { width: 390 }, wide: 560, phoneRules: 18 };
   const fronts = [...document.querySelectorAll('input[name="front"]')];
   const toys = [...document.querySelectorAll('input[name="toy"]')];
   const said = document.getElementById('said');
@@ -144,47 +147,24 @@
   send.addEventListener('click', sendPicks);
   copyInstead.addEventListener('click', copyPicks);
 
-  // ---- The pictures, fitted to the column
+  // ---- The drafts, fitted to the column
 
-  // Each front page's picture is as many whole rules tall as the column allows it at its own shape, from 3 to 12.
+  // Each draft is drawn at a desktop's or a phone's size and scaled to the column's width; its frame is a whole number
+  // of rules tall, and the draft as tall as the frame shows at that scale.
   function fit() {
     const L = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--L')) || 32;
-    for (const figure of document.querySelectorAll('.front figure')) {
-      const width = figure.clientWidth;
-      if (width) figure.style.setProperty('--rules', String(Math.max(3, Math.min(12, Math.floor(width / RATIO / L)))));
+    for (const frame of document.querySelectorAll('.front .frame')) {
+      const width = frame.clientWidth;
+      if (!width) continue;
+      const desktop = width >= FRAME.wide, inner = desktop ? FRAME.desktop.width : FRAME.phone.width, scale = width / inner;
+      const rules = desktop ? Math.max(4, Math.floor(FRAME.desktop.height * scale / L)) : FRAME.phoneRules;
+      frame.style.setProperty('--rules', String(rules));
+      frame.style.setProperty('--frame-width', `${inner}px`);
+      frame.style.setProperty('--frame-height', `${(rules * L / scale).toFixed(1)}px`);
+      frame.style.setProperty('--frame-scale', scale.toFixed(5));
     }
   }
   fit();
   if ('ResizeObserver' in window) new ResizeObserver(fit).observe(document.querySelector('.fronts'));
   else addEventListener('resize', fit);
-
-  // ---- A front page, large
-
-  const dialog = document.getElementById('large');
-  const title = document.getElementById('large-title');
-  const wide = document.getElementById('large-wide');
-  const phone = document.getElementById('large-phone');
-  const close = document.getElementById('large-close');
-  for (const button of document.querySelectorAll('.zoom')) {
-    button.addEventListener('click', () => {
-      const img = button.querySelector('img'), front = button.closest('.front');
-      if (!dialog || typeof dialog.showModal !== 'function') {
-        window.open(img.src, '_blank', 'noopener');
-        return;
-      }
-      const letter = front.dataset.letter, name = front.querySelector('.name').textContent;
-      title.textContent = `${letter} · ${name}`;
-      wide.src = img.src;
-      wide.alt = img.alt;
-      phone.style.width = `${button.dataset.phoneWidth}px`;  // A phone's width, whatever the picture's pixels.
-      phone.src = button.dataset.phone;
-      phone.alt = `front page ${letter}, ${name}, as a phone shows it`;
-      dialog.showModal();
-      dialog.scrollTop = 0;
-    });
-  }
-  if (dialog && close) {
-    close.addEventListener('click', () => dialog.close());
-    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-  }
 })();

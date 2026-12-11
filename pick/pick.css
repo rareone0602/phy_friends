@@ -31,15 +31,13 @@
   background: var(--mark-ring) 0 0 / 100% 100% no-repeat; }
 .choose input:focus-visible + .letter { outline: 1.5px dashed var(--ink-2); outline-offset: 3px; border-radius: 3px; }
 
-/* A front page's picture: a button that opens it large, a whole number of rules tall (pick.js fits --rules to the
-   column), with no frame. */
-.front figure { --rules: 11; }
-.zoom { display: block; max-width: 100%; padding: 0; margin: 0; border: 0; background: none; cursor: zoom-in; border-radius: 2px;
-  -webkit-tap-highlight-color: transparent; }
-.zoom img { display: block; height: calc(var(--L) * var(--rules)); width: auto; max-width: 100%; object-fit: contain;
-  object-position: left center; position: relative; top: calc(-1 * var(--lift)); }
-.zoom:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: 3px; }
-@media (max-width: 720px) { .front figure { --rules: 5; } }
+/* A front page, live: the draft itself in a frame, drawn as a desktop or a phone lays it out (pick.js chooses which by the
+   column's width, and scales it to fit), a whole number of rules tall and lifted onto the rules as the column's
+   pictures are. The draft brings its own sheet of paper, so it needs no border to be told from the page. */
+.front .frame { position: relative; top: calc(-1 * var(--lift)); width: 100%; height: calc(var(--L) * var(--rules, 11)); overflow: hidden; border-radius: 2px; }
+.front .frame iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: var(--paper);
+  width: var(--frame-width, 1280px); height: var(--frame-height, 720px); transform: scale(var(--frame-scale, .5)); }
+.front figcaption .open { color: var(--ink); white-space: nowrap; }
 
 /* -- The toys -------------------------------------------------------------------------------------------------- */
 
@@ -51,22 +49,3 @@
 
 #picks.empty { min-height: var(--L); }
 .actions .note { flex: 1 1 14em; }
-
-/* -- A front page, large --------------------------------------------------------------------------------------- */
-
-/* A sheet laid over the page: the wide picture at its own size, or the window's width, and under it the same front
-   page as a phone shows it, at a phone's size. */
-#large { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
-  background: var(--paper); color: var(--ink); overscroll-behavior: contain; }
-#large::backdrop { background: var(--paper); }
-#large .sheet { padding: 0 16px calc(var(--L) * 2); }
-#large .large-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: baseline;
-  height: calc(var(--L) * 2); line-height: calc(var(--L) * 2); margin: 0; background: var(--paper); }
-#large .large-head .hand { font: 300 26px/calc(var(--L) * 2) var(--face); }
-#large .large-head .btn { font-size: 18px; line-height: var(--L); }
-/* Each picture pans sideways where the window is narrower than it: the wide one is never drawn at under half its own
-   width, so that its words can be read on a phone, and the phone's is drawn at a phone's width (pick.js). */
-#large .pan { overflow-x: auto; overscroll-behavior-x: contain; }
-#large .pan img { display: block; height: auto; }
-#large-wide { width: max(100%, 672px); max-width: 1344px; }
-#large .note { margin: var(--L) 0 calc(var(--L) / 2); top: 0; }

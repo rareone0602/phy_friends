@@ -36,9 +36,9 @@
 <script src="../lib/style/site/graphite.js"></script>
 <!--
   An unlisted page on which phy's friends pick a front page and the toys they like, and send phy their picks. No page
-  links here, and search engines are asked to leave it out. The front pages are screenshots of phy's mockups of
-  December 2026, numbers 20 (as revised, 20b), 21 (21b) and 22 (out/design/brainstorm-2026-12-10/, which git ignores), each saved as WebP at quality 80 with Pillow;
-  the toys are the spares of demo/spares/, live. pick.js keeps the picks on the device and sends them.
+  links here, and search engines are asked to leave it out. The front pages are the drafts beside it (a/, b/ and c/),
+  each a whole page, live, shown here in a frame at a desktop's or a phone's size and a link away at full size; the
+  toys are the spares of demo/spares/, live. pick.js keeps the picks on the device, sends them, and fits the frames.
 -->
 
 <main>
@@ -50,35 +50,29 @@
 
   <div class="doc">
     <h2 id="front">the front page</h2>
-    <p class="note">pick the one you like best, if any. tap a picture to see it large, and as it would look on a phone.</p>
+    <p class="note">pick the one you like best, if any. each is the real page, live: play with it here, or open it full size.</p>
 
     <fieldset class="fronts">
       <legend class="sr">the front page you like best</legend>
       <div class="front" data-letter="A">
         <label class="choose"><input type="radio" name="front" value="visitors-book"><span class="letter">A</span><span class="name">the visitors' book</span><span class="act" aria-hidden="true"><span class="off">pick this</span><span class="on">picked</span></span></label>
         <figure>
-          <button type="button" class="zoom" aria-label="see A, the visitors' book, large" data-phone="img/visitors-book-phone.webp" data-phone-width="360">
-            <img src="img/visitors-book.webp" width="1344" height="756" alt="front page A: like a book open at one fwiend, YuanYuan large on the left, and every name listed on the right">
-          </button>
-          <figcaption>a book open at one fwiend, every name on the facing page</figcaption>
+          <div class="frame"><iframe src="a/index.html" title="front page A, the visitors' book, live" loading="lazy"></iframe></div>
+          <figcaption>a book open at one fwiend, every name on the facing page: tap a name to turn to it, and point at the lifted corner. <a class="open" href="a/index.html">open A full size</a></figcaption>
         </figure>
       </div>
       <div class="front" data-letter="B">
         <label class="choose"><input type="radio" name="front" value="brim-to-brim"><span class="letter">B</span><span class="name">from brim to brim</span><span class="act" aria-hidden="true"><span class="off">pick this</span><span class="on">picked</span></span></label>
         <figure>
-          <button type="button" class="zoom" aria-label="see B, from brim to brim, large" data-phone="img/brim-to-brim-phone.webp" data-phone-width="360">
-            <img src="img/brim-to-brim.webp" width="1344" height="756" alt="front page B: Brian large, with the name, species and owner under the drawing, and beside it two round close-ups of other fwiends, WhiteDeer's hat and K3V1N's face, each a link">
-          </button>
-          <figcaption>one fwiend large; tap a close-up and that fwiend comes next</figcaption>
+          <div class="frame"><iframe src="b/index.html" title="front page B, from brim to brim, live" loading="lazy"></iframe></div>
+          <figcaption>one fwiend large, with two close-ups of others beside it: tap a close-up and that fwiend comes next. <a class="open" href="b/index.html">open B full size</a></figcaption>
         </figure>
       </div>
       <div class="front" data-letter="C">
         <label class="choose"><input type="radio" name="front" value="lamp"><span class="letter">C</span><span class="name">the lamp</span><span class="act" aria-hidden="true"><span class="off">pick this</span><span class="on">picked</span></span></label>
         <figure>
-          <button type="button" class="zoom" aria-label="see C, the lamp, large" data-phone="img/lamp-phone.webp" data-phone-width="360">
-            <img src="img/lamp.webp" width="1344" height="756" alt="front page C: a pool of yellow lamplight shows three fwiends, K3V1N, BarDell and WeiWei, in colour; the others are drawn in grey pencil, most of them asleep">
-          </button>
-          <figcaption>all in grey until the lamp finds them: where you point, or as you scroll</figcaption>
+          <div class="frame"><iframe src="c/index.html" title="front page C, the lamp, live" loading="lazy"></iframe></div>
+          <figcaption>all in grey until the lamp finds them: it follows your pointer, or the middle of the screen as you scroll. <a class="open" href="c/index.html">open C full size</a></figcaption>
         </figure>
       </div>
     </fieldset>
@@ -153,15 +147,6 @@
     </ul>
   </footer>
 </main>
-
-<dialog id="large" aria-labelledby="large-title">
-  <div class="sheet">
-    <p class="large-head"><span class="hand" id="large-title"></span><button type="button" class="btn quiet" id="large-close">close</button></p>
-    <div class="pan"><img id="large-wide" alt=""></div>
-    <p class="note">on a phone</p>
-    <div class="pan"><img id="large-phone" alt=""></div>
-  </div>
-</dialog>
 
 <script src="../lib/fwiends/src/phyfriends.js"></script>
 <script src="../lib/fwiends/characters/phy/phy.js"></script>

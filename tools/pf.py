@@ -40,7 +40,7 @@ that index.html repeats by hand, and the script tags, rows and drawings that `pa
 writes (tools/gallery.py); and the files derived from others: the dark sheet's blocks
 (tools/dark_sheet.py), the theme colors, the inks' contrasts and the data
 colors that the kit's README and style.html give, and the list of test files
-in test/index.html; and that the pick page (pick/index.html) stays unlisted. It opens each demo's film too, and fails when the film's own
+in test/index.html; and that the pick page (pick/index.html) and its drafts (pick/a/, b/, c/) stay unlisted. It opens each demo's film too, and fails when the film's own
 checks (film.failures, in the film contract) report a failure at its start, a
 third and two thirds of the way through, or its end. And it drives the tuning
 page (tools/tune.html), which must open on the numbers in the code and print
@@ -69,6 +69,7 @@ import sys
 import tempfile
 import time
 from contextlib import ExitStack, contextmanager
+from html import unescape as unescape_html
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
@@ -80,8 +81,8 @@ import gallery
 import kit_api
 import layout
 from layout import CHARACTERS, KIT, SRC
-from cdp import (NEXT_PAINT_JS, ChromeError, ChromeTimeout, HeadlessChrome, PageError, exit_on_sigterm, page_url,
-                 split_page)
+from cdp import (NEXT_PAINT_JS, URL_SCHEME, ChromeError, ChromeTimeout, HeadlessChrome, PageError, exit_on_sigterm,
+                 page_url, split_page)
 from shoot import shoot as shoot_page
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -854,8 +855,9 @@ TEST_TIMEOUT = 120  # Seconds for the whole run; the harness stops a test that w
 TEST_RESULTS_JS = 'window.testsDone ? window.testsDone.then(() => window.testResults) : null'
 DEMOS = ROOT / 'demo' / 'index.html'  # Lists the demos, each as <a href="<folder>/index.html">.
 # The pages whose theme colors must be the paper's, and the dark sheet's where a page has one.
-THEMED_PAGES = [ROOT / 'index.html', ROOT / 'style.html', ROOT / 'phy.html', ROOT / 'pick' / 'index.html']
-PICK = ROOT / 'pick'  # The unlisted page on which friends pick between candidates: no other file links to it.
+PICK = ROOT / 'pick'  # The unlisted page on which friends pick between candidates, and its drafts: no other file links to them.
+PICK_DRAFTS = [PICK / letter / 'index.html' for letter in 'abc']  # The draft front pages, each live in a frame on the pick page.
+THEMED_PAGES = [ROOT / 'index.html', ROOT / 'style.html', ROOT / 'phy.html', PICK / 'index.html', *PICK_DRAFTS]
 OPENED_VIEWPORT = (1280, 800)  # The window in which every page is opened.
 
 # The checks of the pages against the cast (tools/gallery.py) and of the derived files, each a test of its own.
@@ -870,7 +872,9 @@ DEPENDENCY_TEST = "the library links nothing outside it, and phy's style and dot
 KIT_TEST = 'the kit keeps every name that the published kit defines'
 DOTFILES_TEST = 'the dotfiles fit any machine: the recommended settings parse, and no file names a home folder'
 CJK_TEST = 'no tracked file holds CJK text, in its name or in its text'
-PICK_TEST = 'the pick page is unlisted: it asks search engines to leave it out, and no file outside it links to it'
+PICK_TEST = ('the pick page and its drafts are unlisted: each asks search engines to leave it out, and no file outside '
+             'pick/ links to them; and each draft has one card on the pick page, by its letter, which shows it, '
+             'opens it and names it as its title does')
 FILMS_TEST = "every demo's film passes its own checks (film.failures) at its start, a third and two thirds of the way, and its end"
 STAND_IN_TEST = "a reader without the stand-in face still sees the gallery's title written, phy's page signed and a film ready"
 GRACE_TEST = "the gallery's drawings show by the end of the opening's grace, or as they arrive if later, on one clock from the navigation"
@@ -1186,6 +1190,54 @@ def start_tags(text):
     return parser.tags
 
 
+class FrontCards(HTMLParser):
+    """The pick page's cards for the front pages (.front[data-letter]), in order, each as a dict: its letter, its
+    design's name as the card writes it (.name), and the addresses of the frames and of the full-size links (a.open)
+    inside it."""
+
+    VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.cards, self.open = [], []  # The cards; the elements open, each as (tag, its card or None, whether .name).
+
+    def handle_starttag(self, tag, attrs):
+        attrs = {name: value or '' for name, value in attrs}
+        classes = attrs.get('class', '').split()
+        card = self.open[-1][1] if self.open else None
+        if card is None and 'front' in classes and attrs.get('data-letter'):
+            card = {'letter': attrs['data-letter'], 'name': '', 'frames': [], 'links': []}
+            self.cards.append(card)
+        if card is not None and tag == 'iframe':
+            card['frames'].append(attrs.get('src', ''))
+        if card is not None and tag == 'a' and 'open' in classes:
+            card['links'].append(attrs.get('href', ''))
+        if tag not in self.VOID:
+            self.open.append((tag, card, card is not None and ('name' in classes or (self.open and self.open[-1][2]))))
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in self.VOID:
+            self.open.pop()
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.open) - 1, -1, -1):
+            if self.open[i][0] == tag:
+                del self.open[i:]
+                break
+
+    def handle_data(self, data):
+        if self.open and self.open[-1][2]:
+            self.open[-1][1]['name'] += data
+
+
+def front_cards(text):
+    parser = FrontCards()
+    parser.feed(text)
+    parser.close()
+    return [{**card, 'name': ' '.join(card['name'].split())} for card in parser.cards]
+
+
 def links_to_pick(source, tags):
     """The links in a page (source, from the root) that lead to the pick page once resolved against the page's own
     address on the site, however they are written: relative, from the root, or by the site's address with or without
@@ -1207,25 +1259,54 @@ def links_to_pick(source, tags):
 
 
 def pick_drift(found):
-    """Whether the pick page stays unlisted and whole, as a list of problems. Its head must ask search engines to leave
-    it out (a robots meta tag with noindex and nofollow, not in a comment); every picture's button must name its
-    phone picture and that picture's width, and every picture that its large view names (a data- attribute) must be a
-    file beside it; and no file outside its folder may link to it: no page by any link
-    that resolves to it on the site, and no file by a link layout.links() finds or by the site's address written out.
-    found is layout.links()."""
+    """Whether the pick page and its drafts stay unlisted and whole, as a list of problems. Each page under pick/ must
+    ask search engines to leave it out in its head (a robots meta tag with noindex and nofollow, not in a comment); each
+    draft must have one card on the pick page, by its letter (front_cards), that shows it in one frame, opens it full
+    size by one link and names it as the draft's title does, so that a reader picks the design they saw, and no frame
+    may stand outside the cards; and no file outside the folder may link to any of it: no page by any link that resolves
+    to it on the site, and no file by a link layout.links() finds or by the site's address written out. found is
+    layout.links()."""
+    problems = []
+    for page in [PICK / 'index.html', *PICK_DRAFTS]:
+        if not page.is_file():
+            problems.append(f'{relative(page)} is missing')
+            continue
+        tags = start_tags(page.read_text(encoding='utf-8'))
+        robots = [attrs.get('content', '') for tag, attrs, in_body in tags
+                  if tag == 'meta' and attrs.get('name', '').lower() == 'robots' and not in_body]
+        if not any({'noindex', 'nofollow'} <= {word.strip().lower() for word in content.split(',')} for content in robots):
+            problems.append(f'{relative(page)} does not ask search engines to leave it out: add '
+                            '<meta name="robots" content="noindex,nofollow"> to its head')
     page = PICK / 'index.html'
-    tags = start_tags(page.read_text(encoding='utf-8'))
-    robots = [attrs.get('content', '') for tag, attrs, in_body in tags
-              if tag == 'meta' and attrs.get('name', '').lower() == 'robots' and not in_body]
-    problems = [] if any({'noindex', 'nofollow'} <= {word.strip().lower() for word in content.split(',')}
-                         for content in robots) else \
-        [f'{relative(page)} does not ask search engines to leave it out: add <meta name="robots" content="noindex,nofollow"> to its head']
-    problems += [f'{relative(page)}: {name}="{value}" names no file beside it' for _, attrs, _ in tags
-                 for name, value in attrs.items()
-                 if name.startswith('data-') and re.search(r'\.(?:webp|png|jpe?g|svg)$', value) and not (page.parent / value).is_file()]
-    problems += [f'{relative(page)}: a picture\'s button (class zoom) lacks {name}, which its large view needs'
-                 for tag, attrs, _ in tags if tag == 'button' and 'zoom' in attrs.get('class', '').split()
-                 for name in ('data-phone', 'data-phone-width') if not attrs.get(name)]
+    text = page.read_text(encoding='utf-8') if page.is_file() else ''
+    cards = front_cards(text)
+
+    def named(address):  # The file that a link's or a frame's address on the pick page names, or None for none.
+        path = re.split(r'[?#]', address, maxsplit=1)[0]
+        return None if not path or URL_SCHEME.match(path) else (page.parent / path).resolve()
+
+    frames = sum(tag == 'iframe' for tag, _, _ in start_tags(text))
+    if frames != sum(len(card['frames']) for card in cards):
+        problems.append(f'{relative(page)} has a frame outside the front pages\' cards (.front[data-letter])')
+    letters = [card['letter'] for card in cards]
+    drafts = {PICK / letter / 'index.html' for letter in map(str.lower, letters)}
+    if sorted(letters) != sorted(set(letters)) or drafts != set(PICK_DRAFTS):
+        problems.append(f'{relative(page)} gives the front pages the letters {letters}: give each draft '
+                        f'({", ".join(relative(draft) for draft in PICK_DRAFTS)}) one card, by its letter')
+    for card in cards:
+        draft = PICK / card['letter'].lower() / 'index.html'
+        href = draft.relative_to(PICK).as_posix()
+        where = f'{relative(page)}, front page {card["letter"]}'
+        if [named(src) for src in card['frames']] != [draft.resolve()]:
+            problems.append(f'{where}: its card must show {relative(draft)} in one frame, <iframe src="{href}">, '
+                            f'not {card["frames"]}')
+        if [named(link) for link in card['links']] != [draft.resolve()]:
+            problems.append(f'{where}: its card must open {relative(draft)} full size by one link, '
+                            f'<a class="open" href="{href}">, not {card["links"]}')
+        title = re.search(r'<title>([^<]*)</title>', draft.read_text(encoding='utf-8')) if draft.is_file() else None
+        title = unescape_html(title[1]) if title else ''
+        if not title.startswith(f'{card["letter"]}, {card["name"]} '):
+            problems.append(f'{where}: its card names it "{card["name"]}", but {relative(draft)} is titled "{title}"')
     outside = [source for source in layout.tracked() if not layout.within(source, PICK)]
     for source in outside:
         try:

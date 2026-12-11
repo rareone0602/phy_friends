@@ -27,7 +27,7 @@ lib/                      the library: what other work uses
   dotfiles/               phy's setup on every machine: the vimrc, and Claude Code's settings, status line and house-style skill
 index.html  style.html  phy.html  preview.png  phy-preview.png
                           the site (GitHub Pages serves it from the root), and its link previews
-pick/                     an unlisted page on which friends pick between candidates
+pick/                     an unlisted page on which friends pick between candidates, and the drafts it shows
 demo/                     one-off pieces, each in a folder of its own
 design/                   page mockups, and the candidates not taken
 tools/                    the command line, the checks, and the scripts that derive what is derived
@@ -52,7 +52,7 @@ name a page linking it may use, and that no tracked file holds CJK text.
 | `lib/style/CASEBOOK.md` | phy's finished pieces, one line each: what it is, its idea in one sentence and a link, so that the next piece can do something else |
 | `lib/fwiends/` | the fwiends' library: the factory that draws a friend from its spec, animation, feelings, friends alive on a page, the film kit, the props and the characters; its README is the reference |
 | `lib/dotfiles/` | phy's setup, one set of files for every machine (its README says how to set one up): `vimrc` (Google's indents and line lengths, in the house inks); Claude Code's recommended settings, its status line, its instructions and the `phy-style` skill, which points every session making something visual to the style guide and inlines the kit into a Claude artifact (`claude/`); and `install.sh`, which links all but the settings from a clone of their own, so that a `git pull` updates them |
-| `pick/` | an unlisted page (`/phy_friends/pick/`) on which phy's friends pick a front page among three mockups (20, 21 and 22 of December 2026, the first two as revised) and the spares they like, and send phy their picks as one line of text; no page links to it, and it asks search engines to leave it out. Its pictures are screenshots of the mockups in `out/design/brainstorm-2026-12-10/`, saved as WebP at quality 80 with Pillow |
+| `pick/` | an unlisted page (`/phy_friends/pick/`) on which phy's friends pick a front page among three drafts and the spares they like, and send phy their picks as one line of text. The drafts are whole pages, live: `pick/a/` the visitors' book, `pick/b/` from brim to brim and `pick/c/` the lamp, sharing `pick/front.js` and `pick/front.css`; the pick page shows each in a frame, at a desktop's or a phone's size, and links to it at full size. No page outside `pick/` links to any of it, and each page asks search engines to leave it out. `python3 tools/pf.py pages` keeps the drafts' script tags in step with the cast |
 | `demo/` | one-off pieces, each in its own folder: `index.html` lists the films (`roll-call/`, `card/`, `say-hi/`), which are made with the film kit; `spares/` holds the spares, seven small pieces kept in reserve for the pages, each found by playing with it |
 | `design/` | page mockups: `index.html` lists them (C, the notebook, became the real page; A and B are kept as backups in `design/backup/`) |
 | `tools/pf.py` | CLI: render stills, compare with a reference, export animations, film pages (with sound) and run the tests (headless Chrome + ffmpeg) |
@@ -201,8 +201,11 @@ that draws in pencil pastes a graphite filter of its own or does not load
 `*.test.js`. It fails while a local link names no file of the repository (one
 into `out/` excepted, which a page looks for only with a fallback), while the
 library links anything outside it or phy's style anything of the fwiends
-(`tools/layout.py`), while the pick page fails to ask search engines to leave it
-out or any file outside `pick/` links to it, and while the kit drops a name that the published kit,
+(`tools/layout.py`), while the pick page or one of its drafts fails to ask search
+engines to leave it out, a draft lacks its one card on the pick page, by its letter,
+showing it in a frame, opening it full size and naming it as its title does (or a
+frame stands outside the cards), or any file outside `pick/` links to them, and
+while the kit drops a name that the published kit,
 on `origin/main`, defines (`tools/kit_api.py`), and while a tracked file holds
 CJK text, in its name or in its text (`tools/layout.py`). Finally it opens the site's
 pages, every tool page and every demo that `demo/index.html` lists, from disk

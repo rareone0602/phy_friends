@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex,nofollow">
+<title>B, from brim to brim · phy's fwiends</title>
+<meta name="theme-color" content="#fbf9f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#3d3c39" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../lib/style/site/icon.svg" type="image/svg+xml">
+<link rel="icon" href="../../lib/style/site/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../../lib/style/site/apple-touch-icon.png">
+<script>
+  // The face starts loading before the stylesheet asks for it (lib/style/site/notebook.css), but not on a page opened
+  // from disk, where a browser refuses a font fetched this way and the stylesheet loads it instead.
+  if (location.protocol !== 'file:') document.head.append(Object.assign(document.createElement('link'),
+    { rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: '', href: '../../lib/style/site/fonts/ShantellSans-Latin.woff2' }));
+</script>
+<link rel="stylesheet" href="../../lib/style/site/notebook.css">
+<link rel="stylesheet" href="../../lib/style/site/pencil.css">
+<link rel="stylesheet" href="../front.css">
+<style>
+  /* From brim to brim: one friend, whole, on its own ground line with its label, and in the margin beside it two
+     close-ups cut round from other friends' drawings, each with that friend's name under it. Each close-up rhymes with
+     the friend beside it and stands level with what it rhymes with: one friend's hat, mop or crown beside this one's,
+     another's eyes beside its eyes. A close-up is a link: that friend comes next, with two close-ups of its own. On a
+     phone the close-ups go thumb-sized under the label. brim.js lays out the first screen. */
+  main { padding: 0; height: var(--main-height, auto); }
+  .solo { position: absolute; left: 0; top: 0; width: 100%; height: var(--screen, 100vh); pointer-events: none; }
+  .solo > * { pointer-events: auto; }
+  .solo > .ground-host { pointer-events: none; }
+  .solo .label { transform: translateX(-50%); margin: 0; }
+  .solo .label .small a { position: relative; }
+  .solo .label .small a::after { content: ''; position: absolute; inset: -6px -3px; }
+  /* A close-up and the friend's name under it are one link; only the name is underlined, in the kit's pencil line, and
+     pointing at it rings the close-up, the mark for "this one". */
+  .onward { position: absolute; display: block; color: var(--ink-2); text-decoration: none; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+  .onward, .onward:hover { background: none; }
+  .onward .crop { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 50%; }
+  .onward .crop svg { display: block; }
+  .onward::after { content: ''; position: absolute; inset: -9px -12px -8px -10px; pointer-events: none; opacity: 0;
+    background: var(--mark-ring) 0 0 / 100% 100% no-repeat; transform: rotate(-2deg); }
+  .onward:hover::after, .onward:focus-visible::after { opacity: 1; }
+  .onward:focus { outline: none; }
+  .onward .who { position: absolute; left: 50%; transform: translateX(-50%); height: var(--L); line-height: var(--L); font-size: var(--small-size);
+    white-space: nowrap; }
+  .onward .who > span { position: relative; top: var(--sit); background: var(--mark-line) 0 calc(100% + 3px) / 100% 8px no-repeat; }
+  .onward:hover .who, .onward:focus-visible .who { color: var(--ink); }
+  .onward:focus-visible .who > span { outline: 1.5px dashed var(--ink-2); outline-offset: 3px; border-radius: 3px; }
+  @media (forced-colors: active) { .onward .who > span { text-decoration: underline 1px; text-underline-offset: 3px; } }
+  /* The friend going and the next one coming, quickly. */
+  .solo > * { transition: opacity .2s ease-out; }
+  .solo.leaving > * { opacity: 0; transition: opacity .14s ease-in; }
+  .solo.coming > * { opacity: 0; transition: none; }
+</style>
+</head>
+<body>
+<script src="../../lib/style/site/graphite.js"></script>
+<!--
+  A draft of the gallery's front page, one of three on the pick page (pick/index.html), which nothing outside pick/
+  links to. Everything on it is live: the friend breathes, watches the pointer and answers a hi, and each close-up
+  brings its friend onto the page, which the address keeps (#yuda).
+-->
+
+<header>
+  <h1>phy's fwiends</h1>
+  <nav aria-label="pages">
+    <ul>
+      <li><a href="../../phy.html">phy</a></li>
+      <li><span aria-current="page">fwiends</span></li>
+      <li><a href="../../style.html">style guide</a></li>
+    </ul>
+  </nav>
+  <p class="controls"><label class="check still" hidden><input type="checkbox"> keep still</label><a class="back" href="../index.html">back to pick</a></p>
+</header>
+<main>
+  <section class="solo" id="solo" aria-label="the fwiend on this page"></section>
+  <p class="announcer" role="status"></p>
+</main>
+
+<footer id="footer">
+  <ul>
+    <li>characters belong to the people named under them</li>
+    <li id="close-ups"></li>
+    <li>a draft front page, one of three: <a href="../index.html">pick the one you like</a></li>
+    <li><a href="../../style.html">style guide</a></li>
+    <li>source: <a href="https://github.com/rareone0602/phy_friends" aria-label="github.com/rareone0602/phy_friends">github.com/<wbr>rareone0602/<wbr>phy_friends</a></li>
+  </ul>
+</footer>
+
+<script src="../../lib/fwiends/src/phyfriends.js"></script>
+<script src="../../lib/fwiends/characters/howdi/howdi.js"></script>
+<script src="../../lib/fwiends/characters/yuanyuan/yuanyuan.js"></script>
+<script src="../../lib/fwiends/characters/phy/phy.js"></script>
+<script src="../../lib/fwiends/characters/fruit/fruit.js"></script>
+<script src="../../lib/fwiends/characters/yuda/yuda.js"></script>
+<script src="../../lib/fwiends/characters/terry/terry.js"></script>
+<script src="../../lib/fwiends/characters/brian/brian.js"></script>
+<script src="../../lib/fwiends/characters/mumuyou/mumuyou.js"></script>
+<script src="../../lib/fwiends/characters/kevin/kevin.js"></script>
+<script src="../../lib/fwiends/characters/bardell/bardell.js"></script>
+<script src="../../lib/fwiends/characters/weiwei/weiwei.js"></script>
+<script src="../../lib/fwiends/characters/mosing/mosing.js"></script>
+<script src="../../lib/fwiends/characters/yawei/yawei.js"></script>
+<script src="../../lib/fwiends/characters/cowosus/cowosus.js"></script>
+<script src="../../lib/fwiends/characters/raze/raze.js"></script>
+<script src="../../lib/fwiends/characters/tanyuan/tanyuan.js"></script>
+<script src="../../lib/fwiends/characters/alfie/alfie.js"></script>
+<script src="../../lib/fwiends/characters/teni/teni.js"></script>
+<script src="../../lib/fwiends/characters/whitedeer/whitedeer.js"></script>
+<script src="../../lib/fwiends/characters/jiaoyue/jiaoyue.js"></script>
+<script src="../../lib/fwiends/characters/claude/claude.js"></script>
+<script src="../../lib/fwiends/src/anim.js"></script>
+<script src="../../lib/fwiends/src/emotion.js"></script>
+<script src="../../lib/fwiends/src/live.js"></script>
+<script src="../../lib/fwiends/src/cast.js"></script>
+<script src="../../lib/fwiends/characters/cast.js"></script>
+<script src="../front.js"></script>
+<script src="brim.js"></script>
+</body>
+</html>
