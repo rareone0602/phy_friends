@@ -40,7 +40,7 @@ that index.html repeats by hand, and the script tags, rows and drawings that `pa
 writes (tools/gallery.py); and the files derived from others: the dark sheet's blocks
 (tools/dark_sheet.py), the theme colors, the inks' contrasts and the data
 colors that the kit's README and style.html give, and the list of test files
-in test/index.html. It opens each demo's film too, and fails when the film's own
+in test/index.html; and that the pick page (pick/index.html) stays unlisted. It opens each demo's film too, and fails when the film's own
 checks (film.failures, in the film contract) report a failure at its start, a
 third and two thirds of the way through, or its end. And it drives the tuning
 page (tools/tune.html), which must open on the numbers in the code and print
@@ -69,7 +69,9 @@ import sys
 import tempfile
 import time
 from contextlib import ExitStack, contextmanager
+from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import urljoin, urlparse
 
 from PIL import Image
 
@@ -852,7 +854,8 @@ TEST_TIMEOUT = 120  # Seconds for the whole run; the harness stops a test that w
 TEST_RESULTS_JS = 'window.testsDone ? window.testsDone.then(() => window.testResults) : null'
 DEMOS = ROOT / 'demo' / 'index.html'  # Lists the demos, each as <a href="<folder>/index.html">.
 # The pages whose theme colors must be the paper's, and the dark sheet's where a page has one.
-THEMED_PAGES = [ROOT / 'index.html', ROOT / 'style.html', ROOT / 'phy.html']
+THEMED_PAGES = [ROOT / 'index.html', ROOT / 'style.html', ROOT / 'phy.html', ROOT / 'pick' / 'index.html']
+PICK = ROOT / 'pick'  # The unlisted page on which friends pick between candidates: no other file links to it.
 OPENED_VIEWPORT = (1280, 800)  # The window in which every page is opened.
 
 # The checks of the pages against the cast (tools/gallery.py) and of the derived files, each a test of its own.
@@ -867,6 +870,7 @@ DEPENDENCY_TEST = "the library links nothing outside it, and phy's style and dot
 KIT_TEST = 'the kit keeps every name that the published kit defines'
 DOTFILES_TEST = 'the dotfiles fit any machine: the recommended settings parse, and no file names a home folder'
 CJK_TEST = 'no tracked file holds CJK text, in its name or in its text'
+PICK_TEST = 'the pick page is unlisted: it asks search engines to leave it out, and no file outside it links to it'
 FILMS_TEST = "every demo's film passes its own checks (film.failures) at its start, a third and two thirds of the way, and its end"
 STAND_IN_TEST = "a reader without the stand-in face still sees the gallery's title written, phy's page signed and a film ready"
 GRACE_TEST = "the gallery's drawings show by the end of the opening's grace, or as they arrive if later, on one clock from the navigation"
@@ -912,7 +916,8 @@ def run_tests(page=TEST_PAGE):
               DARK_TEST: dark_drift(), SHOWN_TEST: dark_sheet.shown_drift(), TEST_FILES_TEST: test_files_drift(page),
               LINKS_TEST: layout.link_drift(found), DEPENDENCY_TEST: layout.dependency_drift(found),
               GRAPHITE_TEST: graphite_drift(found), KIT_TEST: kit_api.kit_drift(),
-              DOTFILES_TEST: layout.dotfiles_drift(), CJK_TEST: layout.cjk_drift(), FILMS_TEST: films,
+              DOTFILES_TEST: layout.dotfiles_drift(), CJK_TEST: layout.cjk_drift(), PICK_TEST: pick_drift(found),
+              FILMS_TEST: films,
               STAND_IN_TEST: stand_in, GRACE_TEST: grace, SWAP_TEST: swap, **tune_drift()}
     for name, drift in checks.items():
         results['failed'] += [{'name': name, 'message': message} for message in drift]
@@ -1151,6 +1156,88 @@ def graphite_drift(found):
         elif (loads[page] & PENCIL_SHEETS or 'url(#graphite)' in text) and GRAPHITE not in loads[page]:
             problems.append(f'{page} draws in pencil without the graphite filter: load {relative(GRAPHITE)} first in its body')
     return problems
+
+
+SITE = 'https://rareone0602.github.io/phy_friends/'  # Where GitHub Pages publishes the repository's root.
+# The attributes through which a page links to another, and the site's address written anywhere in a file.
+LINKING = {'href', 'src', 'action', 'formaction', 'poster', 'cite', 'data', 'content'}
+SITE_PICK = re.compile(r'rareone0602\.github\.io/phy_friends/pick(?![\w-])')
+
+
+class StartTags(HTMLParser):
+    """Every start tag of a page, as (tag, attributes, in_body), read as a browser reads them: an unquoted attribute
+    counts, and a tag inside a comment does not."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.tags, self.in_body = [], False
+
+    def handle_starttag(self, tag, attrs):
+        self.in_body = self.in_body or tag == 'body'
+        self.tags.append((tag, {name: value or '' for name, value in attrs}, self.in_body))
+
+    handle_startendtag = handle_starttag
+
+
+def start_tags(text):
+    parser = StartTags()
+    parser.feed(text)
+    parser.close()
+    return parser.tags
+
+
+def links_to_pick(source, tags):
+    """The links in a page (source, from the root) that lead to the pick page once resolved against the page's own
+    address on the site, however they are written: relative, from the root, or by the site's address with or without
+    its scheme. A meta refresh's address counts as a link."""
+    found = []
+    for tag, attrs, _ in tags:
+        for name, value in attrs.items():
+            if name not in LINKING or (name == 'content' and tag != 'meta'):
+                continue
+            if name == 'content':
+                refresh = re.search(r'url\s*=\s*(\S+)', value, re.I)
+                if not refresh:
+                    continue
+                value = refresh[1].strip('\'"')
+            url = urlparse(urljoin(SITE + source, value.strip()))
+            if url.netloc == urlparse(SITE).netloc and re.match(r'/phy_friends/pick(?:/|$)', url.path):
+                found.append(value)
+    return found
+
+
+def pick_drift(found):
+    """Whether the pick page stays unlisted and whole, as a list of problems. Its head must ask search engines to leave
+    it out (a robots meta tag with noindex and nofollow, not in a comment); every picture's button must name its
+    phone picture and that picture's width, and every picture that its large view names (a data- attribute) must be a
+    file beside it; and no file outside its folder may link to it: no page by any link
+    that resolves to it on the site, and no file by a link layout.links() finds or by the site's address written out.
+    found is layout.links()."""
+    page = PICK / 'index.html'
+    tags = start_tags(page.read_text(encoding='utf-8'))
+    robots = [attrs.get('content', '') for tag, attrs, in_body in tags
+              if tag == 'meta' and attrs.get('name', '').lower() == 'robots' and not in_body]
+    problems = [] if any({'noindex', 'nofollow'} <= {word.strip().lower() for word in content.split(',')}
+                         for content in robots) else \
+        [f'{relative(page)} does not ask search engines to leave it out: add <meta name="robots" content="noindex,nofollow"> to its head']
+    problems += [f'{relative(page)}: {name}="{value}" names no file beside it' for _, attrs, _ in tags
+                 for name, value in attrs.items()
+                 if name.startswith('data-') and re.search(r'\.(?:webp|png|jpe?g|svg)$', value) and not (page.parent / value).is_file()]
+    problems += [f'{relative(page)}: a picture\'s button (class zoom) lacks {name}, which its large view needs'
+                 for tag, attrs, _ in tags if tag == 'button' and 'zoom' in attrs.get('class', '').split()
+                 for name in ('data-phone', 'data-phone-width') if not attrs.get(name)]
+    outside = [source for source in layout.tracked() if not layout.within(source, PICK)]
+    for source in outside:
+        try:
+            text = (ROOT / source).read_text(encoding='utf-8')
+        except UnicodeDecodeError:  # A picture, a font or another binary file links nothing.
+            continue
+        links = links_to_pick(source, start_tags(text)) if source.endswith('.html') else []
+        links += [match[0] for match in SITE_PICK.finditer(text)]
+        problems += [f'{source} links to the unlisted pick page: {link}' for link in dict.fromkeys(links)]
+    problems += [f'{source} links to the unlisted pick page: {link}' for source, link, path in found
+                 if layout.within(path, PICK) and not layout.within(source, PICK)]
+    return list(dict.fromkeys(problems))
 
 
 def test_files_drift(page=TEST_PAGE):

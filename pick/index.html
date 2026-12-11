@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex,nofollow">
+<title>pick · phy's fwiends</title>
+<meta name="description" content="three front pages and seven toys for phy's fwiends: pick the ones you like.">
+<meta name="theme-color" content="#fbf9f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#3d3c39" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="phy's fwiends">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="pick · phy's fwiends">
+<meta property="og:description" content="three front pages and seven toys for phy's fwiends: pick the ones you like.">
+<meta property="og:image" content="https://rareone0602.github.io/phy_friends/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="twenty-one fwiends in coloured pencil, in three rows of seven under the title phy's fwiends, on lined notebook paper">
+<link rel="icon" href="../lib/style/site/icon.svg" type="image/svg+xml">
+<link rel="icon" href="../lib/style/site/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../lib/style/site/apple-touch-icon.png">
+<script>
+  // The face starts loading before the stylesheet asks for it (lib/style/site/notebook.css), but not on a page opened
+  // from disk, where a browser refuses a font fetched this way and the stylesheet loads it instead.
+  if (location.protocol !== 'file:') document.head.append(Object.assign(document.createElement('link'),
+    { rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: '', href: '../lib/style/site/fonts/ShantellSans-Latin.woff2' }));
+</script>
+<link rel="stylesheet" href="../lib/style/site/notebook.css">
+<link rel="stylesheet" href="../lib/style/site/pencil.css">
+<link rel="stylesheet" href="../demo/spares/spares.css">
+<link rel="stylesheet" href="pick.css">
+</head>
+<body>
+<script src="../lib/style/site/graphite.js"></script>
+<!--
+  An unlisted page on which phy's friends pick a front page and the toys they like, and send phy their picks. No page
+  links here, and search engines are asked to leave it out. The front pages are screenshots of phy's mockups of
+  December 2026, numbers 20 (as revised, 20b), 21 (21b) and 22 (out/design/brainstorm-2026-12-10/, which git ignores), each saved as WebP at quality 80 with Pillow;
+  the toys are the spares of demo/spares/, live. pick.js keeps the picks on the device and sends them.
+-->
+
+<main>
+  <p class="announcer" role="status"></p>
+  <header>
+    <h1>pick</h1>
+    <p class="intro">three front pages and seven toys for phy's fwiends: pick the ones you like, then send phy your picks.</p>
+  </header>
+
+  <div class="doc">
+    <h2 id="front">the front page</h2>
+    <p class="note">pick the one you like best, if any. tap a picture to see it large, and as it would look on a phone.</p>
+
+    <fieldset class="fronts">
+      <legend class="sr">the front page you like best</legend>
+      <div class="front" data-letter="A">
+        <label class="choose"><input type="radio" name="front" value="visitors-book"><span class="letter">A</span><span class="name">the visitors' book</span><span class="act" aria-hidden="true"><span class="off">pick this</span><span class="on">picked</span></span></label>
+        <figure>
+          <button type="button" class="zoom" aria-label="see A, the visitors' book, large" data-phone="img/visitors-book-phone.webp" data-phone-width="360">
+            <img src="img/visitors-book.webp" width="1344" height="756" alt="front page A: like a book open at one fwiend, YuanYuan large on the left, and every name listed on the right">
+          </button>
+          <figcaption>a book open at one fwiend, every name on the facing page</figcaption>
+        </figure>
+      </div>
+      <div class="front" data-letter="B">
+        <label class="choose"><input type="radio" name="front" value="brim-to-brim"><span class="letter">B</span><span class="name">from brim to brim</span><span class="act" aria-hidden="true"><span class="off">pick this</span><span class="on">picked</span></span></label>
+        <figure>
+          <button type="button" class="zoom" aria-label="see B, from brim to brim, large" data-phone="img/brim-to-brim-phone.webp" data-phone-width="360">
+            <img src="img/brim-to-brim.webp" width="1344" height="756" alt="front page B: Brian large, with the name, species and owner under the drawing, and beside it two round close-ups of other fwiends, WhiteDeer's hat and K3V1N's face, each a link">
+          </button>
+          <figcaption>one fwiend large; tap a close-up and that fwiend comes next</figcaption>
+        </figure>
+      </div>
+      <div class="front" data-letter="C">
+        <label class="choose"><input type="radio" name="front" value="lamp"><span class="letter">C</span><span class="name">the lamp</span><span class="act" aria-hidden="true"><span class="off">pick this</span><span class="on">picked</span></span></label>
+        <figure>
+          <button type="button" class="zoom" aria-label="see C, the lamp, large" data-phone="img/lamp-phone.webp" data-phone-width="360">
+            <img src="img/lamp.webp" width="1344" height="756" alt="front page C: a pool of yellow lamplight shows three fwiends, K3V1N, BarDell and WeiWei, in colour; the others are drawn in grey pencil, most of them asleep">
+          </button>
+          <figcaption>all in grey until the lamp finds them: where you point, or as you scroll</figcaption>
+        </figure>
+      </div>
+    </fieldset>
+
+    <h2 id="toys">the toys</h2>
+    <p class="note">each one does something when you play with it. tick any you would keep.</p>
+
+    <div class="spares toys">
+      <section class="toy" aria-labelledby="toy-1">
+        <h3 id="toy-1"><span class="num">1</span> out of the grain</h3>
+        <p class="note">watch phy come out of the grain; tap phy for another go</p>
+        <figure class="spare" id="spare-grain"></figure>
+        <label class="check"><input type="checkbox" name="toy" value="1">keep 1<span class="sr">, out of the grain</span></label>
+      </section>
+      <section class="toy" aria-labelledby="toy-2">
+        <h3 id="toy-2"><span class="num">2</span> the tail</h3>
+        <p class="note">drag phy's tail straight, then let go</p>
+        <figure class="spare" id="spare-tail"></figure>
+        <label class="check"><input type="checkbox" name="toy" value="2">keep 2<span class="sr">, the tail</span></label>
+      </section>
+      <section class="toy" aria-labelledby="toy-3">
+        <h3 id="toy-3"><span class="num">3</span> two drums</h3>
+        <p class="note">tap each drum, with the sound on</p>
+        <figure class="spare" id="spare-drums"></figure>
+        <label class="check"><input type="checkbox" name="toy" value="3">keep 3<span class="sr">, two drums</span></label>
+      </section>
+      <section class="toy" aria-labelledby="toy-4">
+        <h3 id="toy-4"><span class="num">4</span> the last crumb</h3>
+        <p class="note">tap the crumb; then tap the paper, and try again</p>
+        <figure class="spare" id="spare-crumb"></figure>
+        <label class="check"><input type="checkbox" name="toy" value="4">keep 4<span class="sr">, the last crumb</span></label>
+      </section>
+      <section class="toy" aria-labelledby="toy-5">
+        <h3 id="toy-5"><span class="num">5</span> zeros and primes</h3>
+        <p class="note">press and hold the chart</p>
+        <figure class="spare" id="spare-zeros"></figure>
+        <label class="check"><input type="checkbox" name="toy" value="5">keep 5<span class="sr">, zeros and primes</span></label>
+      </section>
+      <section class="toy" aria-labelledby="toy-6">
+        <h3 id="toy-6"><span class="num">6</span> six buses</h3>
+        <p class="note">drag a green bus along the hour</p>
+        <figure class="spare" id="spare-buses"></figure>
+        <label class="check"><input type="checkbox" name="toy" value="6">keep 6<span class="sr">, six buses</span></label>
+      </section>
+      <section class="toy" aria-labelledby="toy-7">
+        <h3 id="toy-7"><span class="num">7</span> probably</h3>
+        <p class="note">tap each phrase</p>
+        <figure class="spare" id="spare-word"></figure>
+        <label class="check"><input type="checkbox" name="toy" value="7">keep 7<span class="sr">, probably</span></label>
+      </section>
+    </div>
+
+    <h2 id="send">your picks</h2>
+    <p class="empty" id="picks" aria-live="polite">nothing picked yet.</p>
+    <div class="row">
+      <label for="said">anything to add? any language is fine</label>
+      <input class="field" id="said" type="text" maxlength="400" autocomplete="off">
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="send-picks" disabled>send to phy</button>
+      <button type="button" class="btn quiet" id="copy-picks" hidden>copy instead</button>
+      <p class="note" id="sent" aria-live="polite" hidden></p>
+    </div>
+  </div>
+
+  <footer>
+    <ul>
+      <li><span class="signature"><span class="words">phy</span></span></li>
+      <li>each fwiend belongs to the person credited with it in <a href="../index.html">the gallery</a></li>
+      <li>toy 7's survey: <a href="https://github.com/zonination/perceptions">zonination/<wbr>perceptions</a>, MIT licence</li>
+      <li>source: <a href="https://github.com/rareone0602/phy_friends" aria-label="github.com/rareone0602/phy_friends">github.com/<wbr>rareone0602/<wbr>phy_friends</a></li>
+    </ul>
+  </footer>
+</main>
+
+<dialog id="large" aria-labelledby="large-title">
+  <div class="sheet">
+    <p class="large-head"><span class="hand" id="large-title"></span><button type="button" class="btn quiet" id="large-close">close</button></p>
+    <div class="pan"><img id="large-wide" alt=""></div>
+    <p class="note">on a phone</p>
+    <div class="pan"><img id="large-phone" alt=""></div>
+  </div>
+</dialog>
+
+<script src="../lib/fwiends/src/phyfriends.js"></script>
+<script src="../lib/fwiends/characters/phy/phy.js"></script>
+<script src="../lib/fwiends/src/anim.js"></script>
+<script src="../lib/fwiends/src/emotion.js"></script>
+<script src="../lib/fwiends/src/live.js"></script>
+<script src="../demo/spares/grain-sampler.js"></script>
+<script src="../demo/spares/grain.js"></script>
+<script src="../demo/spares/tail.js"></script>
+<script src="../demo/spares/drums-data.js"></script>
+<script src="../demo/spares/drums.js"></script>
+<script src="../demo/spares/zeros.js"></script>
+<script src="../demo/spares/perceptions.js"></script>
+<script src="../demo/spares/word.js"></script>
+<script src="../demo/spares/crumb.js"></script>
+<script src="../demo/spares/buses.js"></script>
+<script src="pick.js"></script>
+</body>
+</html>

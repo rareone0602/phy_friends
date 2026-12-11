@@ -1,0 +1,170 @@
+/* The spares: pieces kept in reserve for the pages, each found by playing with it rather than told. Every piece is a
+   whole number of rules tall, as the kit's blocks are, and answers the reader's settings: the dark sheet through the
+   house inks, and stillness (PhyFriends.live.still) by showing its last state at once. Each piece owns one block
+   below, and only that block. */
+
+.doc .spares { display: grid; row-gap: var(--L); margin-top: var(--L); }
+.spare { position: relative; margin: 0; height: calc(var(--L) * var(--rules, 8)); touch-action: manipulation; }
+.spare > svg, .spare > canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.spare :focus-visible { outline: 2px solid var(--blue-pencil); outline-offset: 2px; }
+
+/* -- 12, the grain looks back -------------------------------------------------------------------------------- */
+
+/* A square of the sheet, eight rules tall; the frames and the live drawing share it exactly, so that the one hands
+   over to the other in place. */
+.grain-sheet { position: relative; width: calc(var(--L) * 8); height: 100%; cursor: pointer; border-radius: 2px; }
+.grain-sheet > canvas, .grain-live, .grain-live > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.grain-sheet > canvas { mix-blend-mode: multiply; }
+.grain-sheet > canvas.leaving { transition: opacity .3s ease-out; }
+.grain-sheet > canvas.grain-on-dark { mix-blend-mode: normal; }
+@media (prefers-reduced-motion: reduce) { .grain-sheet > canvas { transition: none; } }
+
+/* -- 13, the tail -------------------------------------------------------------------------------------------- */
+
+/* phy seated on a ground line, six rules tall under a rule of air, a little in from the left so that the tail has
+   room to straighten to the right. The sheet is laid on the page's rules (the column sits --lift below them), so the
+   ground line lies on one, as the portrait's does. The tail takes the grab cursor; nothing else says it moves. */
+#spare-tail { --rules: 7; --sit-x: min(16%, 100% - var(--L) * 8.5); }
+#spare-tail .tail-sheet { position: absolute; left: 0; right: 0; top: calc(-1 * var(--lift, 0px)); height: 100%; }
+#spare-tail .tail-ground { position: absolute; left: calc(var(--sit-x) - var(--L) * .75); top: calc(100% - 5px); height: 8px;
+  width: min(var(--L) * 9.75, 100% - var(--sit-x) + var(--L) * .75); pointer-events: none;
+  background: var(--mark-ground) 0 0 / 100% 100% no-repeat; filter: url(#graphite); }
+#spare-tail .tail-sitter { position: absolute; left: var(--sit-x); bottom: 0; width: calc(var(--L) * 6); height: calc(var(--L) * 6);
+  border-radius: 3px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#spare-tail .tail-sitter:focus:not(:focus-visible) { outline: none; }
+#spare-tail .tail-sitter > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+#spare-tail [data-pf="tail"] { cursor: grab; }
+#spare-tail.held, #spare-tail.held * { cursor: grabbing; }
+
+/* -- 14, the same note --------------------------------------------------------------------------------------- */
+/* Two drums and phy (drums.js). The stage is lifted as the column's other pictures are, so that a rule of the
+   figure is a rule of the page and the numbers sit on one. Each drum is a button the size of its box, but only its
+   skin takes the pointer, so the paper round it does not strike it. The membrane's two sides are layers of their own,
+   so that their shading fades without the pencil's grain being drawn again. */
+#spare-drums .stage { position: absolute; inset: 0; top: calc(-1 * var(--lift, 0px)); }
+#spare-drums .marks { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+#spare-drums .drum { position: absolute; pointer-events: none; border-radius: 3px; -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#spare-drums .drum > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+#spare-drums .lobe { opacity: 0; will-change: opacity; }
+#spare-drums .lobe path { fill: var(--ink); fill-opacity: .1; }
+#spare-drums .skin { fill: transparent; stroke: none; pointer-events: fill; cursor: pointer; }
+#spare-drums .rim { fill: none; stroke: var(--ink-2); stroke-width: 1.4; stroke-linejoin: round; transition: stroke .2s; pointer-events: none; }
+#spare-drums .drum:is(:hover, :focus-visible) .rim { stroke: var(--ink); }
+#spare-drums .nodal { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; pointer-events: none; }
+#spare-drums .num { --informal: 0; font-family: var(--face); font-weight: 300; fill: var(--ink); }
+#spare-drums .ground { fill: none; stroke: var(--ink); stroke-opacity: .7; stroke-width: 1.4; stroke-linecap: round; }
+#spare-drums .sitter { position: absolute; }
+#spare-drums .sitter svg { display: block; width: 100%; height: 100%; overflow: visible; }
+@media (forced-colors: active) { #spare-drums .lobe { display: none; } }
+
+/* -- 15, the zeros ------------------------------------------------------------------------------------------- */
+
+/* A chart, so at dial 0 and without the graphite filter (lib/style/figures/README.md): the staircase in --ink-2, the
+   zeros' line in green as the series the chart is about, the axis and its numbers in --ink-2. The drawing is lifted
+   by the column's --lift so that its numbers sit on the page's rules. A press is a hold, so a phone's long press
+   neither selects nor opens a menu, and a vertical swipe still scrolls the page. */
+#spare-zeros { --rules: 10; }
+#spare-zeros > svg { top: calc(-1 * var(--lift, 0px)); cursor: pointer; touch-action: pan-y; user-select: none;
+  -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#spare-zeros > svg:focus:not(:focus-visible) { outline: none; }  /* A press focuses the chart; only the keyboard's focus is drawn. */
+#spare-zeros text { --informal: 0; font: 300 15px var(--face); fill: var(--ink-2); }
+#spare-zeros path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#spare-zeros .axis { stroke: var(--ink-2); stroke-width: 1.2px; }
+#spare-zeros .stairs { stroke: var(--ink-2); stroke-width: 1.6px; }
+#spare-zeros .zeros { stroke: var(--green); stroke-width: 2px; }
+@media (max-width: 720px) { #spare-zeros { --rules: 9; } }
+
+/* -- 16, the exact word -------------------------------------------------------------------------------------- */
+
+/* Each phrase in the hand on a rule, its scale gone over in --ink-2 on the next, and the numbers at dial 0 on the
+   last. A touch is a short smudge of pencil, about three points of the scale wide, at 28% of the ink and with the
+   graphite filter's grain, so that one alone still shows and a few together are already dark; the filter moves it by
+   no more than a pixel and a half, a fifth of a point. A phrase is a button: it takes the pointer cursor, and the
+   kit's pencil underline while hovered. */
+#spare-word { --rules: 6; }
+#spare-word > svg, #spare-word > .phrases { top: calc(-1 * var(--lift, 0px)); }
+#spare-word > .phrases { position: absolute; left: 0; width: 100%; height: 100%; pointer-events: none; }
+#spare-word text { --informal: 0; font: 300 15px var(--face); fill: var(--ink-2); }
+#spare-word .scale { fill: none; stroke: var(--ink-2); stroke-width: 1.2px; stroke-linecap: round; }
+#spare-word .touches { filter: url(#graphite); }
+#spare-word .touches path { fill: none; stroke: var(--ink); stroke-opacity: .28; stroke-width: 4.5px; stroke-linecap: round;
+  transition: transform .22s cubic-bezier(.55, 0, 1, .45), opacity .16s linear; }
+#spare-word .touches path.up { transform: translateY(-14px); opacity: 0; }
+#spare-word .touches path.rubbed { opacity: 0; transition: opacity .3s ease-out; }
+#spare-word button { --hand: 50; position: absolute; margin: var(--sit) 0 0; padding: 0 .15em; transform: translateX(-50%);
+  height: var(--L); border: 0; border-radius: 3px; background: none; color: var(--ink); font: 300 26px/var(--L) var(--face);
+  white-space: nowrap; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#spare-word button:is(:hover, :focus-visible) { background: var(--mark-line) 0 calc(var(--L) / 2 + .35em - 1px) / 100% 8px no-repeat; }
+#spare-word button:focus:not(:focus-visible) { outline: none; }
+#spare-word .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 720px) { #spare-word button { font-size: 22px; } }
+@media print, (forced-colors: active) { #spare-word button:is(:hover, :focus-visible) { background: none; text-decoration: underline; } }
+
+/* -- 17, the last crumb -------------------------------------------------------------------------------------- */
+
+/* The sentence in the hand on the first rule, as a note sits; phy two rules tall on the last, a small scene in the
+   section's corner rather than a figure, and the crumb on the same ground line at phy's left. --u is one of phy's head units at this size (the live view is 270 units square), so
+   that the crumb is drawn at phy's scale; --phy is where phy's middle stands. The sheet is laid on the page's rules,
+   as the tail's is, and all of it takes a press; the sentence is its button for the keyboard, drawn as the words
+   alone. "only" is written in by widening it, so that the words after it make room, and rubbed out by narrowing it;
+   kept still (.still), at once. A crumb on its way to the mouth (.taken) lets a press through to the sheet. */
+#spare-crumb { --rules: 4; --u: calc(var(--L) * 2 / 270); --phy: calc(var(--L) * 2.6); }
+#spare-crumb .crumb-sheet { position: absolute; left: 0; right: 0; top: calc(-1 * var(--lift, 0px)); height: 100%;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#spare-crumb .crumb-said { --hand: 50; position: absolute; left: 0; top: 0; height: var(--L); margin: 0; padding: 0; border: 0;
+  border-radius: 3px; background: none; text-align: left; white-space: nowrap; cursor: pointer; touch-action: manipulation;
+  font: 300 22px/var(--L) var(--face); color: var(--ink); transform: translateY(var(--sit)); }
+#spare-crumb .crumb-said:focus:not(:focus-visible) { outline: none; }
+#spare-crumb .crumb-only { display: inline-block; vertical-align: top; width: var(--w, 0px); overflow: hidden; white-space: pre;
+  transition: width .7s cubic-bezier(.4, 0, .4, 1); }
+#spare-crumb .crumb-only > span { display: inline-block; }
+#spare-crumb .crumb-ground { position: absolute; left: 0; width: min(100%, var(--L) * 4.5); top: calc(100% - 5px); height: 8px;
+  pointer-events: none; background: var(--mark-ground) 0 0 / 100% 100% no-repeat; filter: url(#graphite); }
+#spare-crumb .crumb-sitter { position: absolute; left: calc(var(--phy) - var(--L)); bottom: 0;
+  width: calc(var(--L) * 2); height: calc(var(--L) * 2); }
+#spare-crumb .crumb-sitter > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+#spare-crumb .crumb-crumb { position: absolute; width: 44px; height: 44px; left: calc(var(--phy) - var(--u) * 110 - 22px);
+  top: calc(100% - var(--u) * 12 - 22px); margin: 0; padding: 0; border: 0; border-radius: 3px; background: none; cursor: pointer;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#spare-crumb .crumb-crumb:focus:not(:focus-visible) { outline: none; }
+#spare-crumb .crumb-crumb svg { position: absolute; left: calc(50% - var(--u) * 16); top: calc(50% - var(--u) * 16);
+  width: calc(var(--u) * 32); height: calc(var(--u) * 32); overflow: visible; pointer-events: none; transform-origin: 50% 50%; }
+#spare-crumb .crumb-crumb.taken { pointer-events: none; }
+#spare-crumb .crumb-crumb.gone svg { visibility: hidden; }
+#spare-crumb .crumb-crumb.back svg { animation: crumb-back .5s cubic-bezier(.4, 0, .4, 1); }
+@keyframes crumb-back { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+#spare-crumb.still .crumb-only { transition: none; }
+@media (max-width: 720px) { #spare-crumb .crumb-said { font-size: 18px; } }
+
+/* -- 18, six buses ------------------------------------------------------------------------------------------- */
+
+/* A chart, so at dial 0 and without the graphite filter (lib/style/figures/README.md): the timetable kept as the
+   baseline, its line in --ink-2 and its area in --ink-3 at 16%, and the buses the reader moves as the series the chart
+   is about, in green at 16%. Each of those buses is a bead on its axis that takes the grab cursor and swells a little
+   under the pointer; the keyboard's focus is the kit's dashed pencil ring round it. Only a sideways drag is the
+   piece's: a vertical swipe still scrolls the page. */
+#spare-buses { --rules: 9; }
+#spare-buses > svg { top: calc(-1 * var(--lift, 0px)); touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; }  /* An SVG's shapes take no touch-action of their own, so the drawing holds it. */
+#spare-buses text { --informal: 0; font: 300 15px var(--face); fill: var(--ink-2); }
+#spare-buses .wait { font-size: 18px; }
+#spare-buses .wait.moved { fill: var(--ink); }
+#spare-buses path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#spare-buses .axis { stroke: var(--ink-2); stroke-width: 1.2px; }
+#spare-buses .tooth { stroke-width: 1.6px; }
+#spare-buses .tooth.kept { stroke: var(--ink-2); }
+#spare-buses .tooth.moved { stroke: var(--green); }
+#spare-buses .area { stroke: none; }
+#spare-buses .area.kept { fill: var(--ink-3); fill-opacity: .16; }
+#spare-buses .area.moved { fill: var(--green); fill-opacity: .16; }
+#spare-buses .bus { cursor: grab; outline: none; -webkit-tap-highlight-color: transparent; }
+#spare-buses.held, #spare-buses.held .bus { cursor: grabbing; }
+#spare-buses .reach { fill: transparent; }
+#spare-buses .bead { fill: var(--paper); stroke: var(--green); stroke-width: 1.6px; transition: transform .15s ease-out; }
+#spare-buses .bus:is(:hover, :focus-visible) .bead, #spare-buses.held .bus:focus .bead { transform: scale(1.3); }
+#spare-buses .halo { display: none; fill: none; stroke: var(--ink-2); stroke-width: 1.5px; stroke-dasharray: 3 3; }
+#spare-buses .bus:focus-visible .halo { display: inline; }
+#spare-buses .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 720px) { #spare-buses .wait { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { #spare-buses .bead { transition: none; } }

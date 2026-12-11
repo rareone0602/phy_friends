@@ -27,6 +27,7 @@ lib/                      the library: what other work uses
   dotfiles/               phy's setup on every machine: the vimrc, and Claude Code's settings, status line and house-style skill
 index.html  style.html  phy.html  preview.png  phy-preview.png
                           the site (GitHub Pages serves it from the root), and its link previews
+pick/                     an unlisted page on which friends pick between candidates
 demo/                     one-off pieces, each in a folder of its own
 design/                   page mockups, and the candidates not taken
 tools/                    the command line, the checks, and the scripts that derive what is derived
@@ -51,7 +52,8 @@ name a page linking it may use, and that no tracked file holds CJK text.
 | `lib/style/CASEBOOK.md` | phy's finished pieces, one line each: what it is, its idea in one sentence and a link, so that the next piece can do something else |
 | `lib/fwiends/` | the fwiends' library: the factory that draws a friend from its spec, animation, feelings, friends alive on a page, the film kit, the props and the characters; its README is the reference |
 | `lib/dotfiles/` | phy's setup, one set of files for every machine (its README says how to set one up): `vimrc` (Google's indents and line lengths, in the house inks); Claude Code's recommended settings, its status line, its instructions and the `phy-style` skill, which points every session making something visual to the style guide and inlines the kit into a Claude artifact (`claude/`); and `install.sh`, which links all but the settings from a clone of their own, so that a `git pull` updates them |
-| `demo/` | one-off pieces, each in its own folder: `index.html` lists the films (`roll-call/`, `card/`, `say-hi/`), which are made with the film kit |
+| `pick/` | an unlisted page (`/phy_friends/pick/`) on which phy's friends pick a front page among three mockups (20, 21 and 22 of December 2026, the first two as revised) and the spares they like, and send phy their picks as one line of text; no page links to it, and it asks search engines to leave it out. Its pictures are screenshots of the mockups in `out/design/brainstorm-2026-12-10/`, saved as WebP at quality 80 with Pillow |
+| `demo/` | one-off pieces, each in its own folder: `index.html` lists the films (`roll-call/`, `card/`, `say-hi/`), which are made with the film kit; `spares/` holds the spares, seven small pieces kept in reserve for the pages, each found by playing with it |
 | `design/` | page mockups: `index.html` lists them (C, the notebook, became the real page; A and B are kept as backups in `design/backup/`) |
 | `tools/pf.py` | CLI: render stills, compare with a reference, export animations, film pages (with sound) and run the tests (headless Chrome + ffmpeg) |
 | `tools/layout.py` | where each part of the repository lives, and the checks that every link resolves, that dependencies run one way and that no tracked file holds CJK text |
@@ -62,6 +64,7 @@ name a page linking it may use, and that no tracked file holds CJK text.
 | `tools/font_subset.py` | subsets the house face, `lib/style/figures/fonts/`, to the WOFF2 in `lib/style/site/fonts/` and copies its licence beside it (needs fontTools and brotli) |
 | `tools/dark_sheet.py` | derives the dark sheet's inks, marks and data colours, and every other sheet's inks and marks, from the paper's (`lib/style/site/README.md`, `lib/style/figures/README.md`) and writes them into the kit, the figures' README and the dotfiles |
 | `tools/palette.py`, `tools/colormath.py` | derive the data colours from the fwiends' own and test them (needs numpy) |
+| `tools/drums.py` | solves the two drums of the spare "two drums" (Gordon, Webb and Wolpert's, at Driscoll's vertices): their first ten Dirichlet eigenvalues by the method of particular solutions, checked against Driscoll's table and 5π²/4; the second mode's nodal line and contours; and the first ten modes on a grid of 1/16, by which a strike sets each partial's loudness, all of which it writes to `demo/spares/drums-data.js` (needs numpy and scipy; `--check` adds a finite-difference solve, tests its own check of the modes, reads the modes back as the page does and compares the file with what it would write) |
 | `tools/shoot.py` | takes a screenshot of a page, such as a mockup, through a real `file://` address |
 | `tools/animate.html` | a page for trying clips and feelings on every friend, live, seated or standing |
 | `tools/feelings.html` | the feelings sheet, every friend in every feeling: a stage that plays the chosen friend in the chosen feeling, with its mark, seated or standing, over one slice of the sheet, drawn still or playing (every friend in that feeling, that friend in every feeling, or the whole sheet); a tap in a slice chooses the other name. Its note "for a review" gives the query parameters: `?who=` and `?feel=` narrow the sheet, `?live` plays it, `?stand` stands them up, `?at=1.5` holds a moment of the feeling and `?cell=240` draws the cells larger |
@@ -71,7 +74,7 @@ name a page linking it may use, and that no tracked file holds CJK text.
 | `STYLE.md` | phy's style guide, a short programme for everything phy makes (five principles and four duties, the words, the kit, pieces and how to work with phy), written to be handed to anyone, or any agent, making something for phy |
 | `FWIENDS.md` | what only this project adds to it: the gallery page, the rules for drawing a friend, and the rules for scenes |
 | `out/` | generated output, git-ignored: `out/<name>/` per character (stills, `compare/`, `anim/`), `out/design/` for page mockups, `out/props/` for the props' sheet, `out/tune.html` for the tuning page to send, `out/scratch/` for experiments |
-| `LICENSE` | the GNU Affero General Public License, version 3, which covers everything here but the fwiends and the font (see [Licence](#licence)) |
+| `LICENSE` | the GNU Affero General Public License, version 3, which covers everything here but the fwiends, the font and one set of survey answers (see [Licence](#licence)) |
 
 New work goes where it will be used from:
 - **What every friend can do goes in `lib/fwiends/src/`**: a new module is a
@@ -97,7 +100,9 @@ New work goes where it will be used from:
   `backup/` folder beside the one that won, until phy says otherwise.
 - **A one-off goes in `demo/`**, in a folder of its own. It may use anything in
   the library or the film kit, but nothing outside `demo/` may use it, so any
-  one-off can be deleted without breaking the rest.
+  one-off can be deleted without breaking the rest. The pick page is the one
+  exception: it shows the spares (`demo/spares/`) to friends, so a spare taken
+  out of `demo/spares/` comes off `pick/index.html` too.
 
 ## CLI
 
@@ -196,7 +201,8 @@ that draws in pencil pastes a graphite filter of its own or does not load
 `*.test.js`. It fails while a local link names no file of the repository (one
 into `out/` excepted, which a page looks for only with a fallback), while the
 library links anything outside it or phy's style anything of the fwiends
-(`tools/layout.py`), and while the kit drops a name that the published kit,
+(`tools/layout.py`), while the pick page fails to ask search engines to leave it
+out or any file outside `pick/` links to it, and while the kit drops a name that the published kit,
 on `origin/main`, defines (`tools/kit_api.py`), and while a tracked file holds
 CJK text, in its name or in its text (`tools/layout.py`). Finally it opens the site's
 pages, every tool page and every demo that `demo/index.html` lists, from disk
@@ -213,7 +219,7 @@ comes with it.
 
 Copyright © 2026 phy.
 
-Everything here, bar the two exceptions below, is under the GNU Affero General
+Everything here, bar the three exceptions below, is under the GNU Affero General
 Public License, version 3 only (`LICENSE`; SPDX `AGPL-3.0-only`), the strictest
 of the GNU licences. Anyone who passes on a copy, changed or not, must pass on
 its source under the same terms, and anyone who runs a changed copy that people
@@ -229,3 +235,8 @@ The exceptions:
 - **Shantell Sans** (`lib/style/figures/fonts/`, and its subset in
   `lib/style/site/fonts/`) is under the SIL Open Font License, whose text sits
   next to each copy.
+- **The survey answers** (`demo/spares/perceptions.js`), what 46 people
+  took "probably" and "about even" to mean, are two columns of `probly.csv`
+  from [zonination/perceptions](https://github.com/zonination/perceptions),
+  under the MIT licence, whose text sits next to them
+  (`demo/spares/perceptions-LICENSE`); the pick page's footer credits it.

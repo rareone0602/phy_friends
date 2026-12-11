@@ -465,8 +465,8 @@ Shape primitives (`PhyFriends.shapes`):
   90 at the base) and bent into a curve. `curl` swings the tip outward (or
   inward if negative) by sliding it sideways. `bend` (degrees) turns the spine
   itself, outward or inward if negative, and keeps the plume's thickness, so a
-  tail can curl right over into a crescent (a tail with `bend` has no curl
-  unless it sets one). `taper` and `root` (0..1) pinch the two ends. `tip`
+  tail can curl right over into a crescent (a tail with `bend`, 0 included, has
+  no curl unless it sets one). `taper` and `root` (0..1) pinch the two ends. `tip`
   paints a clipped marking over the last part of the length, from `at` (a
   fraction, 0.7 unless given) to the end, in `color` (`tailTip` unless given).
   Its edge is the house's: `n` tufts (3) `len` long (18), pointing back at the

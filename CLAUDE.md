@@ -30,8 +30,9 @@ repository keeps them; its fourth, the reader's settings, is the kit's work.
 6. **One pass.** A change updates every document, page and derived value it
    touches. Generated files are never edited by hand; their tools write them:
    `python3 tools/pf.py pages` (script tags and the gallery's rows and drawings),
-   `tools/dark_sheet.py` (the dark sheet, the papers' and the dotfiles' inks)
-   and `tools/site_assets.py` (icons and the link preview). `style.html` is
+   `tools/dark_sheet.py` (the dark sheet, the papers' and the dotfiles' inks),
+   `tools/site_assets.py` (icons and the link preview) and `tools/drums.py`
+   (the drums' eigenvalues, modes and nodal lines in the spares). `style.html` is
    drawn by hand from `STYLE.md` and `FWIENDS.md`, so a change to a rule it
    pictures redraws the picture. Work is done when `python3 tools/pf.py test`
    passes.
