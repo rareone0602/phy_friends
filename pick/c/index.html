@@ -27,11 +27,12 @@
   main { padding: 0; max-width: none; }  /* The sheet spans the paper, as the gallery's stage does. */
   /* The light reaches past the sheet's sides as far as its own size; the sheet cuts it there, so that the page never
      grows wider than the screen. Its top stays open: the first row of friends may rise beside the header. */
-  .sheet { position: relative; margin-top: var(--L); height: var(--sheet-height, calc(var(--L) * 20)); overflow-x: clip; }
+  .sheet { position: relative; margin-top: var(--L); height: calc(var(--L) * 20); overflow-x: clip; }
   @supports not (overflow-x: clip) { body { overflow-x: hidden; } }
   .sheet > .pool { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 1; will-change: transform; }
-  .sheet > .pool svg { display: block; overflow: visible; }
-  .sheet > .grounds { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 3; overflow: visible; }
+  .sheet > .pool canvas { position: absolute; display: block; }
+  .sheet > .grounds { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 3; color: var(--ink); }
+  .sheet > .grounds > * { position: absolute; left: 0; top: 0; overflow: visible; }
   .sheet .rig { z-index: 4; }
   /* Every friend stands on its own paper, cut to its outline, as on the dark sheet: the light lies on the sheet, never
      on a character, and outside the light the friend and its paper turn grey together, by CIELAB L* alone (each

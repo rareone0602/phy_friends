@@ -12,7 +12,7 @@
   const SMILE_FADE = 0.15;            // How long that smile takes to come and go, in seconds.
   const PROBE = { w: 720, h: 640, x: 360, y: 420 };  // The sheet on which a friend's parts are measured, at one px per head unit.
   const framed = window.self !== window.top;
-  const anatomies = new Map();
+  const measured = new Map();  // Each friend's parts, by key, once measured (anatomy, anatomies).
 
   // Every friend of the cast, by key, in the cast's order.
   const names = () => CAST.names();
@@ -59,9 +59,10 @@
 
   // The friend's parts at rest, each as a box in head units from its eyes ({ x0, y0, x1, y1 }, or null where it has
   // none): `all` the whole drawing, and `hair`, `eyes`, `eyeL`, `eyeR`, `earL`, `earR`, `tail` and `scarf`. Measured once per friend
-  // from a drawing laid out off screen.
+  // from a drawing laid out off screen, unless anatomies() has already read it from one on the page.
+  const PARTS = ['hair', 'eyes', 'eyeL', 'eyeR', 'earL', 'earR', 'tail', 'scarf'];
   function anatomy(key) {
-    if (anatomies.has(key)) return anatomies.get(key);
+    if (measured.has(key)) return measured.get(key);
     const probe = document.createElement('div');
     probe.setAttribute('aria-hidden', 'true');
     probe.style.cssText = `position:absolute;left:-${PROBE.w * 2}px;top:0;width:${PROBE.w}px;height:${PROBE.h}px;visibility:hidden;pointer-events:none;contain:strict`;
@@ -69,22 +70,41 @@
     document.body.append(probe);
     const svg = probe.querySelector('svg');
     svg.style.cssText = `display:block;width:${PROBE.w}px;height:${PROBE.h}px;overflow:visible`;
-    const origin = svg.getBoundingClientRect();
+    const origin = svg.getBoundingClientRect(), parts = partsOf(svg, { x: origin.left + PROBE.x, y: origin.top + PROBE.y, k: 1 });
+    probe.remove();
+    measured.set(key, parts);
+    return parts;
+  }
+
+  // The parts of friends that a live stage has just drawn, before they have moved (each [key, rig], the rig drawn
+  // in its standing view, PhyFriends.standingView), read from those drawings: a page that draws every friend anyway
+  // measures them all with one read of its layout, and draws none twice. What it reads, anatomy() answers from.
+  function anatomies(drawn) {
+    const out = new Map();
+    for (const [key, rig] of drawn) {
+      if (!measured.has(key)) {
+        const view = PF.standingView(key), box = rig.svg.getBoundingClientRect(), k = box.width / view.w;
+        measured.set(key, partsOf(rig.svg, { x: box.left + view.x * k, y: box.top + view.y * k, k: k * view.scale }));
+      }
+      out.set(key, measured.get(key));
+    }
+    return out;
+  }
+
+  // The boxes of a drawing's parts in head units from its eyes, which lie at (x, y) client px, k px to a head unit.
+  function partsOf(svg, { x, y, k }) {
     const boxOf = elements => {
       let box = null;
       for (const element of elements) {
         const r = element.getBoundingClientRect();
         if (!r.width && !r.height) continue;
-        const b = { x0: r.left - origin.left - PROBE.x, y0: r.top - origin.top - PROBE.y, x1: r.right - origin.left - PROBE.x, y1: r.bottom - origin.top - PROBE.y };
+        const b = { x0: (r.left - x) / k, y0: (r.top - y) / k, x1: (r.right - x) / k, y1: (r.bottom - y) / k };
         box = box ? { x0: Math.min(box.x0, b.x0), y0: Math.min(box.y0, b.y0), x1: Math.max(box.x1, b.x1), y1: Math.max(box.y1, b.y1) } : b;
       }
       return box;
     };
-    const part = name => boxOf(svg.querySelectorAll(`[data-pf="${name}"]`));
     const parts = { all: boxOf([svg.querySelector('[data-pf="root"]') || svg]) };
-    for (const name of ['hair', 'eyes', 'eyeL', 'eyeR', 'earL', 'earR', 'tail', 'scarf']) parts[name] = part(name);
-    probe.remove();
-    anatomies.set(key, parts);
+    for (const name of PARTS) parts[name] = boxOf(svg.querySelectorAll(`[data-pf="${name}"]`));
     return parts;
   }
 
@@ -181,5 +201,5 @@
     ready.then(fn).catch(error => console.error(String(error && error.stack || error)));
   }
 
-  window.PickFront = { names, named, anchor, escape, creditHTML, groundSVG, anatomy, attend, keepFocus, middleOf, rule, setUp, whenFaceArrives, framed };
+  window.PickFront = { names, named, anchor, escape, creditHTML, groundSVG, anatomy, anatomies, attend, keepFocus, middleOf, rule, setUp, whenFaceArrives, framed };
 })();

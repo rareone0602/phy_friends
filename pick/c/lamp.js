@@ -19,19 +19,25 @@
   // right, in px, to find room; and the air the hand left between friends of a group and between groups, in head units.
   const PLACE = { labelGap: 12, labelClear: 6, scan: 260, air: [0, 28], groupAir: [36, 90], groupSizes: [2, 3, 3, 4, 2, 5], offsets: [0, 1, -1, 2, 0, 1] };
   const LIGHT = { ease: 9, hysteresis: 1.08, colourSeconds: 0.4 };  // Easing per second; lit inside 1, dark outside this; colour fade.
+  const GROUNDS = { pad: 6 };  // The paper kept about a ground line in its piece, in px: room for its wobble and its grain.
   const sheet = document.getElementById('sheet'), announcer = document.querySelector('.announcer');
   const hover = matchMedia('(hover: hover) and (pointer: fine)');
   const ns = 'http://www.w3.org/2000/svg';
 
-  let friends = [], stage = null, conf = null, layoutKey = '', pool = null, poolCentre = { x: 0, y: 0 };
+  let friends = [], stage = null, conf = null, layoutKey = '', pool = null, poolCentre = { x: 0, y: 0 }, grounds = null, groundsDrawn = 0;
   // A mouse that moves over the page makes it a page with a pointer, whatever the system says of its main one.
   let lamp = null, target = null, pointer = null, focusAt = null, frame = 0, poolScheme = '', sawMouse = false;
   const pointing = () => hover.matches || sawMouse;
 
   F.setUp();
   writeFilters();
-  F.whenFaceArrives(() => {
+  // The friends are drawn in the task after the page's first paint, once the face has come, since their places are
+  // found from their labels' widths; the footer waits for the sheet's height, so that it never jumps.
+  const footer = document.getElementById('footer');
+  footer.style.visibility = 'hidden';
+  requestAnimationFrame(() => setTimeout(() => F.whenFaceArrives(() => {
     build();
+    footer.style.visibility = '';
     addEventListener('resize', () => { if (keyOfLayout() !== layoutKey) build(); else aim(); });
     addEventListener('pointermove', event => {
       if (event.pointerType === 'touch') return;
@@ -42,8 +48,15 @@
     }, { passive: true });
     addEventListener('scroll', () => aim(), { passive: true });
     hover.addEventListener('change', aim);
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { drawPool(); aim(); });
-  });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { drawPool(); drawGrounds(); aim(); });
+    matchMedia('(forced-colors: active)').addEventListener('change', drawGrounds);
+    watchResolution();
+  })));
+
+  // A screen of another density (a window moved to another screen) draws the light and the grounds again at its own.
+  function watchResolution() {
+    matchMedia(`(resolution: ${devicePixelRatio || 1}dppx)`).addEventListener('change', () => { drawPool(); drawGrounds(); watchResolution(); }, { once: true });
+  }
 
   // One filter per friend, turning it grey by luminance in linear light (which keeps its CIELAB L*), so that each
   // friend's colour can come back on its own as the light reaches it.
@@ -64,7 +77,9 @@
 
   // ---- Laying out
 
-  // Lays the friends out anew for the screen; a reader keeps their place, the same control keeping the focus.
+  // Lays the friends out anew for the screen; a reader keeps their place, the same control keeping the focus. Every
+  // friend is drawn and every label written before anything is read, and each friend's drawing, drawn once, is
+  // measured where it stands (PickFront.anatomies), so that the layout is read once, however many friends there are.
   function build() {
     const giveFocusBack = F.keepFocus(sheet);
     if (stage) stage.destroy();
@@ -75,14 +90,26 @@
     sheet.innerHTML = '';
     sheet.style.setProperty('--name-size', `${conf.name}px`);
     sheet.style.setProperty('--small-size', `${conf.small}px`);
+    stage = PF.live.stage({ root: sheet, margin: L, announcer, doze: 0, afterPose });
+    const box = 270 * conf.s;
     friends = F.names().map((key, index) => {
-      const c = CAST.friend(key), label = document.createElement('p');
+      const c = CAST.friend(key), label = document.createElement('p'), rig = document.createElement('div');
       label.className = 'label dim';
       label.innerHTML = labelHTML(key);
       label.style.visibility = 'hidden';
-      sheet.append(label);
-      return { key, index, c, label, labelW: label.getBoundingClientRect().width, body: F.anatomy(key).all, ground: PF.groundOf(key), lit: false, colour: 0 };
+      rig.className = 'rig';
+      rig.setAttribute('role', 'button');
+      rig.tabIndex = 0;
+      rig.setAttribute('aria-label', `say hi to ${c.name}`);
+      rig.style.cssText = `width:${box}px;height:${box}px`;
+      sheet.append(rig, label);
+      const friend = stage.add(rig, key, { label: c.name, bg: 'page', index });
+      return { key, index, c, label, rigEl: rig, friend, ground: PF.groundOf(key), lit: false, colour: 0 };
     });
+    const parts = F.anatomies(friends.map(f => [f.key, f.friend.rig]));
+    for (const f of friends) Object.assign(f, { labelW: f.label.getBoundingClientRect().width, body: parts.get(f.key).all });
+    // The strip of paper the cast keeps between each two friends, in head units (PhyFriends.cast.gap), by place.
+    conf.gaps = friends.map(f => friends.map(o => CAST.gap(f.key, o.key)));
     // On a wide screen the first row may rise beside the header, keeping clear of its words, up to two rules from the
     // top of the page; on a phone the friends start under it.
     const top = sheet.getBoundingClientRect().top + scrollY;
@@ -120,7 +147,8 @@
     if (f.drawing[1] < conf.ceiling || f.labelBox[0] < 4 || f.labelBox[2] > W - 4 || f.drawing[0] < 4 || f.drawing[2] > W - 4) return true;
     for (const box of conf.header) if (overlap(f.drawing, box, 12, 8) || overlap(f.labelBox, box, 12, 4) || (f.zBox && overlap(f.zBox, box, 6, 6))) return true;
     for (const o of placed) {
-      if (overlap(f.drawing, o.drawing, CAST.gap(f.key, o.key) * s, CAST.gap(f.key, o.key) * s)) return true;
+      const gap = conf.gaps[f.index][o.index] * s;
+      if (overlap(f.drawing, o.drawing, gap, gap)) return true;
       if (overlap(f.labelBox, o.labelBox, PLACE.labelGap, 4)) return true;
       if (overlap(f.labelBox, o.drawing, PLACE.labelClear, 2) || overlap(o.labelBox, f.drawing, PLACE.labelClear, 2)) return true;
       if ((f.zBox && (overlap(f.zBox, o.drawing, 2, 2) || overlap(f.zBox, o.labelBox, 2, 2))) ||
@@ -195,7 +223,7 @@
   function draw(all) {
     const { s, L, W } = conf;
     const height = (Math.max(...all.map(f => f.labelBox[3])) / L + 2 | 0) * L + L;
-    sheet.style.setProperty('--sheet-height', `${height}px`);
+    sheet.style.height = `${height}px`;  // Not a custom property, which every drawing on the sheet would inherit.
     pool = document.createElement('div');
     pool.className = 'pool';
     pool.setAttribute('aria-hidden', 'true');
@@ -208,33 +236,25 @@
     for (const f of all) groups.set(f.group, [...(groups.get(f.group) || []), f]);
     const random = PF.rng(5), lines = [];
     for (const members of groups.values()) {
-      const x0 = Math.min(...members.map(f => f.drawing[0])) - 14, x1 = Math.max(...members.map(f => f.drawing[2])) + 14;
-      lines.push(`<g transform="translate(${x0.toFixed(1)} ${(members[0].groundY - 6).toFixed(1)}) scale(${((x1 - x0) / 200).toFixed(4)} 1)">` +
-        F.groundSVG(random).replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g>');
+      const x0 = Math.min(...members.map(f => f.drawing[0])) - 14, x1 = Math.max(...members.map(f => f.drawing[2])) + 14, y = members[0].groundY - 6;
+      lines.push({ x: x0 - GROUNDS.pad, y: y - GROUNDS.pad, w: x1 - x0 + 2 * GROUNDS.pad, h: 12 + 2 * GROUNDS.pad,
+        svg: `<g transform="translate(${x0.toFixed(1)} ${y.toFixed(1)}) scale(${((x1 - x0) / 200).toFixed(4)} 1)">` +
+          F.groundSVG(random).replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g>' });
     }
-    for (const lit of [false, true]) {
-      const svg = document.createElementNS(ns, 'svg');
-      svg.setAttribute('class', `grounds${lit ? ' lit' : ''}`);
-      svg.setAttribute('width', W);
-      svg.setAttribute('height', height);
-      svg.setAttribute('aria-hidden', 'true');
-      svg.innerHTML = `<g filter="url(#graphite)" style="color: var(--ink)">${lines.join('')}</g>`;
-      sheet.append(svg);
-    }
-    // The friends and their labels.
-    stage = PF.live.stage({ root: sheet, margin: L, announcer, doze: 0, afterPose });
+    grounds = { lines, W, height };
+    sheet.prepend(...[false, true].map(lit => {  // The light's copy over the sheet's.
+      const holder = document.createElement('div');
+      holder.className = `grounds${lit ? ' lit' : ''}`;
+      holder.setAttribute('aria-hidden', 'true');
+      holder.style.cssText = `width:${W}px;height:${height}px`;
+      return holder;
+    }));
+    drawGrounds();
+    // The friends, drawn already, go to their places, and their labels under them.
     for (const f of all) {
-      const box = 270 * s, rig = document.createElement('div');
-      rig.className = 'rig';
-      rig.setAttribute('role', 'button');
-      rig.tabIndex = 0;
-      rig.setAttribute('aria-label', `say hi to ${f.c.name}`);
-      rig.style.cssText = `left:${f.x - box / 2}px;top:${f.groundY - box}px;width:${box}px;height:${box}px;filter:url(#grey-${f.key})`;
-      sheet.append(rig);
+      const box = 270 * s;
+      Object.assign(f.rigEl.style, { left: `${f.x - box / 2}px`, top: `${f.groundY - box}px` });
       Object.assign(f.label.style, { left: `${f.x}px`, top: `${f.groundY + 1}px`, visibility: 'visible' });
-      sheet.append(f.label);
-      f.rigEl = rig;
-      f.friend = stage.add(rig, f.key, { label: f.c.name, bg: 'page', index: f.index });
       f.lit = false;
       f.colour = 0;
       setColour(f, 0);
@@ -242,7 +262,7 @@
       // In the light, a friend watches it; its owner's credit, pointed at, takes its eyes from the light.
       f.friend.watch = () => (f.lit && lamp ? lightOnScreen() : null);
       F.attend(f.friend, f.label.querySelector('.credit'));
-      rig.addEventListener('focus', () => { if (rig.matches(':focus-visible')) { focusAt = f; aim(); } });
+      f.rigEl.addEventListener('focus', () => { if (f.rigEl.matches(':focus-visible')) { focusAt = f; aim(); } });
     }
     stage.start();
     lamp = null;
@@ -261,6 +281,48 @@
     const t = stage.seconds;
     if (!f.lit && friend.feeling !== 'asleep' && !friend.reacting(t) && !friend.hovered && !friend.focused) friend.feel('asleep', { react: false, fade: 0.5 });
     else if (f.lit && friend.feeling === 'asleep') friend.calm();
+  }
+
+  // The grounds, drawn once in pencil: each copy (the sheet's inks, and the light's) is laid on the sheet in pieces, one
+  // to a ground line, each a picture of its line with the page's own grain in it (#graphite, graphite.js), worked out
+  // over that piece alone, and painted once into a canvas; the light uncovers its copy by clipping it. A filter left
+  // on the page is worked out again whenever the sheet is drawn, which the friends' breathing has it do every frame,
+  // over the whole sheet; it took three frames in four. Until the pieces are ready, each copy is the live picture, the
+  // same to the pixel, so that the grounds never blink.
+  function drawGrounds() {
+    if (!grounds) return;
+    const { lines, W, height } = grounds, drawn = ++groundsDrawn, dpr = devicePixelRatio || 1, grain = document.getElementById('graphite');
+    const filter = grain ? ' filter="url(#graphite)"' : '';
+    for (const holder of sheet.querySelectorAll('.grounds')) {
+      holder.innerHTML = `<svg width="${W}" height="${height}"><g${filter} color="currentColor">${lines.map(line => line.svg).join('')}</g></svg>`;
+      const ink = getComputedStyle(holder).color;
+      const pieces = lines.map(line => {
+        // Each piece lies on the screen's own pixels, as the live picture is drawn on them, so that none is resampled.
+        const x = Math.floor(line.x * dpr) / dpr, y = Math.floor(line.y * dpr) / dpr;
+        const across = Math.ceil((line.x + line.w - x) * dpr), down = Math.ceil((line.y + line.h - y) * dpr), w = across / dpr, h = down / dpr;
+        let defs = '';
+        if (grain) {
+          const own = grain.cloneNode(true);
+          for (const [name, value] of Object.entries({ filterUnits: 'userSpaceOnUse', x, y, width: w, height: h })) own.setAttribute(name, value);
+          defs = `<defs>${own.outerHTML}</defs>`;
+        }
+        const image = new Image();
+        image.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="${ns}" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">` +
+          `${defs}<g${filter} color="${ink}">${line.svg}</g></svg>`)}`;
+        return { image, x, y, across, down, w, h };
+      });
+      Promise.all(pieces.map(piece => piece.image.decode())).then(() => {
+        if (drawn !== groundsDrawn || !holder.isConnected) return;
+        holder.replaceChildren(...pieces.map(({ image, x, y, across, down, w, h }) => {
+          const canvas = document.createElement('canvas');
+          canvas.width = across;
+          canvas.height = down;
+          canvas.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+          canvas.getContext('2d').drawImage(image, 0, 0, across, down);
+          return canvas;
+        }));
+      }, () => {});  // A picture the browser will not draw leaves the live one in its place.
+    }
   }
 
   // ---- The light
@@ -340,12 +402,13 @@
 
   // The pool of light. On paper, a pale shape in coloured pencil laid on the sheet (a candle flame's pale yellow), in
   // strokes rising to the right; on the dark sheet, the graphite rubbed out as an eraser leaves it, back and forth,
-  // streaked and ragged, with some graphite left in. Drawn once for its size and the sheet, and moved as the light
-  // moves.
+  // streaked and ragged, with some graphite left in. Drawn once for its size, the sheet and the screen's density, as a
+  // picture painted once into a canvas, so that its thousand strokes and its grain are never on the page, and moved
+  // as the light moves.
   function drawPool() {
     if (!pool || !conf) return;
-    const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-    const scheme = `${dark}:${conf.pool.rx}:${conf.pool.ry}`;
+    const dark = matchMedia('(prefers-color-scheme: dark)').matches, dpr = devicePixelRatio || 1;
+    const scheme = `${dark}:${conf.pool.rx}:${conf.pool.ry}:${dpr}`;
     if (scheme === poolScheme) return;
     poolScheme = scheme;
     const { rx, ry, tilt } = conf.pool, w = Math.ceil(rx * 2.6), h = Math.ceil(ry * 2.6), cx = w / 2, cy = h / 2;
@@ -403,7 +466,8 @@
       hatch({ angle: -32, gap: 3.6, width: 2.6, color: '#f7d98c', opacity: q => 0.34 + 0.26 * q(), soft: 0.1 });
       hatch({ angle: -26, gap: 6, width: 2.0, color: '#f7d98c', opacity: q => 0.22 + 0.22 * q(), soft: 0.22 });
       hatch({ angle: -38, gap: 10, width: 1.4, color: '#efc96a', opacity: q => 0.16 + 0.16 * q(), soft: 0.3 });
-      inner = `<g filter="url(#graphite)">${paths.join('')}</g>`;
+      const grain = document.getElementById('graphite');
+      inner = grain ? `<defs>${grain.outerHTML}</defs><g filter="url(#graphite)">${paths.join('')}</g>` : paths.join('');
     } else {
       rub({ n: 560, width: [8, 14], len: [60, 220], opacity: [0.14, 0.3], color: '#fbf9f3', keep: [0.9, 1.12] });
       rub({ n: 460, width: [0.8, 1.4], len: [40, 200], opacity: [0.16, 0.36], color: '#fbf9f3', keep: [0.95, 1.2] });
@@ -415,7 +479,18 @@
         '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1 1.65" result="a"/>' +
         `<feComposite in="d" in2="a" operator="in"/></filter></defs><g filter="url(#erased)">${paths.join('')}</g>`;
     }
-    pool.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inner}</svg>`;
+    // The picture keeps a margin about the pool's box, for the width of a stroke at its edge and for its grain.
+    const m = 16, across = Math.ceil((w + 2 * m) * dpr), down = Math.ceil((h + 2 * m) * dpr), W = across / dpr, H = down / dpr, image = new Image();
+    image.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="${ns}" width="${W}" height="${H}" viewBox="${-m} ${-m} ${W} ${H}">${inner}</svg>`)}`;
+    image.decode().then(() => {
+      if (scheme !== poolScheme || !pool.isConnected) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = across;
+      canvas.height = down;
+      canvas.style.cssText = `left:${-m}px;top:${-m}px;width:${W}px;height:${H}px`;
+      canvas.getContext('2d').drawImage(image, 0, 0, across, down);
+      pool.replaceChildren(canvas);
+    }, () => {});
     poolCentre = { x: cx, y: cy };
   }
 })();
