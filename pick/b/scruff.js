@@ -22,9 +22,9 @@
   // A slot keeps `apart` head units of paper across its friend's outline, the strangers' strip and a little over
   // (FWIENDS.md), half on either side, and `labelGap` px between its label and the next.
   const SLOT = { apart: 40, labelGap: 18 };
-  // A friend is set down clear of the page's controls, as anywhere, and of the note and the "draft" stamp, which say
+  // A friend is set down clear of the page's controls and the "draft" stamp, as anywhere, and of the note, which says
   // what the page is; it may perch on the title or stand on the footer, but its name keeps clear of their words.
-  const KEEP_CLEAR = `${PF.carry.CARRY.keepClear}, .hint, .draft`, WORDS = 'h1, footer li';
+  const KEEP_CLEAR = `${PF.carry.CARRY.keepClear}, .hint`, WORDS = 'h1, footer li';
 
   F.setUp();
   const announcer = document.querySelector('.announcer'), list = document.getElementById('troupe');

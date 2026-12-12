@@ -36,7 +36,10 @@
   });
   const list = document.querySelector('.troupe');
   const slots = names.map((name, index) => addSlot(name, index));
+  // Each friend's name goes with it wherever it is set down (its tag), keeping clear of the page's words; the friend
+  // itself may stand in front of them, on its own paper.
   const carry = PF.carry.attach(stage, {
+    tag: friend => friend.box.parentElement.querySelector('.name'), words: 'h1, .intro, .hint, footer li',
     frozen: params.has('swing') ? Number(params.get('swing')) : null, announce: say, changed: update,
   });
   showDraft();

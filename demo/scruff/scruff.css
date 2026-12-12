@@ -19,8 +19,9 @@ header { position: relative; }
 .draft[hidden] { display: none; }
 
 /* The note says what to do, on the rule under the nav, at the title's tilt, being one long line (FWIENDS.md); the
-   buttons and "keep still" stand a blank rule under it. */
-.hint { margin: 0; transform: rotate(-1deg); transform-origin: 0 100%; }
+   buttons and "keep still" stand a blank rule under it. It stops short of the "draft" in the corner above, into whose
+   rule its tilt would otherwise climb. */
+.hint { margin: 0 4.5em 0 0; transform: rotate(-1deg); transform-origin: 0 100%; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.6em; margin: var(--L) 0 0; min-height: var(--L);
   position: relative; top: var(--sit); }
 .controls[hidden], .hint[hidden] { display: none; }
@@ -44,9 +45,9 @@ header { position: relative; }
 .rig:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: 3px; border-radius: 3px; }
 .ground { position: absolute; left: 0; width: 100%; top: calc(var(--L) * (var(--room) + var(--box)) - 7px); height: 12px;
   overflow: visible; pointer-events: none; z-index: 1; color: var(--ink); filter: url(#graphite); }
-/* The name, centered under the friend's feet. */
+/* The name, centered under the friend's feet by translate, since the carry moves it by its transform (its tag). */
 .name { width: max-content; height: var(--L); margin: 0 0 0 calc(var(--unit) * (var(--left) + var(--apart) / 2)); font: 300 22px/var(--L) var(--face);
-  white-space: nowrap; position: relative; top: var(--sit); transform: translateX(-50%); }
+  white-space: nowrap; position: relative; top: var(--sit); translate: -50% 0; }
 
 footer .credits { margin-bottom: 0; }
 

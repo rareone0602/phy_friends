@@ -461,13 +461,14 @@
           `stroke-opacity="${lerp(opacity, r()).toFixed(2)}" stroke-width="${lerp(width, r()).toFixed(1)}" stroke-linecap="round"/>`);
       }
     };
-    let inner;
+    let inner, live;  // The picture's strokes, and the same strokes on the page, should the picture not be drawn.
     if (!dark) {
       hatch({ angle: -32, gap: 3.6, width: 2.6, color: '#f7d98c', opacity: q => 0.34 + 0.26 * q(), soft: 0.1 });
       hatch({ angle: -26, gap: 6, width: 2.0, color: '#f7d98c', opacity: q => 0.22 + 0.22 * q(), soft: 0.22 });
       hatch({ angle: -38, gap: 10, width: 1.4, color: '#efc96a', opacity: q => 0.16 + 0.16 * q(), soft: 0.3 });
       const grain = document.getElementById('graphite');
-      inner = grain ? `<defs>${grain.outerHTML}</defs><g filter="url(#graphite)">${paths.join('')}</g>` : paths.join('');
+      live = `<g filter="url(#graphite)">${paths.join('')}</g>`;
+      inner = grain ? `<defs>${grain.outerHTML}</defs>${live}` : paths.join('');
     } else {
       rub({ n: 560, width: [8, 14], len: [60, 220], opacity: [0.14, 0.3], color: '#fbf9f3', keep: [0.9, 1.12] });
       rub({ n: 460, width: [0.8, 1.4], len: [40, 200], opacity: [0.16, 0.36], color: '#fbf9f3', keep: [0.95, 1.2] });
@@ -478,6 +479,7 @@
         '<feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7" result="n"/>' +
         '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1 1.65" result="a"/>' +
         `<feComposite in="d" in2="a" operator="in"/></filter></defs><g filter="url(#erased)">${paths.join('')}</g>`;
+      live = inner;
     }
     // The picture keeps a margin about the pool's box, for the width of a stroke at its edge and for its grain.
     const m = 16, across = Math.ceil((w + 2 * m) * dpr), down = Math.ceil((h + 2 * m) * dpr), W = across / dpr, H = down / dpr, image = new Image();
@@ -490,7 +492,10 @@
       canvas.style.cssText = `left:${-m}px;top:${-m}px;width:${W}px;height:${H}px`;
       canvas.getContext('2d').drawImage(image, 0, 0, across, down);
       pool.replaceChildren(canvas);
-    }, () => {});
+    }, () => {
+      // A picture the browser will not draw leaves the strokes on the page, as they were drawn before there was one.
+      if (scheme === poolScheme && pool.isConnected) pool.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${live}</svg>`;
+    });
     poolCentre = { x: cx, y: cy };
   }
 })();

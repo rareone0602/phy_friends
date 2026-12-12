@@ -31,6 +31,7 @@
   @supports not (overflow-x: clip) { body { overflow-x: hidden; } }
   .sheet > .pool { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 1; will-change: transform; }
   .sheet > .pool canvas { position: absolute; display: block; }
+  .sheet > .pool svg { display: block; overflow: visible; }
   .sheet > .grounds { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 3; color: var(--ink); }
   .sheet > .grounds > * { position: absolute; left: 0; top: 0; overflow: visible; }
   .sheet .rig { z-index: 4; }

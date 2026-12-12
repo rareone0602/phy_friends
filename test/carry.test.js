@@ -80,7 +80,7 @@
     });
   });
 
-  test('a stage refuses a hi or a stroke that either its page or a hook added later refuses', async () => {
+  test('a stage refuses a hi that either its page or a hook added later refuses', async () => {
     await support.withBox(async box => {
       const said = [];
       const stage = PF.live.stage({ announce: text => said.push(text), reducedMotion: { matches: true }, doze: 0, beforeHi: () => true });
@@ -95,6 +95,154 @@
       assertEqual(said.length, 1, `the hi goes through once neither refuses (${JSON.stringify(said)})`);
       stage.destroy();
     });
+  });
+
+  test('a stage refuses a stroke that a hook added later refuses, and a hook taken off refuses nothing', async () => {
+    await support.withBox(async box => {
+      const said = [];
+      const stage = PF.live.stage({ announce: text => said.push(text), reducedMotion: { matches: true }, doze: 0 });
+      stage.add(box, 'howdi', { label: 'Howdi' });
+      let refuse = true;
+      const off = stage.use({ beforeStroke: () => !refuse, beforeHi: () => false });
+      stage.draw(0);
+      // The left and right arrow keys pressed in turn stroke a friend.
+      const stroke = () => { for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowRight', 'ArrowLeft']) box.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); };
+      stroke();
+      assertEqual(said, [], 'the added hook refuses the stroke');
+      refuse = false;
+      stroke();
+      assertEqual(said.length, 1, `the stroke goes through once the hook allows it (${JSON.stringify(said)})`);
+      box.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      assertEqual(said.length, 1, 'the added hook refuses a hi');
+      off();
+      stage.draw(5);
+      box.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      assertEqual(said.length, 2, `taken off, the hook refuses nothing (${JSON.stringify(said)})`);
+      stage.destroy();
+    });
+  });
+
+  // A row of friends at the top of the page, each in a box of 128 px, and the carry on a stage of them.
+  function row(names, { reduced = true, motion = null, options = {} } = {}) {
+    const holder = document.createElement('div');
+    holder.style.cssText = 'position:absolute;left:200px;top:0;display:flex;gap:80px;';
+    document.body.appendChild(holder);
+    const said = [];
+    const stage = PF.live.stage({ announce: text => said.push(text), reducedMotion: motion || { matches: reduced }, doze: 0 });
+    const friends = names.map(name => {
+      const box = document.createElement('div');
+      box.style.cssText = 'width:128px;height:128px;';
+      holder.appendChild(box);
+      return stage.add(box, name, { label: PF.cast.friend(name).name, interactive: options.click === false });
+    });
+    const carry = C.attach(stage, { keepClear: null, announce: () => {}, ...options });
+    return { stage, carry, friends, said, done: () => { carry.detach(); stage.destroy(); holder.remove(); } };
+  }
+  // A friend the cast keeps a strip of paper from Howdi.
+  const stranger = () => houseFriends().find(name => name !== 'howdi' && PF.cast.gap('howdi', name) > 0);
+
+  test('friends set down elsewhere keep the cast\'s strip as the page grows narrower', () => {
+    const { carry, done } = row(['howdi', stranger()]);
+    try {
+      const [a, b] = carry.friends, width = document.documentElement.clientWidth;
+      // Both set down past where the page now ends, as on a page that was wider: kept on it, they meet its edge.
+      for (const c of [a, b]) Object.assign(c, { place: { x: width + 400, y: 640 }, atHome: false });
+      carry.measure();
+      const k = a.home.width / PF.STANDING_BOX, gap = PF.cast.gap(a.name, b.name) * k;
+      const [l, r] = a.place.x <= b.place.x ? [a, b] : [b, a];
+      const apart = l.place.y !== r.place.y || r.place.x - r.reach.left * k >= l.place.x + l.reach.right * k + gap - 0.5;
+      assert(apart, `they keep the strip (${JSON.stringify([a.place, b.place])}, a strip of ${gap.toFixed(1)} px)`);
+      for (const c of [a, b]) assert(c.place.x + c.reach.right * k <= width, `${c.name} stays on the page (${c.place.x})`);
+    } finally {
+      done();
+    }
+  });
+
+  test('a friend let go of where there is no room below is set down on the nearest rule above, not sent home', () => {
+    const wall = document.createElement('button');
+    wall.style.cssText = 'position:absolute;left:0;top:600px;width:100%;height:2000px;';
+    document.body.appendChild(wall);
+    const { carry, done } = row(['howdi'], { options: { keepClear: 'button' } });
+    try {
+      const c = carry.get('howdi');
+      carry.lift('howdi');
+      c.moved = true;
+      c.hand.y += 800;  // Its feet over the button, which runs to the foot of the page.
+      carry.putDown('howdi');
+      assert(c.phase === 'rest' && !c.atHome, `Howdi is set down away from home (${JSON.stringify(c.place)})`);
+      assert(c.place.y <= 600 && c.place.y > 600 - 2 * 32, `on the nearest rule above the button (${c.place.y})`);
+    } finally {
+      done();
+      wall.remove();
+    }
+  });
+
+  test('a wave of friends lifted stops where it is when they are all sent home', async () => {
+    const { carry, done } = row(['howdi', stranger()], { reduced: false });
+    try {
+      carry.liftAll();
+      await new Promise(resolve => setTimeout(resolve, 10));
+      carry.reset();
+      await new Promise(resolve => setTimeout(resolve, 120));
+      const second = carry.friends[1];
+      assert(second.phase === 'rest' && second.wanted === 'down', `the friend the wave had yet to lift stays down (${second.phase}, ${second.wanted})`);
+    } finally {
+      done();
+    }
+  });
+
+  test('under reduced motion, a click that sets down a hanging friend is no hi, and a friend hanging still asks for no frames', () => {
+    const { stage, carry, friends, said, done } = row(['howdi', 'claude'], { options: { click: false } });
+    try {
+      const c = carry.get('howdi'), box = c.box, r = box.getBoundingClientRect();
+      carry.lift('howdi');
+      carry.lift('claude');
+      stage.draw(0);
+      assert(stage.pace(friends[1]) !== 'now', `Claude, hanging still, is drawn only when something changes (${stage.pace(friends[1])})`);
+      const at = { bubbles: true, button: 0, pointerId: 7, pointerType: 'mouse', clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+      box.dispatchEvent(new PointerEvent('pointerdown', at));
+      box.dispatchEvent(new PointerEvent('pointerup', at));
+      box.dispatchEvent(new MouseEvent('click', at));
+      assertEqual(c.phase, 'rest', 'the click sets Howdi down');
+      assertEqual(said, [], 'and says no hi');
+    } finally {
+      done();
+    }
+  });
+
+  test('reduced motion turned on mid-swing holds a hanging friend straight, and sets one on its way down at once', async () => {
+    const motion = { matches: false }, { stage, carry, done } = row(['howdi', 'claude'], { motion });
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    try {
+      stage.start();
+      carry.lift('howdi');
+      carry.lift('claude');
+      await wait(400);
+      const howdi = carry.get('howdi'), claude = carry.get('claude');
+      assert(Math.abs(howdi.swing.angle) > 1e-3, `lifted where it stands, Howdi swings (${howdi.swing.angle})`);
+      carry.putDown('claude');
+      await wait(30);
+      motion.matches = true;
+      await wait(200);
+      assertEqual(howdi.swing.angle, 0, 'under reduced motion, Howdi hangs straight');
+      assertEqual(claude.phase, 'rest', 'and Claude, on its way down, is set down at once');
+    } finally {
+      done();
+    }
+  });
+
+  test('a carry taken off a stage takes back the watch it gave and the fluster of a friend it held', () => {
+    const { carry, friends, done } = row(['howdi']);
+    try {
+      assert(typeof friends[0].watch === 'function', 'the carry gives a friend something to watch');
+      carry.lift('howdi');
+      assertEqual(friends[0].feeling, 'flustered', 'Howdi hangs flustered');
+      carry.detach();
+      assertEqual(friends[0].watch, null, 'detached, the watch is taken back');
+      assertEqual(friends[0].feeling, null, 'and Howdi is calm');
+    } finally {
+      done();
+    }
   });
 
   test('a friend\'s name tag stays under it while it hangs where it stood, and goes with it to wherever it is set down', () => {

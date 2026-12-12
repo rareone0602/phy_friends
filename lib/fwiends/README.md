@@ -968,10 +968,12 @@ but its name never covers the heading's words); the carry moves it
 by its transform, so the page centres it by `translate`. Wherever it is set down, the cast's
 rules hold: no friend lands on another, strangers keep a strip of paper
 between their outlines (`PhyFriends.cast.gap`, the outline measured as the
-scenes measure it, ears apart), and none is set down over a link, a button
-or a field (`keepClear`); a friend let go of too near one slides aside as the
-hand sets it down, to the nearest place that keeps them, along the rule or on
-one further down (`PhyFriends.carry.clearSpot` and `ruleBelow`). Its shadow, hatched
+scenes measure it, ears apart), and none is set down over a link, a button,
+a field or the word "draft" (`keepClear`); a friend let go of too near one
+slides aside as the hand sets it down, to the nearest place that keeps them,
+along the rule or on one further down, or, with no room below, further up
+(`PhyFriends.carry.clearSpot` and `ruleBelow`), and a friend set down
+elsewhere moves the least it must to keep them as the page's width changes. Its shadow, hatched
 in pencil on the rule under it, shrinks and fades the higher it is held, and
 stays under it once it stands away from home, where the page draws no ground
 of its own; strokes trail a friend that swings fast. Picked up, a friend gets
