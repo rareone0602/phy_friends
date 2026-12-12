@@ -203,6 +203,13 @@
         const apart = l.y !== r.y || r.x - rr.left * k >= l.x + lr.right * k + gap - 0.5;
         assert(apart, `${phase}, it keeps the strip from ${b.name} (${JSON.stringify([a.spot, b.place])})`);
         if (phase === 'landing') assertEqual(a.place, a.spot, 'landing, it lands there');
+        if (phase === 'falling') {
+          // The hand takes it again and carries it there, to let it go from no higher than a friend lifted where it
+          // stands hangs, so that it never falls past another.
+          const s = L.scruffInBox(a.name, a.home.width, L.hangPose(a.name, a.up)), over = a.spot.y - (a.target.y - s.y + a.home.height);
+          assert(a.phase === 'aloft' && a.dropOnArrival, `falling, it is carried to its new spot (${a.phase})`);
+          assert(over <= C.CARRY.clear * k + 0.5, `and let go ${over.toFixed(1)} px over it, no higher than ${(C.CARRY.clear * k).toFixed(1)}`);
+        }
         Object.assign(a, { phase: 'rest', spot: null, place: { x: a.home.left + a.home.width / 2, y: a.home.top + a.home.height }, atHome: true });
       }
     } finally {
@@ -223,10 +230,34 @@
       a.hand.y += 1500;
       carry.putDown(a.name);
       assertEqual(a.phase, 'rest', 'Howdi is set down');
-      assert(a.place.y - a.reach.top * a.home.width / PF.STANDING_BOX >= 3000, `past everything on the page (${JSON.stringify(a.place)})`);
+      const k = a.home.width / PF.STANDING_BOX;
+      assert(a.place.y - a.fringe.top * k >= 3000 + C.CARRY.margin - 0.5, `past everything on the page, its ears too (${JSON.stringify(a.place)})`);
     } finally {
       done();
       wall.remove();
+    }
+  });
+
+  test('under reduced motion, a friend held still at the window\'s top edge, with no page left to scroll, asks for no frames', async () => {
+    scrollTo(0, 0);
+    const { stage, carry, done } = row(['howdi']);
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    try {
+      let frames = 0;
+      stage.use({ beforeFrame: () => frames++ });
+      stage.start();
+      const c = carry.get('howdi'), r = c.box.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const at = (px, py) => ({ bubbles: true, button: 0, pointerId: 11, pointerType: 'mouse', clientX: px, clientY: py });
+      c.box.dispatchEvent(new PointerEvent('pointerdown', at(x, y)));
+      c.box.dispatchEvent(new PointerEvent('pointermove', at(x + 20, 8)));
+      assert(c.held && scrollY === 0, 'the pointer holds Howdi at the top edge of a page scrolled to its top');
+      await wait(400);
+      frames = 0;
+      await wait(500);
+      assert(frames < 15, `held still there, Howdi is drawn ${frames} times in half a second, not every frame`);
+      c.box.dispatchEvent(new PointerEvent('pointerup', at(x + 20, 8)));
+    } finally {
+      done();
     }
   });
 
