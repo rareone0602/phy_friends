@@ -572,9 +572,14 @@ after a hard swing, and a … once it has landed. It is never frightened, never
 let fall from higher than a fwiend lifted where it stands hangs, and always
 lands on its feet and sits down. Claude hangs as it stands, swings as one
 block and shows no feelings at all. Under reduced motion a fwiend hangs
-straight, and is lifted and set down in a cut. A toy is a game for the
-owners' say (below): until every owner shown has agreed to games, it carries
-the word "draft".
+straight, and is lifted and set down in a cut. A finger picks a fwiend up
+once held on it a moment, so that a finger swiping over them scrolls the
+page; a click or a tap on a page where it says hi still says hi, never while
+the fwiend is carried. Where a page writes a fwiend's name under it, the name
+waits where the fwiend stood while it hangs there and goes with it to wherever
+it is set down. A toy is a game for the owners' say (below), and so is a page
+on which the fwiends are carried about: until every owner shown has agreed to
+games, it carries the word "draft".
 
 ## scenes: films and games
 

@@ -33,7 +33,7 @@ classic script (`window.PhyFriends`, or CommonJS), so pages work straight from
 | `lib/fwiends/src/anim.js` | animation: clips of movement (idle, hop, bounce, nod, turning round; and for a friend standing, walk, wave, cheer, jump, dance, stretch, point, beckon, and standing up and sitting down), composition, stacks of timed layers, a browser player, and the hop and the walk by which a friend gets about |
 | `lib/fwiends/src/emotion.js` | feelings: happy, excited, laughing, playful, fond, content, relieved, proud, determined, inspired, curious, thoughtful, shy, surprised, confused, flustered, nervous, scared, cross, dizzy, bored, sad, sleepy and asleep, each as a face, a reaction and a held loop, for every friend drawn on the house template; a friend standing adds its arms and a gesture; and the marks over a friend's head, written in the hand or drawn in its line |
 | `lib/fwiends/src/lift.js` | a friend picked up by the scruff: where it is held, how it hangs (limp and drawn long, its legs off the ground, its paws drooping in front of its chest and its tail hanging down), how it swings about the scruff as a damped pendulum driven by the hand that holds it, its loose parts trailing, how it paddles now and then, and how it lands and sits down |
-| `lib/fwiends/src/carry.js` | the friends of a live stage carried by the scruff: picked up by a drag, a click or the keyboard, carried anywhere on the page and set down where they are let go of, on the rule under their feet, keeping the cast's strip of paper and clear of the page's controls, with a pencil shadow, strokes trailing a fast swing, and the feelings that go with it |
+| `lib/fwiends/src/carry.js` | the friends of a live stage carried by the scruff: picked up by a drag (a finger held a moment), a click or the keyboard, carried anywhere on the page and set down where they are let go of, on the rule under their feet, their name tags going with them, keeping the cast's strip of paper and clear of the page's controls, with a pencil shadow, strokes trailing a fast swing, and the feelings that go with it |
 | `lib/fwiends/src/live.js` | friends alive on an ordinary page, as the gallery and the style guide's portrait are: one clock for all of them, the idle clip, following the pointer, a hi, and the feelings a visitor stirs (shy, content, curious, asleep) |
 | `lib/fwiends/src/workings.js` | a page's workings in blue pencil, only when the reader asks: each friend's construction drawn from its spec, notes beside the parts of the page, and elements of the page's own revealed; a page loads it only if it wants it |
 | `lib/fwiends/src/pen.js`, `lib/fwiends/src/title-pen.js`, `lib/fwiends/src/signature-pen.js` | text that writes itself stroke by stroke, and the strokes with which the gallery's title and phy's page's write themselves |
@@ -939,21 +939,33 @@ friends of a live stage (below), so that any page can let its friends be
 picked up and put anywhere:
 
 ```js
-const carry = PhyFriends.carry.attach(stage, { announce: say, changed: c => updateButton(c) });
+const carry = PhyFriends.carry.attach(stage, { announce: say, changed: c => updateButton(c), tag: friend => labelOf(friend) });
 carry.lift('howdi');   carry.putDown('howdi');   carry.toggle('howdi');
 carry.liftAll();       carry.putAllDown();       carry.reset();   // Every friend back where the page put it.
 ```
 
-A press on a friend that moves or lasts picks it up by its scruff, and it
-hangs from the pointer wherever the pointer takes it on the page, which
+A press on a friend that moves or lasts picks it up by its scruff (a finger
+must be held on it a moment, so that a finger swiping over the friends still
+scrolls the page, and once it has the friend the page does not scroll under
+it), and it hangs from the pointer wherever the pointer takes it on the page, which
 scrolls when the pointer nears the window's top or bottom edge. Let go of,
 it is set down there, on the rule under its feet (the page's `--L`), and
 stays there until it is picked up again; one let go of high above the paper
 is lowered by the hand to hang no higher over its place than a friend lifted
 where it stands, so that every fall is a short one. A click, a tap, Enter or
 Space lifts a friend where it stands or sets one down (`click: false` leaves
-them to the stage, as on a page where a click says hi), and the arrow keys
-carry one that hangs a rule at a time. Wherever it is set down, the cast's
+them to the stage, as on a page where a click says hi, but for setting down
+one that hangs; no friend is greeted or stroked while it is carried, or by
+the click that ends a carry), and the arrow keys carry one that hangs a rule
+at a time. A page that writes each friend's name under it gives the carry
+that element (`tag(friend)`): it stays where the friend stood while the
+friend hangs there, is out of sight while the friend is carried elsewhere,
+and comes back under its feet where it lands, kept clear of the others as the
+friend is, by a little paper rather than the cast's strip, and clear of every
+friend's ears, which the strip leaves out, and of the page's words that the
+page names (`words`, a selector: a friend may stand in front of a heading,
+but its name never covers the heading's words); the carry moves it
+by its transform, so the page centres it by `translate`. Wherever it is set down, the cast's
 rules hold: no friend lands on another, strangers keep a strip of paper
 between their outlines (`PhyFriends.cast.gap`, the outline measured as the
 scenes measure it, ears apart), and none is set down over a link, a button
@@ -965,7 +977,10 @@ stays under it once it stands away from home, where the page draws no ground
 of its own; strokes trail a friend that swings fast. Picked up, a friend gets
 flustered, swung hard for a while dizzy, and set down it lands, sits down and
 thinks about it (…); Claude shows none of it. The page's layout never moves:
-a friend carried away is drawn there by a transform of its box, its place
+a friend carried away is drawn there by a transform of its box, standing on
+its own paper cut to its outline (its `pf-cutout`, shown on either sheet
+while it is away from home) so that the page's words never show through its
+pencil, its place
 held in page pixels, so that it stays on the paper as the page scrolls and as
 the layout changes about it (`carry.measure()` reads the layout again, as it
 does by itself whenever the page's size changes). The carry needs `stage.use`
@@ -1001,8 +1016,8 @@ the gallery while a friend's owner's credit is pointed at. A third hook,
 page holds it, as `PhyFriends.lift`'s hang (above), and has the friend drawn
 on every frame meanwhile; `friend.box` is the box it was mounted in. A page
 or a module may add hooks to a stage it did not make, `stage.use({
-beforeFrame, afterPose, busy, canDoze })`, each running after the stage's
-own, as `PhyFriends.carry` does. The stage's
+beforeFrame, afterPose, busy, canDoze, beforeHi, beforeStroke })`, each running after the stage's
+own (beforeHi and beforeStroke refuse what either refuses), as `PhyFriends.carry` does. The stage's
 `onStroke(friend, seconds, held)` tells a page how long a friend has been
 stroked, and whether a finger held still on it has stroked it;
 on the gallery, stroking Terry for five seconds opens the tuning page

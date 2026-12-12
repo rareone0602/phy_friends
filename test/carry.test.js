@@ -35,6 +35,18 @@
     for (const o of others) assert(Math.abs(x - o.x) >= 30 + 19 + 30 - 1e-6, `it stands ${Math.abs(x - o.x)} px from a friend at ${o.x}`);
   });
 
+  test('a friend\'s name tag under its feet keeps a little paper from what stands below it, never the cast\'s strip', () => {
+    const tag = { left: 50, right: 50, top: 40, below: 50, keep: 'near' }, below = { x: 400, y: 340, ...ME, gap: 19, near: 4 };
+    assertEqual(C.clearSpot([tag], 450, 300, [below], 0, 1000), 400 + 30 + 4 + 50, 'the tag keeps its little paper from an outline below');
+    assertEqual(C.clearSpot([tag], 450, 300, [{ ...below, near: undefined }], 0, 1000), 450, 'a box that asks nothing of a tag leaves it free');
+    const ears = { left: 40, right: 40, top: 160, keep: 'fringe' }, beside = { x: 400, y: 300, ...ME, gap: 19, near: 4 };
+    assertEqual(C.clearSpot([ears], 450, 300, [beside], 0, 1000), 450, 'ears ask nothing of another friend\'s outline');
+    assertEqual(C.clearSpot([ears], 450, 300, [{ ...beside, y: 200, top: 40, fringe: 4 }], 0, 1000), 400 + 30 + 4 + 40, 'but keep clear of a tag above');
+    assertEqual(C.clearSpot([{ ...tag, below: 0 }], 450, 300, [{ ...below, y: 400 }], 0, 1000), 450, 'a part above the feet misses what stands lower');
+    assertEqual(C.clearSpot([tag], 450, 300, [{ ...below, y: 400 }], 0, 1000), 400 + 30 + 4 + 50, 'the part reaching below the feet meets it');
+    assertEqual(C.clearSpot([ME, tag], 450, 300, [{ ...below, y: 300 }], 0, 1000), 400 + 30 + 19 + 30, 'beside a friend on the same rule, the body keeps the strip');
+  });
+
   test('a friend\'s feet hang straight below its scruff, and swing with it the way its box turns', () => {
     const scruff = { x: 100, y: 50 }, toFeet = { x: 0, y: 120 };
     assertEqual(C.feetOf(scruff, toFeet, 0), { x: 100, y: 170 }, 'hanging still, the feet are straight below');
@@ -66,6 +78,56 @@
       assert(calls.length >= 4, `the hooks ran ${calls.length / 2} times in 120 ms, though the added one wants every frame`);
       assertEqual(calls.slice(0, 2), ['page', 'added'], 'the page\'s hook runs first');
     });
+  });
+
+  test('a stage refuses a hi or a stroke that either its page or a hook added later refuses', async () => {
+    await support.withBox(async box => {
+      const said = [];
+      const stage = PF.live.stage({ announce: text => said.push(text), reducedMotion: { matches: true }, doze: 0, beforeHi: () => true });
+      stage.add(box, 'howdi', { label: 'Howdi' });
+      let refuse = true;
+      stage.use({ beforeHi: () => !refuse, beforeStroke: () => !refuse });
+      stage.draw(0);
+      box.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      assertEqual(said, [], 'the added hook refuses the hi');
+      refuse = false;
+      box.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      assertEqual(said.length, 1, `the hi goes through once neither refuses (${JSON.stringify(said)})`);
+      stage.destroy();
+    });
+  });
+
+  test('a friend\'s name tag stays under it while it hangs where it stood, and goes with it to wherever it is set down', () => {
+    const row = document.createElement('div');
+    row.style.cssText = 'position:absolute;left:200px;top:0;width:700px;height:200px;';
+    const box = document.createElement('div'), tag = document.createElement('p');
+    box.style.cssText = 'width:128px;height:128px;';
+    tag.style.cssText = 'position:absolute;left:14px;top:128px;width:100px;height:40px;margin:0;';
+    row.append(box, tag);
+    document.body.appendChild(row);
+    const stage = PF.live.stage({ announce: () => {}, reducedMotion: { matches: true }, doze: 0 });
+    try {
+      stage.add(box, 'howdi', { label: 'Howdi', interactive: false });
+      const carry = C.attach(stage, { tag: () => tag, keepClear: null, announce: () => {} });
+      const c = carry.get('howdi');
+      assert(c.tagBox && near(c.tagBox.left, 50, 0.5) && near(c.tagBox.top, 0, 0.5), `the tag is measured about the feet (${JSON.stringify(c.tagBox)})`);
+      carry.lift('howdi');
+      stage.draw(0);
+      assert(!tag.classList.contains('pf-carry-tag-away'), 'lifted where it stands, its tag stays in sight where it stood');
+      c.moved = true;
+      c.hand.x += 300;
+      carry.putDown('howdi');
+      stage.draw(0.1);
+      assert(c.phase === 'rest' && !c.atHome, `Howdi is set down away from home (${JSON.stringify(c.place)})`);
+      const b = box.getBoundingClientRect(), t = tag.getBoundingClientRect();
+      assert(near(t.left + t.width / 2, b.left + b.width / 2, 0.6) && near(t.top, b.bottom, 0.6), 'its tag stands under its feet where it was set down');
+      assert(!tag.classList.contains('pf-carry-tag-away'), 'and is in sight again');
+      carry.detach();
+      assertEqual(tag.style.transform, '', 'detached, the tag goes back where the page put it');
+    } finally {
+      stage.destroy();
+      row.remove();
+    }
   });
 
   test('a friend picked up hangs and gets flustered, and set down sits where it stood and thinks about it; Claude shows nothing', () => {

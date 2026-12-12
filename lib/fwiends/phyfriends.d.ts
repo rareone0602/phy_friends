@@ -323,9 +323,13 @@ declare namespace PhyFriends {
     readonly phase: 'rest' | 'aloft' | 'falling' | 'landing';
     readonly up: number;
     readonly landedAt: number;
-    /** Its outline's reach from the middle of its feet, in head units, ears apart. */
+    /** Its outline's reach from the middle of its feet, in head units, ears apart; and with its ears. */
     readonly reach: { left: number; right: number; top: number };
+    readonly fringe: { left: number; right: number; top: number };
     readonly swing: Pendulum;
+    /** Its name tag on the page (options.tag), and the tag's box about the middle of its feet, in px. */
+    readonly tag: HTMLElement | null;
+    readonly tagBox: { left: number; right: number; top: number; bottom: number } | null;
   }
 
   export interface CarryController {
@@ -346,15 +350,19 @@ declare namespace PhyFriends {
     state(): Array<{ name: string; phase: string; wanted: string; up: number; angle: number; place: { x: number; y: number }; atHome: boolean }>;
   }
 
+  /** A part of a friend for clearSpot, px about the middle of its feet: `top` tall, its bottom `below` under the feet,
+   *  keeping each other box's `gap` (a body, the default), `near` (a name tag) or `fringe` (ears). */
+  export interface CarryPart { left: number; right: number; top: number; below?: number; keep?: 'gap' | 'near' | 'fringe' }
+
   export interface CarryAPI {
     readonly CARRY: Record<string, unknown>;
-    attach(stage: LiveStage, options?: { friends?: LiveFriend[] | null; click?: boolean; keepClear?: string | null; frozen?: number | null;
-      announce?: (text: string) => void; changed?: (carried: Carried) => void }): CarryController;
+    attach(stage: LiveStage, options?: { friends?: LiveFriend[] | null; click?: boolean; tag?: ((friend: LiveFriend) => HTMLElement | null) | null;
+      keepClear?: string | null; words?: string | null; frozen?: number | null; announce?: (text: string) => void; changed?: (carried: Carried) => void }): CarryController;
     /** The rule at or below page y, the ruling's lines `rule` px apart. */
     ruleBelow(y: number, rule: number): number;
-    /** The nearest x to x0 on page y that keeps every other's gap, within [lo, hi]; null if there is none. */
-    clearSpot(me: { left: number; right: number; top: number }, x0: number, y: number,
-      others: Array<{ x: number; y: number; left: number; right: number; top: number; gap: number }>, lo: number, hi: number): number | null;
+    /** The nearest x to x0 on page y at which each part keeps the paper every other box asks of its kind, within [lo, hi]; null if there is none. */
+    clearSpot(me: CarryPart | CarryPart[], x0: number, y: number,
+      others: Array<{ x: number; y: number; left: number; right: number; top: number; gap?: number; near?: number; fringe?: number }>, lo: number, hi: number): number | null;
     feetOf(scruff: { x: number; y: number }, toFeet: { x: number; y: number }, angle: number): { x: number; y: number };
   }
 
@@ -372,7 +380,8 @@ declare namespace PhyFriends {
     sitStill(on: boolean): LiveStage;
     /** Adds hooks to the stage's own, each running after the stage's. */
     use(hooks: { beforeFrame?: (t: number) => void; afterPose?: (friend: LiveFriend, travel: unknown) => void;
-      busy?: (t: number) => boolean; canDoze?: () => boolean }): LiveStage;
+      busy?: (t: number) => boolean; canDoze?: () => boolean; beforeHi?: (friend: LiveFriend) => boolean;
+      beforeStroke?: (friend: LiveFriend) => boolean }): LiveStage;
     draw(t: number, friends?: LiveFriend[] | null): boolean;
     pace(friend: LiveFriend): 'now' | 'calm' | 'boil' | 'rest' | null;
     destroy(): void;

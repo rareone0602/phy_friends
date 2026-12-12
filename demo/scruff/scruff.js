@@ -163,7 +163,8 @@
   function wireControls() {
     document.querySelector('.controls').hidden = false;
     const hint = document.querySelector('.hint');
-    if (matchMedia('(hover: none)').matches) hint.textContent = hint.textContent.replace('click', 'tap');
+    // A finger picks a friend up once held on it a moment (the carry), so that a swipe still scrolls.
+    if (matchMedia('(hover: none)').matches) hint.textContent = hint.textContent.replace('drag one', 'hold one a moment, drag it').replace('click', 'tap');
     hint.hidden = false;
     document.querySelector('.lift-all').addEventListener('click', () => {
       if (carry.allUp) carry.putAllDown();

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex,nofollow">
-<title>B, from brim to brim · phy's fwiends</title>
+<title>B, by the scruff · phy's fwiends</title>
 <meta name="theme-color" content="#fbf9f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#3d3c39" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="../../lib/style/site/icon.svg" type="image/svg+xml">
@@ -21,46 +21,80 @@
 <link rel="stylesheet" href="../../lib/style/site/pencil.css">
 <link rel="stylesheet" href="../front.css">
 <style>
-  /* From brim to brim: one friend, whole, on its own ground line with its label, and in the margin beside it two
-     close-ups cut round from other friends' drawings, each with that friend's name under it. Each close-up rhymes with
-     the friend beside it and stands level with what it rhymes with: one friend's hat, mop or crown beside this one's,
-     another's eyes beside its eyes. A close-up is a link: that friend comes next, with two close-ups of its own. On a
-     phone the close-ups go thumb-sized under the label. brim.js lays out the first screen. */
-  main { padding: 0; height: var(--main-height, auto); }
-  .solo { position: absolute; left: 0; top: 0; width: 100%; height: var(--screen, 100vh); pointer-events: none; }
-  .solo > * { pointer-events: auto; }
-  .solo > .ground-host { pointer-events: none; }
-  .solo .label { transform: translateX(-50%); margin: 0; }
-  .solo .label .small a { position: relative; }
-  .solo .label .small a::after { content: ''; position: absolute; inset: -6px -3px; }
-  /* A close-up and the friend's name under it are one link; only the name is underlined, in the kit's pencil line, and
-     pointing at it rings the close-up, the mark for "this one". */
-  .onward { position: absolute; display: block; color: var(--ink-2); text-decoration: none; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
-  .onward, .onward:hover { background: none; }
-  .onward .crop { position: absolute; left: 0; top: 0; overflow: hidden; border-radius: 50%; }
-  .onward .crop svg { display: block; }
-  .onward::after { content: ''; position: absolute; inset: -9px -12px -8px -10px; pointer-events: none; opacity: 0;
-    background: var(--mark-ring) 0 0 / 100% 100% no-repeat; transform: rotate(-2deg); }
-  .onward:hover::after, .onward:focus-visible::after { opacity: 1; }
-  .onward:focus { outline: none; }
-  .onward .who { position: absolute; left: 50%; transform: translateX(-50%); height: var(--L); line-height: var(--L); font-size: var(--small-size);
-    white-space: nowrap; }
-  .onward .who > span { position: relative; top: var(--sit); background: var(--mark-line) 0 calc(100% + 3px) / 100% 8px no-repeat; }
-  .onward:hover .who, .onward:focus-visible .who { color: var(--ink); }
-  .onward:focus-visible .who > span { outline: 1.5px dashed var(--ink-2); outline-offset: 3px; border-radius: 3px; }
-  @media (forced-colors: active) { .onward .who > span { text-decoration: underline 1px; text-underline-offset: 3px; } }
-  /* The friend going and the next one coming, quickly. */
-  .solo > * { transition: opacity .2s ease-out; }
-  .solo.leaving > * { opacity: 0; transition: opacity .14s ease-in; }
-  .solo.coming > * { opacity: 0; transition: none; }
+  /* By the scruff: every fwiend on its own patch of rule with its name and its owner's credit under it, as on the
+     gallery, to be picked up by the scruff, carried anywhere on the page and set down there, its name going with it
+     (lib/fwiends/src/carry.js). A slot is as wide as its friend's outline reaches either way and the strangers' strip
+     of paper, or as its label, whichever is wider (scruff.js measures both); the box, 270 head units wide, stands on
+     the slot's ground with `--room` rules of air above it to be lifted into, and the label takes the two rules under
+     it. Every height is a whole number of rules, so that each ground lies on a rule, as every place a friend is set
+     down does. */
+  :root {
+    --pf-shadow-ink: var(--ink);  /* The carry's shadows. */
+    --pf-shadow-opacity: .5;
+  }
+  /* On the dark sheet a shadow is graphite pressed harder, darker than the sheet, never the white pencil of its words. */
+  @media screen and (prefers-color-scheme: dark) {
+    :root { --pf-shadow-ink: #0d0c0b; --pf-shadow-opacity: .95; }
+  }
+  main { padding: 0; max-width: none; }  /* The troupe spans the paper, as the gallery's stage does. */
+
+  /* The reader's controls stand in small print on the rule under the nav, as on the other drafts; here they are four,
+     and on a phone they take a second rule. A control that does nothing now is greyed. */
+  .controls { position: relative; left: auto; top: var(--sit); height: auto; min-height: var(--L); flex-wrap: wrap; white-space: normal; line-height: var(--L); }
+  .controls > * { white-space: nowrap; }
+  .controls button { font: inherit; color: inherit; background: none; border: 0; padding: 0; height: var(--L); cursor: pointer; }
+  .controls button:hover:not(:disabled) { color: var(--ink); }
+  .controls button:disabled { opacity: .45; cursor: default; }
+  .controls button:focus { outline: none; }
+  .controls button:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: 3px; border-radius: 3px; }
+  @media screen and (forced-colors: none) {
+    .controls button span { background: var(--mark-line) 0 calc(100% + 3px) / 100% 8px no-repeat; }
+    .controls button:disabled span { background: none; }
+  }
+  @media (forced-colors: active) { .controls button span { text-decoration: underline 1px; text-underline-offset: 3px; } }
+  .controls [hidden] { display: none; }
+
+  /* The owners' say (FWIENDS.md): until every owner has agreed to games, the page says "draft", at the right end of
+     the nav's rule, which the nav leaves empty at every width (scruff.js puts it there). */
+  .draft { position: absolute; right: var(--column-right); top: var(--nav-top, 0); height: var(--L); margin: 0; font: 600 22px/var(--L) var(--face);
+    color: var(--ink-2); transform: translateY(var(--sit)) rotate(-2deg); }
+  .draft[hidden] { display: none; }
+
+  /* A note in the hand says what to do, a blank rule under the controls, at the title's tilt, being one long line
+     (FWIENDS.md). */
+  .hint { margin: var(--L) 0 0 var(--column-left); width: fit-content; max-width: calc(100% - var(--column-left) - var(--column-right)); transform: rotate(-1deg);
+    transform-origin: 0 100%; }
+  .hint[hidden] { visibility: hidden; display: block; }
+  .hint .touch, html.touch .hint .mouse { display: none; }
+  html.touch .hint .touch { display: inline; }
+
+  /* The first row has only the note above it, not a row of labels, so it takes a rule less of air on a wide page. */
+  .troupe { --box: 4; --room: 4; --unit: calc(var(--L) * var(--box) / 270); list-style: none; margin: calc(var(--L) * -1) auto 0;
+    padding: 0 var(--column-right) 0 var(--column-left);
+    display: flex; flex-wrap: wrap; justify-content: center; }
+  .friend { --hl: calc(var(--unit) * 155); --hr: calc(var(--unit) * 155); position: relative; width: calc(var(--hl) + var(--hr));
+    padding: calc(var(--L) * var(--room)) 0 calc(var(--L) * 2); }
+  .troupe .rig { position: relative; width: calc(var(--L) * var(--box)); height: calc(var(--L) * var(--box)); margin-left: calc(var(--hl) - var(--L) * var(--box) / 2); }
+  .troupe .rig svg { height: 100%; }
+  .troupe .ground { left: 0; width: 100%; top: calc(var(--L) * (var(--room) + var(--box)) - 7px); z-index: 1; }
+  /* The label, centred under the friend's feet by `translate`, so that the carry may move it by its transform. */
+  .troupe .label { margin: 0; left: var(--hl); top: calc(var(--L) * (var(--room) + var(--box))); translate: -50% 0; z-index: 3; --name-size: 22px; --small-size: 14px; }
+  .troupe .label .small a { position: relative; }
+  .troupe .label .small a::after { content: ''; position: absolute; inset: -6px -3px; }
+
+  @media (max-width: 719px) {
+    .troupe { --box: 3; --room: 3; margin-top: 0; }
+    .troupe .label { --name-size: 19px; --small-size: 13px; }
+  }
+  @media print { .hint, .controls button { display: none; } }
 </style>
 </head>
 <body>
 <script src="../../lib/style/site/graphite.js"></script>
 <!--
   A draft of the gallery's front page, one of three on the pick page (pick/index.html), which nothing outside pick/
-  links to. Everything on it is live: the friend breathes, watches the pointer and answers a hi, and each close-up
-  brings its friend onto the page, which the address keeps (#yuda).
+  links to. Everything on it is live: the friends breathe, watch the pointer and answer a hi, and each can be picked
+  up by the scruff, carried anywhere on the page and set down there, its name going with it, until "put them back".
 -->
 
 <header>
@@ -72,17 +106,18 @@
       <li><a href="../../style.html">style guide</a></li>
     </ul>
   </nav>
-  <p class="controls"><label class="check still" hidden><input type="checkbox"> keep still</label><a class="back" href="../index.html">back to pick</a></p>
+  <p class="controls"><button class="lift-all" type="button" aria-pressed="false" hidden><span>lift them all</span></button><button class="put-back" type="button" hidden disabled><span>put them back</span></button><label class="check still" hidden><input type="checkbox"> keep still</label><a class="back" href="../index.html">back to pick</a></p>
+  <p class="draft" hidden>draft</p>
 </header>
 <main>
-  <section class="solo" id="solo" aria-label="the fwiend on this page"></section>
+  <p class="note hint" hidden>psst: <span class="mouse">pick one up by the scruff and put it anywhere, or click one to say hi</span><span class="touch">hold one to pick it up by the scruff and put it anywhere, or tap one to say hi</span></p>
+  <ul class="troupe" id="troupe" aria-label="the fwiends"></ul>
   <p class="announcer" role="status"></p>
 </main>
 
 <footer id="footer">
   <ul>
     <li>characters belong to the people named under them</li>
-    <li id="close-ups"></li>
     <li>a draft front page, one of three: <a href="../index.html">pick the one you like</a></li>
     <li><a href="../../style.html">style guide</a></li>
     <li>source: <a href="https://github.com/rareone0602/phy_friends" aria-label="github.com/rareone0602/phy_friends">github.com/<wbr>rareone0602/<wbr>phy_friends</a></li>
@@ -114,9 +149,11 @@
 <script src="../../lib/fwiends/src/anim.js"></script>
 <script src="../../lib/fwiends/src/emotion.js"></script>
 <script src="../../lib/fwiends/src/live.js"></script>
+<script src="../../lib/fwiends/src/lift.js"></script>
+<script src="../../lib/fwiends/src/carry.js"></script>
 <script src="../../lib/fwiends/src/cast.js"></script>
 <script src="../../lib/fwiends/characters/cast.js"></script>
 <script src="../front.js"></script>
-<script src="brim.js"></script>
+<script src="scruff.js"></script>
 </body>
 </html>
