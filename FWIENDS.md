@@ -554,6 +554,21 @@ so that they never jitter:
   only as often as the pencil would boil. A fwiend that stands stays
   standing, since its stance belongs to the story rather than the motion.
 
+**Picked up by the scruff** (`lib/fwiends/src/lift.js`), as on
+`demo/scruff/`, a fwiend hangs from its neck as a kitten does: its legs unfold
+out of its seat and leave the ground, its arms hang limp with the paws curled
+in, its body stretches and its tail tucks in, and it swings with the hand that
+holds it, its loose parts trailing, until it settles within a few seconds. Its
+shadow, hatched in pencil on its ground, says how high it is: drawn, never a
+filter. Being picked up is something that happens to it, so its feelings
+answer it: a start, then shy while it hangs, dizzy after a hard swing, and a
+… once it has landed. It is never frightened, never let fall from higher than
+the others hang, and always lands on its feet and sits down. Claude hangs as
+it stands, swings as one block and shows no feelings at all. Under reduced
+motion a fwiend hangs straight, and is lifted and set down in a cut. A toy is
+a game for the owners' say (below): until every owner shown has agreed to
+games, it carries the word "draft".
+
 ## scenes: films and games
 
 Beyond the gallery, the fwiends appear in scenes built with

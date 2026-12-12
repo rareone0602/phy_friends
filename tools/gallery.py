@@ -32,11 +32,12 @@ from layout import CHARACTERS, SRC
 
 ROOT = Path(__file__).resolve().parent.parent
 GALLERY = ROOT / 'index.html'
-# The pages that load every friend: the gallery, the tests, the tools that show any friend and the pick page's draft
-# front pages. The demos are one-offs
-# that keep the friends they were made with.
+# The pages that load every friend: the gallery, the tests, the tools that show any friend, the pick page's draft
+# front pages and the toy on which every friend is picked up by the scruff. The other demos are one-offs that keep the
+# friends they were made with.
 PAGES = [GALLERY, ROOT / 'test' / 'index.html', ROOT / 'tools' / 'animate.html', ROOT / 'tools' / 'feelings.html',
-         ROOT / 'tools' / 'tune.html', *(ROOT / 'pick' / letter / 'index.html' for letter in 'abc')]
+         ROOT / 'tools' / 'tune.html', *(ROOT / 'pick' / letter / 'index.html' for letter in 'abc'),
+         ROOT / 'demo' / 'scruff' / 'index.html']
 SCRIPT_TAG = re.compile(r'^(?P<indent>[ \t]*)<script src="(?P<prefix>[^"]*?)lib/fwiends/characters/(?P<name>[\w-]+)/(?P=name)\.js"></script>[ \t]*$', re.M)
 
 # ---- The cast and the friends' reaches, read in Chrome -------------------------------------

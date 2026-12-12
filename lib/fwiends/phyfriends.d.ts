@@ -1,5 +1,5 @@
 // Type definitions for the PhyFriends library (lib/fwiends/).
-// Covers the core factory, animation, emotions, live stage, cast rules, workings, pen, props, and scenes.
+// Covers the core factory, animation, emotions, live stage, the lift, cast rules, workings, pen, props, and scenes.
 
 declare namespace PhyFriends {
   export type Quarter = 0 | 90 | 180 | 270;
@@ -267,12 +267,43 @@ declare namespace PhyFriends {
     readonly feeling: string | null;
     travel: ((t: number) => { dir: number; squash: number; lean: number } | null) | null;
     watch: ((t: number) => LiveFriend | { x: number; y: number } | null) | null;
+    /** A pose laid over everything the friend does while the page holds it (PhyFriends.lift's hang). */
+    carry: ((t: number) => Partial<Pose> | null) | null;
     hi(): boolean;
     feel(name: string, options?: { at?: number; lasting?: number; react?: boolean; held?: boolean; mark?: boolean; mirror?: boolean; fade?: number }): boolean;
     calm(t?: number): void;
     smile(options?: { at?: number; lasting?: number; fade?: number }): (t?: number) => void;
     play(clip: Clip | string, options?: { at?: number; hush?: number }): StackLayer;
     reacting(t: number): boolean;
+  }
+
+  export interface Pendulum {
+    angle: number;
+    speed: number;
+    readonly length: number;
+    readonly frequency: number;
+    readonly energy: number;
+    step(dt: number, ax?: number, ay?: number): Pendulum;
+    push(by: number): Pendulum;
+  }
+
+  export interface LiftAPI {
+    readonly LIFT: {
+      grip: number; g: number; reach: number; zeta: number; swing: number; step: number;
+      hang: { crouch: number; arm: number; elbow: number; leg: number; squash: number; tail: number };
+      trail: { head: number; legs: number; arms: number; ears: number; tail: number };
+      kicks: { every: [number, number]; steps: number; seconds: number; height: number; kick: number };
+    };
+    scruffOf(specOrName: SpecOrName, pose?: Partial<Pose>): { x: number; y: number };
+    lengthOf(specOrName: SpecOrName): number;
+    pendulum(specOrName: SpecOrName, options?: { angle?: number; speed?: number }): Pendulum;
+    hang(specOrName: SpecOrName, options?: { up?: number; angle?: number; speed?: number; t?: number;
+      kick?: ((t: number) => Partial<Pose>) | null; still?: boolean }): Partial<Pose>;
+    kicks(specOrName: SpecOrName): (t: number) => Partial<Pose>;
+    fallSeconds(height: number): number;
+    landing(specOrName: SpecOrName): Clip;
+    transform(options?: { dx?: number; dy?: number; angle?: number }): string;
+    scruffInBox(specOrName: SpecOrName, width: number, pose?: Partial<Pose>): { x: number; y: number };
   }
 
   export interface LiveStage {
@@ -415,6 +446,7 @@ declare namespace PhyFriends {
   export function standLift(specOrName: SpecOrName): number;
   export function riseOf(specOrName: SpecOrName, pose?: Partial<Pose>): number;
   export function freeSide(specOrName: SpecOrName): 'L' | 'R';
+  export function neckOf(specOrName: SpecOrName): [number, number];
   export function quarterOf(facing?: number): Quarter;
   export function rng(seed: number): () => number;
   export function hash(str: string): number;
@@ -426,6 +458,7 @@ declare namespace PhyFriends {
   export const anim: AnimAPI;
   export const emotion: EmotionAPI;
   export const live: LiveAPI;
+  export const lift: LiftAPI;
   export const cast: CastAPI;
   export const workings: WorkingsAPI;
   export const pen: PenAPI;
