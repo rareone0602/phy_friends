@@ -122,6 +122,19 @@
     });
   });
 
+  test('hooks added to a stage and taken off again, however often, leave its hooks as they were', async () => {
+    await support.withBox(async box => {
+      const said = [];
+      const stage = PF.live.stage({ announce: text => said.push(text), reducedMotion: { matches: true }, doze: 0 });
+      stage.add(box, 'howdi', { label: 'Howdi' });
+      for (let i = 0; i < 20000; i++) stage.use({ beforeHi: () => false, busy: () => true })();
+      stage.draw(0);
+      box.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      assertEqual(said.length, 1, `a hi goes through, every hook added having been taken off (${JSON.stringify(said)})`);
+      stage.destroy();
+    });
+  });
+
   // A row of friends at the top of the page, each in a box of 128 px, and the carry on a stage of them.
   function row(names, { reduced = true, motion = null, options = {} } = {}) {
     const holder = document.createElement('div');
@@ -174,6 +187,68 @@
     } finally {
       done();
       wall.remove();
+    }
+  });
+
+  test('a friend on its way down when the page changes goes at once to a place that keeps the cast\'s rules', () => {
+    const { carry, done } = row(['howdi', stranger()], { reduced: false });
+    try {
+      const [a, b] = carry.friends, k = a.home.width / PF.STANDING_BOX, gap = PF.cast.gap(a.name, b.name) * k;
+      for (const phase of ['falling', 'landing']) {
+        carry.lift(a.name);
+        // Its spot, found before the page changed, is now where the other friend stands.
+        Object.assign(a, { phase, moved: true, spot: { ...b.place }, place: { ...b.place }, landedAt: 0 });
+        carry.measure();
+        const [l, r] = a.spot.x <= b.place.x ? [a.spot, b.place] : [b.place, a.spot], [lr, rr] = a.spot.x <= b.place.x ? [a.reach, b.reach] : [b.reach, a.reach];
+        const apart = l.y !== r.y || r.x - rr.left * k >= l.x + lr.right * k + gap - 0.5;
+        assert(apart, `${phase}, it keeps the strip from ${b.name} (${JSON.stringify([a.spot, b.place])})`);
+        if (phase === 'landing') assertEqual(a.place, a.spot, 'landing, it lands there');
+        Object.assign(a, { phase: 'rest', spot: null, place: { x: a.home.left + a.home.width / 2, y: a.home.top + a.home.height }, atHome: true });
+      }
+    } finally {
+      done();
+    }
+  });
+
+  test('on a page with no room anywhere, a friend is set down past the foot of the page, never on another', () => {
+    const wall = document.createElement('button');
+    wall.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:3000px;';
+    document.body.appendChild(wall);
+    const { carry, done } = row(['howdi', stranger()], { options: { keepClear: 'button' } });
+    try {
+      const [a, b] = carry.friends, home = { x: a.home.left + a.home.width / 2, y: a.home.top + a.home.height };
+      Object.assign(b, { place: { ...home }, atHome: false });  // The other stands where Howdi's home is.
+      carry.lift(a.name);
+      a.moved = true;
+      a.hand.y += 1500;
+      carry.putDown(a.name);
+      assertEqual(a.phase, 'rest', 'Howdi is set down');
+      assert(a.place.y - a.reach.top * a.home.width / PF.STANDING_BOX >= 3000, `past everything on the page (${JSON.stringify(a.place)})`);
+    } finally {
+      done();
+      wall.remove();
+    }
+  });
+
+  test('under reduced motion, a friend held still by the pointer asks for no frames', async () => {
+    const { stage, carry, done } = row(['howdi']);
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+    try {
+      let frames = 0;
+      stage.use({ beforeFrame: () => frames++ });
+      stage.start();
+      const c = carry.get('howdi'), r = c.box.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const at = (dx, dy) => ({ bubbles: true, button: 0, pointerId: 9, pointerType: 'mouse', clientX: x + dx, clientY: y + dy });
+      c.box.dispatchEvent(new PointerEvent('pointerdown', at(0, 0)));
+      c.box.dispatchEvent(new PointerEvent('pointermove', at(20, 0)));
+      assert(c.held, 'the pointer holds Howdi');
+      await wait(400);
+      frames = 0;
+      await wait(500);
+      assert(frames < 15, `held still, Howdi is drawn ${frames} times in half a second, not every frame`);
+      c.box.dispatchEvent(new PointerEvent('pointerup', at(20, 0)));
+    } finally {
+      done();
     }
   });
 

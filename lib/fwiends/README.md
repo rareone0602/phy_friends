@@ -972,8 +972,10 @@ scenes measure it, ears apart), and none is set down over a link, a button,
 a field or the word "draft" (`keepClear`); a friend let go of too near one
 slides aside as the hand sets it down, to the nearest place that keeps them,
 along the rule or on one further down, or, with no room below, further up
-(`PhyFriends.carry.clearSpot` and `ruleBelow`), and a friend set down
-elsewhere moves the least it must to keep them as the page's width changes. Its shadow, hatched
+(`PhyFriends.carry.clearSpot` and `ruleBelow`), and on a page with no room
+at all, at home if that is free, else past the foot of the page. A friend set
+down elsewhere, or on its way there, moves the least it must to keep them as
+the page's width changes. Its shadow, hatched
 in pencil on the rule under it, shrinks and fades the higher it is held, and
 stays under it once it stands away from home, where the page draws no ground
 of its own; strokes trail a friend that swings fast. Picked up, a friend gets
