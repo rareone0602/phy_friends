@@ -977,12 +977,17 @@ stays under it once it stands away from home, where the page draws no ground
 of its own; strokes trail a friend that swings fast. Picked up, a friend gets
 flustered, swung hard for a while dizzy, and set down it lands, sits down and
 thinks about it (…); Claude shows none of it. The page's layout never moves:
-a friend carried away is drawn there by a transform of its box, standing on
-its own paper cut to its outline (its `pf-cutout`, shown on either sheet
-while it is away from home) so that the page's words never show through its
-pencil, its place
-held in page pixels, so that it stays on the paper as the page scrolls and as
-the layout changes about it (`carry.measure()` reads the layout again, as it
+a friend carried away is drawn there by a transform of its box, over the
+page's words, and once it stands there, on its own paper cut to its outline
+(its `pf-cutout`, shown on either sheet while it stands away from home) so
+that they never show through its pencil. In the air it goes without: that
+paper is a copy of the whole drawing, drawn afresh every frame the pose
+changes, which would cost a carried friend a frame in two. While it hangs,
+the box is moved by `translate3d` (`L.transform`), on a layer of its own that
+the browser moves without painting the page under it again; standing, it is
+moved by a flat `translate`, so that friends set down about the page hold no
+layers. Its place is held in page pixels, so that it stays on the paper as the
+page scrolls and as the layout changes about it (`carry.measure()` reads the layout again, as it
 does by itself whenever the page's size changes). The carry needs `stage.use`
 (below), and loads after the lift.
 

@@ -72,13 +72,14 @@
   .troupe { --box: 4; --room: 4; --unit: calc(var(--L) * var(--box) / 270); list-style: none; margin: calc(var(--L) * -1) auto 0;
     padding: 0 var(--column-right) 0 var(--column-left);
     display: flex; flex-wrap: wrap; justify-content: center; }
-  .friend { --hl: calc(var(--unit) * 155); --hr: calc(var(--unit) * 155); position: relative; width: calc(var(--hl) + var(--hr));
-    padding: calc(var(--L) * var(--room)) 0 calc(var(--L) * 2); }
-  .troupe .rig { position: relative; width: calc(var(--L) * var(--box)); height: calc(var(--L) * var(--box)); margin-left: calc(var(--hl) - var(--L) * var(--box) / 2); }
+  /* The script gives each slot its width, its friend's margin and its label's place (scruff.js, fit) as plain
+     properties: a custom property set on a slot would be inherited by, and so restyle, every part of its drawing. */
+  .friend { position: relative; width: calc(var(--unit) * 310); padding: calc(var(--L) * var(--room)) 0 calc(var(--L) * 2); }
+  .troupe .rig { position: relative; width: calc(var(--L) * var(--box)); height: calc(var(--L) * var(--box)); margin-left: calc(var(--unit) * 155 - var(--L) * var(--box) / 2); }
   .troupe .rig svg { height: 100%; }
   .troupe .ground { left: 0; width: 100%; top: calc(var(--L) * (var(--room) + var(--box)) - 7px); z-index: 1; }
   /* The label, centred under the friend's feet by `translate`, so that the carry may move it by its transform. */
-  .troupe .label { margin: 0; left: var(--hl); top: calc(var(--L) * (var(--room) + var(--box))); translate: -50% 0; z-index: 3; --name-size: 22px; --small-size: 14px; }
+  .troupe .label { margin: 0; left: calc(var(--unit) * 155); top: calc(var(--L) * (var(--room) + var(--box))); translate: -50% 0; z-index: 3; --name-size: 22px; --small-size: 14px; }
   .troupe .label .small a { position: relative; }
   .troupe .label .small a::after { content: ''; position: absolute; inset: -6px -3px; }
 

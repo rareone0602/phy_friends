@@ -135,7 +135,7 @@
     const spec = PF.get('howdi'), view = PF.standingView(spec), s = L.scruffOf(spec);
     const inBox = L.scruffInBox(spec, 270);
     assertEqual([inBox.x, inBox.y], [view.x + s.x, view.y + s.y], 'a box as wide as the view puts the scruff where the view does');
-    assertEqual(L.transform({ dx: 3, dy: -40, angle: Math.PI / 6 }), 'translate(3px, -40px) rotate(-30deg)', 'feet to the right turn the box back');
+    assertEqual(L.transform({ dx: 3, dy: -40, angle: Math.PI / 6 }), 'translate3d(3px, -40px, 0) rotate(-30deg)', 'feet to the right turn the box back');
   });
 
   test('a live friend wears the pose its page carries it in, and is drawn on every frame meanwhile', () => {
