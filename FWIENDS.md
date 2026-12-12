@@ -474,7 +474,7 @@ eyes do not show, the head leads alone.
   the side and the back.
 
 **Feelings come from the pose, not from new drawings.** The emotion library
-(`lib/fwiends/src/emotion.js`) has twenty-three, each made of parts every
+(`lib/fwiends/src/emotion.js`) has twenty-four, each made of parts every
 fwiend on the house template has: the eye shapes (`happy`, `closed`, `squint`
 and the dizzy `swirl`), a lid over the open eyes (`lid`, slanted by `lidTilt`
 for a sad or cross look), the blush spreading (`flush`), a mouth (`w`,
@@ -554,20 +554,27 @@ so that they never jitter:
   only as often as the pencil would boil. A fwiend that stands stays
   standing, since its stance belongs to the story rather than the motion.
 
-**Picked up by the scruff** (`lib/fwiends/src/lift.js`), as on
-`demo/scruff/`, a fwiend hangs from its neck as a kitten does: its legs unfold
-out of its seat and leave the ground, its arms hang limp with the paws curled
-in, its body stretches and its tail tucks in, and it swings with the hand that
-holds it, its loose parts trailing, until it settles within a few seconds. Its
-shadow, hatched in pencil on its ground, says how high it is: drawn, never a
-filter. Being picked up is something that happens to it, so its feelings
-answer it: a start, then shy while it hangs, dizzy after a hard swing, and a
-… once it has landed. It is never frightened, never let fall from higher than
-the others hang, and always lands on its feet and sits down. Claude hangs as
-it stands, swings as one block and shows no feelings at all. Under reduced
-motion a fwiend hangs straight, and is lifted and set down in a cut. A toy is
-a game for the owners' say (below): until every owner shown has agreed to
-games, it carries the word "draft".
+**Picked up by the scruff** (`lib/fwiends/src/lift.js`, and on any page
+`lib/fwiends/src/carry.js`), as on `demo/scruff/`, a fwiend hangs from its
+neck as a kitten does, limp and drawn long: its legs unfold out of its seat
+and hang together off the ground, its paws droop in front of its chest and
+its tail hangs down, and it swings with the hand that holds it, its loose
+parts trailing and strokes trailing a fast swing, until it settles within a
+few seconds. It can be carried anywhere on the page and is set down where it
+is let go of, on the rule under its feet, and stays there; wherever that is,
+the rules of who knows whom hold (below): it lands on nobody, keeps its strip
+of paper from strangers and covers none of the page's controls, sliding aside
+as it is set down if it must. Its shadow, hatched in pencil on the rule under
+it, says how high it is: drawn, never a filter. Being picked up is something
+that happens to it, so its feelings answer it: flustered while it hangs (its
+eyes screwed shut, a small o of a mouth, a blush and a bead of sweat), dizzy
+after a hard swing, and a … once it has landed. It is never frightened, never
+let fall from higher than a fwiend lifted where it stands hangs, and always
+lands on its feet and sits down. Claude hangs as it stands, swings as one
+block and shows no feelings at all. Under reduced motion a fwiend hangs
+straight, and is lifted and set down in a cut. A toy is a game for the
+owners' say (below): until every owner shown has agreed to games, it carries
+the word "draft".
 
 ## scenes: films and games
 

@@ -27,7 +27,7 @@
 <main>
   <header>
     <h1>by the scruff</h1>
-    <p class="intro">pick a fwiend up by the scruff and it hangs from your hand, swings as you move and lands on its feet.</p>
+    <p class="intro">pick a fwiend up by the scruff and it hangs from your hand, swings as you move, and lands on its feet wherever you let it go.</p>
     <nav aria-label="pages">
       <ul>
         <li><a href="../../index.html">fwiends</a></li>
@@ -38,10 +38,11 @@
     <p class="draft hand" hidden>draft</p>
   </header>
 
-  <p class="note hint" hidden>drag one about by the scruff, or click one to pick it up and put it down.</p>
+  <p class="note hint" hidden>drag one anywhere by the scruff and let go to set it down there, or click one to pick it up.</p>
   <noscript><p class="note">the fwiends are drawn live, so they need JavaScript to be picked up.</p></noscript>
   <p class="controls" hidden>
     <button class="btn lift-all" type="button" aria-pressed="false">lift them all</button>
+    <button class="btn put-back" type="button" disabled>put them back</button>
     <label class="check still"><input type="checkbox"> keep still</label>
   </p>
 
@@ -85,6 +86,7 @@
 <script src="../../lib/fwiends/src/anim.js"></script>
 <script src="../../lib/fwiends/src/emotion.js"></script>
 <script src="../../lib/fwiends/src/lift.js"></script>
+<script src="../../lib/fwiends/src/carry.js"></script>
 <script src="../../lib/fwiends/src/live.js"></script>
 <script src="../../lib/fwiends/src/cast.js"></script>
 <script src="../../lib/fwiends/characters/cast.js"></script>

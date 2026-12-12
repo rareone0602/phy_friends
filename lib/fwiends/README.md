@@ -31,8 +31,9 @@ classic script (`window.PhyFriends`, or CommonJS), so pages work straight from
 | `lib/fwiends/src/phyfriends.js` | core: shape generators, spec registry, renderer, pose rig, seated and standing |
 | `lib/fwiends/phyfriends.d.ts` | TypeScript declarations for the core and its modules |
 | `lib/fwiends/src/anim.js` | animation: clips of movement (idle, hop, bounce, nod, turning round; and for a friend standing, walk, wave, cheer, jump, dance, stretch, point, beckon, and standing up and sitting down), composition, stacks of timed layers, a browser player, and the hop and the walk by which a friend gets about |
-| `lib/fwiends/src/emotion.js` | feelings: happy, excited, laughing, playful, fond, content, relieved, proud, determined, inspired, curious, thoughtful, shy, surprised, confused, nervous, scared, cross, dizzy, bored, sad, sleepy and asleep, each as a face, a reaction and a held loop, for every friend drawn on the house template; a friend standing adds its arms and a gesture; and the marks over a friend's head, written in the hand or drawn in its line |
-| `lib/fwiends/src/lift.js` | a friend picked up by the scruff: where it is held, how it hangs (its legs unfolded and off the ground, its arms limp, its body stretched and its tail tucked in), how it swings about the scruff as a damped pendulum driven by the hand that holds it, its loose parts trailing, how it paddles now and then, and how it lands and sits down |
+| `lib/fwiends/src/emotion.js` | feelings: happy, excited, laughing, playful, fond, content, relieved, proud, determined, inspired, curious, thoughtful, shy, surprised, confused, flustered, nervous, scared, cross, dizzy, bored, sad, sleepy and asleep, each as a face, a reaction and a held loop, for every friend drawn on the house template; a friend standing adds its arms and a gesture; and the marks over a friend's head, written in the hand or drawn in its line |
+| `lib/fwiends/src/lift.js` | a friend picked up by the scruff: where it is held, how it hangs (limp and drawn long, its legs off the ground, its paws drooping in front of its chest and its tail hanging down), how it swings about the scruff as a damped pendulum driven by the hand that holds it, its loose parts trailing, how it paddles now and then, and how it lands and sits down |
+| `lib/fwiends/src/carry.js` | the friends of a live stage carried by the scruff: picked up by a drag, a click or the keyboard, carried anywhere on the page and set down where they are let go of, on the rule under their feet, keeping the cast's strip of paper and clear of the page's controls, with a pencil shadow, strokes trailing a fast swing, and the feelings that go with it |
 | `lib/fwiends/src/live.js` | friends alive on an ordinary page, as the gallery and the style guide's portrait are: one clock for all of them, the idle clip, following the pointer, a hi, and the feelings a visitor stirs (shy, content, curious, asleep) |
 | `lib/fwiends/src/workings.js` | a page's workings in blue pencil, only when the reader asks: each friend's construction drawn from its spec, notes beside the parts of the page, and elements of the page's own revealed; a page loads it only if it wants it |
 | `lib/fwiends/src/pen.js`, `lib/fwiends/src/title-pen.js`, `lib/fwiends/src/signature-pen.js` | text that writes itself stroke by stroke, and the strokes with which the gallery's title and phy's page's write themselves |
@@ -825,11 +826,11 @@ head.
 
 `lib/fwiends/src/emotion.js` (`PhyFriends.emotion`) shows how a friend feels
 with the parts every friend drawn on the house template has, so every feeling
-works on every one of them without a new drawing. There are twenty-three,
+works on every one of them without a new drawing. There are twenty-four,
 listed from the pleased to the drowsy: happy, excited, laughing, playful,
 fond, content, relieved, proud, determined, inspired, curious, thoughtful,
-shy, surprised, confused, nervous, scared, cross, dizzy, bored, sad, sleepy
-and asleep. Each comes in four forms, all partial poses that layer over a
+shy, surprised, confused, flustered, nervous, scared, cross, dizzy, bored,
+sad, sleepy and asleep. Each comes in four forms, all partial poses that layer over a
 friend's idle clip:
 
 ```js
@@ -850,7 +851,7 @@ eyes look. So feelings that sit close look alike, and a new feeling needs only
 its place, its face and its movements. A friend standing has arms, so its
 posture carries them too (raised and out when pleased or alert, in and low when
 unhappy, limp when drowsy), and most feelings add a gesture of their own: paws
-up by the face when excited and in front of it when scared, together when shy
+up by the face when excited and in front of it when scared, drawn in to the chest when flustered, together when shy
 or nervous, clasped under the chin when fond, on the hips when proud; fists at
 the chest when determined; a paw raised beside the head when inspired, by a
 winking eye when playful, at the chin when thoughtful and under it when
@@ -902,13 +903,16 @@ box.style.transform = L.transform({ dx, dy, angle: swing.angle });
 ```
 
 A friend is held where its head tilts (`rig.neck`, `PhyFriends.neckOf`),
-raised as far as its pose raises its head (`L.scruffOf(spec, pose)`); one
+raised as far as its pose raises its head and carried as far as its squash
+stretches the figure (`L.scruffOf(spec, pose)`, `PhyFriends.stretchOf`); one
 that never stands, whose head is its body, as Claude's is, by the middle of
 its top edge, `LIFT.grip` below it. Held, it hangs (`L.hang`): `up`, from 0
-to 1, unfolds its legs out of its seat (the pose's `rise`), and once up, its
-legs are stretched a little past their reach (`crouch`), its arms hang limp a
-little out from its sides with the paws curled in, its body stretches under
-its own weight (`squash`) and its tail tucks in. It swings about the scruff as
+to 1, unfolds its legs out of its seat (the pose's `rise`), and once up it
+hangs limp, as a kitten held by the scruff does: its legs stretched past
+their reach (`crouch`) and hanging together, its arms hanging in front of its
+chest with the paws drooping, its body drawn long by its own weight
+(`squash`) and its tail hanging down. `L.hangPose(spec, up)` gives the fields
+of the hang that move the scruff in the friend's box. It swings about the scruff as
 a damped pendulum (`L.pendulum`), its length the way from the scruff to the
 feet hanging below it (`L.lengthOf`), under the weight's gravity
 (`anim.INERTIA.g`) less the acceleration of the hand that holds it, so that a
@@ -929,6 +933,43 @@ up is the page's to add, from the emotion library, which gives a friend that
 shows no feelings none. A page turns the friend's box by the swing about its
 scruff (`L.transform`, with the scruff's place in the box from
 `L.scruffInBox`); the lift loads after `lib/fwiends/src/anim.js`.
+
+`lib/fwiends/src/carry.js` (`PhyFriends.carry`) does all of it for the
+friends of a live stage (below), so that any page can let its friends be
+picked up and put anywhere:
+
+```js
+const carry = PhyFriends.carry.attach(stage, { announce: say, changed: c => updateButton(c) });
+carry.lift('howdi');   carry.putDown('howdi');   carry.toggle('howdi');
+carry.liftAll();       carry.putAllDown();       carry.reset();   // Every friend back where the page put it.
+```
+
+A press on a friend that moves or lasts picks it up by its scruff, and it
+hangs from the pointer wherever the pointer takes it on the page, which
+scrolls when the pointer nears the window's top or bottom edge. Let go of,
+it is set down there, on the rule under its feet (the page's `--L`), and
+stays there until it is picked up again; one let go of high above the paper
+is lowered by the hand to hang no higher over its place than a friend lifted
+where it stands, so that every fall is a short one. A click, a tap, Enter or
+Space lifts a friend where it stands or sets one down (`click: false` leaves
+them to the stage, as on a page where a click says hi), and the arrow keys
+carry one that hangs a rule at a time. Wherever it is set down, the cast's
+rules hold: no friend lands on another, strangers keep a strip of paper
+between their outlines (`PhyFriends.cast.gap`, the outline measured as the
+scenes measure it, ears apart), and none is set down over a link, a button
+or a field (`keepClear`); a friend let go of too near one slides aside as the
+hand sets it down, to the nearest place that keeps them, along the rule or on
+one further down (`PhyFriends.carry.clearSpot` and `ruleBelow`). Its shadow, hatched
+in pencil on the rule under it, shrinks and fades the higher it is held, and
+stays under it once it stands away from home, where the page draws no ground
+of its own; strokes trail a friend that swings fast. Picked up, a friend gets
+flustered, swung hard for a while dizzy, and set down it lands, sits down and
+thinks about it (…); Claude shows none of it. The page's layout never moves:
+a friend carried away is drawn there by a transform of its box, its place
+held in page pixels, so that it stays on the paper as the page scrolls and as
+the layout changes about it (`carry.measure()` reads the layout again, as it
+does by itself whenever the page's size changes). The carry needs `stage.use`
+(below), and loads after the lift.
 
 ## Alive on a page
 
@@ -958,7 +999,10 @@ and a friend's `smile()` lasts until the function it returns is called, as on
 the gallery while a friend's owner's credit is pointed at. A third hook,
 `carry`, lays a pose of the page's over everything a friend does while the
 page holds it, as `PhyFriends.lift`'s hang (above), and has the friend drawn
-on every frame meanwhile. The stage's
+on every frame meanwhile; `friend.box` is the box it was mounted in. A page
+or a module may add hooks to a stage it did not make, `stage.use({
+beforeFrame, afterPose, busy, canDoze })`, each running after the stage's
+own, as `PhyFriends.carry` does. The stage's
 `onStroke(friend, seconds, held)` tells a page how long a friend has been
 stroked, and whether a finger held still on it has stroked it;
 on the gallery, stroking Terry for five seconds opens the tuning page
@@ -979,7 +1023,8 @@ disconnects every observer and listener, removes any marks and destroys each
 mounted rig. A page loads
 `lib/fwiends/src/phyfriends.js`, the characters, `lib/fwiends/src/anim.js`,
 `lib/fwiends/src/emotion.js` and `lib/fwiends/src/live.js`, in that order,
-with `lib/fwiends/src/lift.js` before the last where it picks friends up.
+with `lib/fwiends/src/lift.js` and `lib/fwiends/src/carry.js` before the last
+where it picks friends up.
 `stage.sitStill(true)` holds every friend as still as reduced motion does
 until `stage.sitStill(false)`, without touching the reader's setting.
 

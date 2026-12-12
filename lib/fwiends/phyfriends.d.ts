@@ -1,5 +1,5 @@
 // Type definitions for the PhyFriends library (lib/fwiends/).
-// Covers the core factory, animation, emotions, live stage, the lift, cast rules, workings, pen, props, and scenes.
+// Covers the core factory, animation, emotions, live stage, the lift and the carry, cast rules, workings, pen, props, and scenes.
 
 declare namespace PhyFriends {
   export type Quarter = 0 | 90 | 180 | 270;
@@ -262,6 +262,8 @@ declare namespace PhyFriends {
     readonly rig: Rig;
     readonly view: View;
     readonly fits: boolean;
+    /** The box the friend was mounted in. */
+    readonly box: HTMLElement;
     readonly hovered: boolean;
     readonly focused: boolean;
     readonly feeling: string | null;
@@ -295,8 +297,10 @@ declare namespace PhyFriends {
       kicks: { every: [number, number]; steps: number; seconds: number; height: number; kick: number };
     };
     scruffOf(specOrName: SpecOrName, pose?: Partial<Pose>): { x: number; y: number };
+    /** The fields of the hang that move the scruff in the box, `up` of the way up ({} for a friend that never stands). */
+    hangPose(specOrName: SpecOrName, up?: number): Partial<Pose>;
     lengthOf(specOrName: SpecOrName): number;
-    pendulum(specOrName: SpecOrName, options?: { angle?: number; speed?: number }): Pendulum;
+    pendulum(specOrName: SpecOrName, options?: { angle?: number; speed?: number; limit?: number }): Pendulum;
     hang(specOrName: SpecOrName, options?: { up?: number; angle?: number; speed?: number; t?: number;
       kick?: ((t: number) => Partial<Pose>) | null; still?: boolean }): Partial<Pose>;
     kicks(specOrName: SpecOrName): (t: number) => Partial<Pose>;
@@ -304,6 +308,54 @@ declare namespace PhyFriends {
     landing(specOrName: SpecOrName): Clip;
     transform(options?: { dx?: number; dy?: number; angle?: number }): string;
     scruffInBox(specOrName: SpecOrName, width: number, pose?: Partial<Pose>): { x: number; y: number };
+  }
+
+  /** A friend of a live stage as the carry holds it. */
+  export interface Carried {
+    readonly friend: LiveFriend;
+    readonly box: HTMLElement;
+    readonly name: string;
+    readonly label: string;
+    readonly home: { left: number; top: number; width: number; height: number };
+    readonly place: { x: number; y: number };
+    readonly atHome: boolean;
+    readonly wanted: 'up' | 'down';
+    readonly phase: 'rest' | 'aloft' | 'falling' | 'landing';
+    readonly up: number;
+    readonly landedAt: number;
+    /** Its outline's reach from the middle of its feet, in head units, ears apart. */
+    readonly reach: { left: number; right: number; top: number };
+    readonly swing: Pendulum;
+  }
+
+  export interface CarryController {
+    readonly friends: Carried[];
+    readonly held: Carried | null;
+    readonly allUp: boolean;
+    readonly anyAway: boolean;
+    get(name: string): Carried | null;
+    lift(which: string | Carried | LiveFriend, options?: { at?: number; quiet?: boolean; cut?: boolean }): void;
+    putDown(which: string | Carried | LiveFriend, options?: { quiet?: boolean }): void;
+    toggle(which: string | Carried | LiveFriend): void;
+    liftAll(): void;
+    putAllDown(): void;
+    /** Carries every friend away from home back there. */
+    reset(): void;
+    measure(): void;
+    detach(): void;
+    state(): Array<{ name: string; phase: string; wanted: string; up: number; angle: number; place: { x: number; y: number }; atHome: boolean }>;
+  }
+
+  export interface CarryAPI {
+    readonly CARRY: Record<string, unknown>;
+    attach(stage: LiveStage, options?: { friends?: LiveFriend[] | null; click?: boolean; keepClear?: string | null; frozen?: number | null;
+      announce?: (text: string) => void; changed?: (carried: Carried) => void }): CarryController;
+    /** The rule at or below page y, the ruling's lines `rule` px apart. */
+    ruleBelow(y: number, rule: number): number;
+    /** The nearest x to x0 on page y that keeps every other's gap, within [lo, hi]; null if there is none. */
+    clearSpot(me: { left: number; right: number; top: number }, x0: number, y: number,
+      others: Array<{ x: number; y: number; left: number; right: number; top: number; gap: number }>, lo: number, hi: number): number | null;
+    feetOf(scruff: { x: number; y: number }, toFeet: { x: number; y: number }, angle: number): { x: number; y: number };
   }
 
   export interface LiveStage {
@@ -318,6 +370,9 @@ declare namespace PhyFriends {
     wake(point?: { x: number; y: number } | null, options?: { quiet?: boolean }): void;
     noteInput(point?: { x: number; y: number } | null, options?: { quiet?: boolean }): void;
     sitStill(on: boolean): LiveStage;
+    /** Adds hooks to the stage's own, each running after the stage's. */
+    use(hooks: { beforeFrame?: (t: number) => void; afterPose?: (friend: LiveFriend, travel: unknown) => void;
+      busy?: (t: number) => boolean; canDoze?: () => boolean }): LiveStage;
     draw(t: number, friends?: LiveFriend[] | null): boolean;
     pace(friend: LiveFriend): 'now' | 'calm' | 'boil' | 'rest' | null;
     destroy(): void;
@@ -447,6 +502,8 @@ declare namespace PhyFriends {
   export function riseOf(specOrName: SpecOrName, pose?: Partial<Pose>): number;
   export function freeSide(specOrName: SpecOrName): 'L' | 'R';
   export function neckOf(specOrName: SpecOrName): [number, number];
+  /** How a pose's squash scales a friend about its ground, [sx, sy], given its standFor() (null if it never stands). */
+  export function stretchOf(stand: unknown, squash?: number): [number, number];
   export function quarterOf(facing?: number): Quarter;
   export function rng(seed: number): () => number;
   export function hash(str: string): number;
@@ -459,6 +516,7 @@ declare namespace PhyFriends {
   export const emotion: EmotionAPI;
   export const live: LiveAPI;
   export const lift: LiftAPI;
+  export const carry: CarryAPI;
   export const cast: CastAPI;
   export const workings: WorkingsAPI;
   export const pen: PenAPI;

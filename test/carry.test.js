@@ -1,0 +1,121 @@
+// Tests of lib/fwiends/src/carry.js: where a friend let go of may stand (the page's ruling, the cast's strip of paper
+// and the page's controls), where its feet are as it swings, and the carry on a live stage, picking friends up and
+// setting them down, with the feelings that go with it. Each rule about friends is checked on Claude as well as on a
+// friend of the house.
+(function () {
+  'use strict';
+
+  const PF = PhyFriends, C = PF.carry, L = PF.lift, { houseFriends } = support;
+  const near = (a, b, within = 1e-6) => Math.abs(a - b) <= within;
+  // Two friends' outlines, in px from the middle of their feet: one with a long tail to its right.
+  const ME = { left: 30, right: 30, top: 100 }, TAILED = { left: 30, right: 80, top: 100 };
+
+  test('a friend let go of stands on the rule under its feet, or on the rule its feet are on', () => {
+    assertEqual(C.ruleBelow(100, 32), 128, 'feet between rules drop to the next');
+    assertEqual(C.ruleBelow(96, 32), 96, 'feet on a rule stay there');
+    assertEqual(C.ruleBelow(96.4, 32), 96, 'feet a hair below a rule stay on it');
+    assertEqual(C.ruleBelow(97, 30), 120, 'the ruling of a phone, 30 px a rule');
+  });
+
+  test('strangers set down side by side keep a strip of paper between their outlines, each measured on its own side', () => {
+    const tailed = { x: 400, y: 300, ...TAILED, gap: 19 };
+    assertEqual(C.clearSpot(ME, 600, 300, [tailed], 0, 1000), 600, 'a friend let go of with room stays where it was let go of');
+    assertEqual(C.clearSpot(ME, 450, 300, [tailed], 0, 1000), 400 + 80 + 19 + 30, 'to the right, it clears the long tail and the strip');
+    assertEqual(C.clearSpot(ME, 380, 300, [tailed], 0, 1000), 400 - 30 - 19 - 30, 'to the left, it clears the short side and the strip');
+    assertEqual(C.clearSpot(ME, 450, 300, [{ ...tailed, gap: -Infinity }], 0, 1000), 450, 'friends who may touch are not kept apart');
+    assertEqual(C.clearSpot(ME, 450, 300, [{ ...tailed, y: 100 }], 0, 1000), 450, 'friends whose outlines share no height do not crowd each other');
+    assertEqual(C.clearSpot(ME, 450, 300, [tailed], 360, 470), null, 'with no room on the rule there is no place');
+    assertEqual(C.clearSpot(ME, 2000, 300, [], 0, 1000), 1000, 'a friend stays on the page');
+  });
+
+  test('a friend set down among several takes the nearest place that keeps every strip', () => {
+    const others = [{ x: 300, y: 300, ...ME, gap: 19 }, { x: 420, y: 300, ...ME, gap: 19 }];
+    const x = C.clearSpot(ME, 360, 300, others, 0, 1000);
+    assertEqual(x, 300 - 30 - 19 - 30, 'the gap between two friends too narrow for a third sends it to the nearer outside edge');
+    for (const o of others) assert(Math.abs(x - o.x) >= 30 + 19 + 30 - 1e-6, `it stands ${Math.abs(x - o.x)} px from a friend at ${o.x}`);
+  });
+
+  test('a friend\'s feet hang straight below its scruff, and swing with it the way its box turns', () => {
+    const scruff = { x: 100, y: 50 }, toFeet = { x: 0, y: 120 };
+    assertEqual(C.feetOf(scruff, toFeet, 0), { x: 100, y: 170 }, 'hanging still, the feet are straight below');
+    const right = C.feetOf(scruff, toFeet, 0.4), left = C.feetOf(scruff, toFeet, -0.4);
+    assert(right.x > 100 && left.x < 100, 'a positive swing takes the feet to the right, a negative one to the left');
+    assert(near(Math.hypot(right.x - 100, right.y - 50), 120), 'the swing keeps the feet as far from the scruff');
+    // The box is turned by the same angle (lift.transform), so the feet the carry measures are the feet it draws.
+    assert(L.transform({ angle: 0.4 }).includes('rotate(-22.92deg)'), 'the box turns the feet the same way');
+  });
+
+  test('a hanging friend is drawn long, held at its stretched neck', () => {
+    for (const name of houseFriends()) {
+      const hanging = L.scruffOf(name, L.hangPose(name, 1)), standing = L.scruffOf(name, { stance: 'stand' });
+      assert(hanging.y < standing.y - 5, `${name} hangs no longer than it stands (${hanging.y} against ${standing.y})`);
+      assertEqual(L.hangPose(name, 0), { rise: 0, crouch: 0, squash: 0 }, `${name} is not stretched before it is picked up`);
+    }
+    assertEqual(L.hangPose('claude', 1), {}, 'Claude keeps its shape');
+  });
+
+  test('a stage takes hooks after it is made, each running after the page\'s own', async () => {
+    await support.withBox(async box => {
+      const calls = [];
+      const stage = PF.live.stage({ announce: () => {}, reducedMotion: { matches: false }, doze: 0, beforeFrame: () => calls.push('page'), busy: () => false });
+      stage.add(box, 'howdi', { interactive: false });
+      stage.use({ beforeFrame: () => calls.push('added'), busy: () => true });
+      stage.start();
+      await new Promise(done => setTimeout(done, 120));
+      stage.destroy();
+      assert(calls.length >= 4, `the hooks ran ${calls.length / 2} times in 120 ms, though the added one wants every frame`);
+      assertEqual(calls.slice(0, 2), ['page', 'added'], 'the page\'s hook runs first');
+    });
+  });
+
+  test('a friend picked up hangs and gets flustered, and set down sits where it stood and thinks about it; Claude shows nothing', () => {
+    const row = document.createElement('div');
+    row.style.cssText = 'position:absolute;left:200px;top:0;display:flex;gap:80px;';  // Clear of the page's edge, where an outline would not fit.
+    const boxes = ['howdi', 'claude'].map(() => {
+      const box = document.createElement('div');
+      box.style.cssText = 'width:128px;height:128px;';
+      row.appendChild(box);
+      return box;
+    });
+    document.body.appendChild(row);
+    const said = [];
+    const stage = PF.live.stage({ announce: () => {}, reducedMotion: { matches: true }, doze: 0 });
+    try {
+      const howdi = stage.add(boxes[0], 'howdi', { label: 'Howdi', interactive: false });
+      const claude = stage.add(boxes[1], 'claude', { label: 'Claude', interactive: false });
+      const carry = C.attach(stage, { announce: text => said.push(text), keepClear: null });
+      assertEqual(carry.friends.length, 2, 'the carry takes every friend of the stage');
+      assert(carry.friends.every(c => c.atHome && c.phase === 'rest'), 'every friend starts at home, standing');
+
+      carry.lift('howdi');
+      carry.lift('claude');
+      stage.draw(0);
+      assertEqual(carry.get('howdi').phase, 'aloft', 'Howdi is picked up');
+      assertEqual(howdi.rig.pose.rise, 1, 'Howdi hangs from its scruff');
+      assertEqual(howdi.feeling, 'flustered', 'Howdi gets flustered');
+      assertEqual(claude.feeling, null, 'Claude shows no feelings');
+      assert(carry.allUp, 'the carry says every friend is up');
+      assertEqual(said[0], 'Howdi is picked up by the scruff.', 'the page is told who was picked up');
+      const up = carry.get('howdi'), s = L.scruffInBox('howdi', up.home.width, L.hangPose('howdi', 1));
+      const over = up.place.y - (up.hand.y - s.y + up.home.height), clear = C.CARRY.clear * up.home.width / PF.STANDING_BOX;
+      assert(near(over, clear, 0.5), `Howdi lifted where it stands hangs ${over.toFixed(1)} px over its ground, not ${clear.toFixed(1)}`);
+
+      carry.putDown('howdi');
+      carry.putDown('claude');
+      stage.draw(0.1);
+      const set = carry.get('howdi');
+      assertEqual(set.phase, 'rest', 'under reduced motion, Howdi is set down in a cut');
+      assert(set.atHome, `Howdi lifted where it stood is set down there (${JSON.stringify(set.place)})`);
+      assert(!(howdi.rig.pose.rise > 0), 'Howdi set down sits again');
+      assertEqual(howdi.feeling, 'thoughtful', 'Howdi thinks about it');
+      assertEqual(claude.feeling, null, 'Claude still shows nothing');
+      assertEqual(boxes[0].style.transform, '', 'a friend at home is drawn where the page put it');
+
+      carry.detach();
+      assert(!document.querySelector('.pf-carry-layer') && !boxes[0].classList.contains('pf-carry'), 'detached, the carry leaves nothing behind');
+    } finally {
+      stage.destroy();
+      row.remove();
+    }
+  });
+})();

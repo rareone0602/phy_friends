@@ -1,13 +1,14 @@
-/* By the scruff (demo/scruff/): every fwiend on its own patch of rule, to be picked up by the scruff, swung and set
-   down. Every height is a whole number of rules, so that each friend's ground lies on a rule. */
+/* By the scruff (demo/scruff/): every fwiend on its own patch of rule, to be picked up by the scruff, carried
+   anywhere and set down. Every height is a whole number of rules, so that each friend's ground lies on a rule, as
+   every place the carry sets a friend down does. */
 :root {
   --informal: 100;  /* A hobby project sits at the top of the dial (STYLE.md §3). */
-  --shadow-ink: var(--ink);
-  --shadow-opacity: .5;
+  --pf-shadow-ink: var(--ink);  /* The carry's shadows (lib/fwiends/src/carry.js). */
+  --pf-shadow-opacity: .5;
 }
 /* On the dark sheet a shadow is graphite pressed harder, darker than the sheet, never the white pencil of its words. */
 @media screen and (prefers-color-scheme: dark) {
-  :root:has(meta[name="color-scheme"][content~="dark"]) { --shadow-ink: #0d0c0b; --shadow-opacity: .95; }
+  :root:has(meta[name="color-scheme"][content~="dark"]) { --pf-shadow-ink: #0d0c0b; --pf-shadow-opacity: .95; }
 }
 
 header { position: relative; }
@@ -18,45 +19,44 @@ header { position: relative; }
 .draft[hidden] { display: none; }
 
 /* The note says what to do, on the rule under the nav, at the title's tilt, being one long line (FWIENDS.md); the
-   button and "keep still" stand a blank rule under it. */
+   buttons and "keep still" stand a blank rule under it. */
 .hint { margin: 0; transform: rotate(-1deg); transform-origin: 0 100%; }
-.controls { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1.6em; margin: var(--L) 0 0; min-height: var(--L);
+.controls { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.6em; margin: var(--L) 0 0; min-height: var(--L);
   position: relative; top: var(--sit); }
 .controls[hidden], .hint[hidden] { display: none; }
 .controls .check { font-size: 15px; color: var(--ink-2); cursor: pointer; }
 
 /* The troupe: a slot for each friend, its box `--box` rules square standing on the slot's ground, with `--room` rules
-   of air above it to be lifted into and its name on the rule under it. */
+   of air above it to be lifted into and its name on the rule under it. A slot is as wide as its friend's outline
+   reaches either way (--left, --right, in head units, which the page measures) and `--apart` head units more, the
+   strangers' strip of paper and a little over (FWIENDS.md), half on either side; the box, 270 head units wide,
+   centers on the friend's feet. The carry stacks a friend picked up over everything else, and draws it wherever it
+   is set down. */
 .stage { margin-top: var(--L); }
-.troupe { --box: 4; --slot: 5; --room: 3; list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; }
-.friend { position: relative; width: calc(var(--L) * var(--slot)); padding-top: calc(var(--L) * var(--room)); }
-.rig { position: relative; z-index: 2; width: calc(var(--L) * var(--box)); height: calc(var(--L) * var(--box)); margin: 0 auto;
-  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-}
-.rig svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.troupe { --box: 4; --room: 4; --apart: 40; --unit: calc(var(--L) * var(--box) / 270);
+  list-style: none; margin: 0 auto; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; }
+.friend { --left: 135; --right: 135; position: relative; width: calc(var(--unit) * (var(--left) + var(--right) + var(--apart)));
+  padding-top: calc(var(--L) * var(--room)); }
+.rig { width: calc(var(--L) * var(--box)); height: calc(var(--L) * var(--box)); margin-left: calc(var(--unit) * (var(--left) + var(--apart) / 2 - 135));
+  -webkit-tap-highlight-color: transparent; }
+.rig svg { display: block; width: 100%; height: 100%; }
 .rig:focus { outline: none; }
 .rig:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: 3px; border-radius: 3px; }
-.friend.aloft .rig { z-index: 6; }
-.friend.held .rig { z-index: 8; cursor: grabbing; }
 .ground { position: absolute; left: 0; width: 100%; top: calc(var(--L) * (var(--room) + var(--box)) - 7px); height: 12px;
   overflow: visible; pointer-events: none; z-index: 1; color: var(--ink); filter: url(#graphite); }
-/* The shadow under a friend: pencil hatching in an oval on its ground, smaller and fainter the higher it is held. */
-.shadow { position: absolute; left: 50%; top: calc(var(--L) * (var(--room) + var(--box)) - 7px); width: calc(var(--L) * var(--box) * .62);
-  height: 12px; margin-left: calc(var(--L) * var(--box) * -.31); overflow: visible; pointer-events: none; z-index: 1;
-  color: var(--shadow-ink); opacity: 0; transform-origin: 50% 50%; }
-.name { margin: 0; height: var(--L); text-align: center; font: 300 22px/var(--L) var(--face); white-space: nowrap; position: relative; top: var(--sit); }
+/* The name, centered under the friend's feet. */
+.name { width: max-content; height: var(--L); margin: 0 0 0 calc(var(--unit) * (var(--left) + var(--apart) / 2)); font: 300 22px/var(--L) var(--face);
+  white-space: nowrap; position: relative; top: var(--sit); transform: translateX(-50%); }
 
 footer .credits { margin-bottom: 0; }
 
 @media (max-width: 720px) {
-  .troupe { --box: 3; --slot: 3.7; }
+  .troupe { --box: 3; }
   .name { font-size: 18px; }
 }
 @media (forced-colors: active) {
   .ground { color: CanvasText; }
-  .shadow { display: none; }
 }
 @media print {
   .controls, .hint { display: none; }
-  .shadow { display: none; }
 }
