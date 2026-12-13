@@ -95,7 +95,7 @@
 <!--
   A draft of the gallery's front page, one of three on the pick page (pick/index.html), which nothing outside pick/
   links to. Everything on it is live: the friends breathe, watch the pointer and answer a hi, and each can be picked
-  up by the scruff, carried anywhere on the page and set down there, its name going with it, until "put them back".
+  up by the scruff, carried anywhere on the page and set down there, its name going with it, until "tidy up".
 -->
 
 <header>
@@ -107,11 +107,11 @@
       <li><a href="../../style.html">style guide</a></li>
     </ul>
   </nav>
-  <p class="controls"><button class="lift-all" type="button" aria-pressed="false" hidden><span>lift them all</span></button><button class="put-back" type="button" hidden disabled><span>put them back</span></button><label class="check still" hidden><input type="checkbox"> keep still</label><a class="back" href="../index.html">back to pick</a></p>
+  <p class="controls"><button class="lift-all" type="button" aria-pressed="false" hidden><span>lift them all</span></button><button class="put-back" type="button" hidden disabled><span>tidy up</span></button><label class="check still" hidden><input type="checkbox"> keep still</label><a class="back" href="../index.html">back to pick</a></p>
   <p class="draft" hidden>draft</p>
 </header>
 <main>
-  <p class="note hint" hidden>psst: <span class="mouse">pick one up by the scruff and put it anywhere, or click one to say hi</span><span class="touch">hold one to pick it up by the scruff and put it anywhere, or tap one to say hi</span></p>
+  <p class="note hint" hidden>psst: <span class="mouse">drag one anywhere, or click one to say hi</span><span class="touch">hold one, then drag it anywhere, or tap one to say hi</span></p>
   <ul class="troupe" id="troupe" aria-label="the fwiends"></ul>
   <p class="announcer" role="status"></p>
 </main>
@@ -119,7 +119,8 @@
 <footer id="footer">
   <ul>
     <li>characters belong to the people named under them</li>
-    <li>a draft front page, one of three: <a href="../index.html">pick the one you like</a></li>
+    <li class="draft-why" hidden>draft: not every owner has said yes to their fwiend being picked up</li>
+    <li>one of three front pages: <a href="../index.html">pick the one you like</a></li>
     <li><a href="../../style.html">style guide</a></li>
     <li>source: <a href="https://github.com/rareone0602/phy_friends" aria-label="github.com/rareone0602/phy_friends">github.com/<wbr>rareone0602/<wbr>phy_friends</a></li>
   </ul>

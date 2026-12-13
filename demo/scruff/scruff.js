@@ -5,7 +5,7 @@
 // The carry does the picking up, the swinging, the setting down and the feelings, and keeps the cast's strip of
 // paper between strangers wherever they are set down. The page draws each friend's patch of rule, which gives under
 // a friend landing on it, as the gallery's does, and its controls: "lift them all", which lifts every friend where it
-// stands, one after another in a quick wave, and puts them all down again; "put them back", which carries every friend
+// stands, one after another in a quick wave, and puts them all down again; "tidy up", which carries every friend
 // set down elsewhere back to its patch; and "keep still".
 //
 // For screenshots: ?lift=all (or a list of names, ?lift=howdi,claude) starts with those friends hanging; ?swing=<deg>
@@ -166,8 +166,9 @@
   function wireControls() {
     document.querySelector('.controls').hidden = false;
     const hint = document.querySelector('.hint');
-    // A finger picks a friend up once held on it a moment (the carry), so that a swipe still scrolls.
-    if (matchMedia('(hover: none)').matches) hint.textContent = hint.textContent.replace('drag one', 'hold one a moment, drag it').replace('click', 'tap');
+    // A finger picks a friend up once held on it a moment (the carry), so that a swipe still scrolls; on a touch
+    // screen, told as B tells it, the note says so instead.
+    if (matchMedia('(hover: none) and (pointer: coarse)').matches) hint.textContent = hint.dataset.touch;
     hint.hidden = false;
     document.querySelector('.lift-all').addEventListener('click', () => {
       if (carry.allUp) carry.putAllDown();
@@ -190,9 +191,11 @@
     back.disabled = !carry.anyAway;
   }
 
-  // The owners' say (FWIENDS.md): a toy is a game, and until every owner shown has agreed to games, it is a draft.
+  // The owners' say (FWIENDS.md): a toy is a game, and until every owner shown has agreed to games, it is a draft,
+  // with a line in the footer that says why.
   function showDraft() {
-    document.querySelector('.draft').hidden = names.every(name => PF.cast.agreed(name, 'games'));
+    document.querySelector('.draft').hidden = document.querySelector('.draft-why').hidden =
+      names.every(name => PF.cast.agreed(name, 'games'));
   }
 
   // Each friend's name as its owner writes it, and the owner's handle linking to their page, in the cast's order.

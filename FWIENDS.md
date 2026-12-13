@@ -557,9 +557,9 @@ so that they never jitter:
 **Picked up by the scruff** (`lib/fwiends/src/lift.js`, and on any page
 `lib/fwiends/src/carry.js`), as on `demo/scruff/`, a fwiend hangs from its
 neck as a kitten does, limp and drawn long: its legs unfold out of its seat
-and hang together off the ground, its paws droop in front of its chest and
-its tail hangs down, and it swings with the hand that holds it, its loose
-parts trailing and strokes trailing a fast swing, until it settles within a
+and hang together off the ground, its paws droop in front of its chest and its
+tail hangs down, and it swings with the hand that holds it, its loose parts
+trailing, and pencil strokes behind a fast swing, until it settles within a
 few seconds. It can be carried anywhere on the page and is set down where it
 is let go of, on the rule under its feet, and stays there; wherever that is,
 the rules of who knows whom hold (below): it lands on nobody, keeps its strip
@@ -569,17 +569,14 @@ it, says how high it is: drawn, never a filter. Being picked up is something
 that happens to it, so its feelings answer it: flustered while it hangs (its
 eyes screwed shut, a small o of a mouth, a blush and a bead of sweat), dizzy
 after a hard swing, and a … once it has landed. It is never frightened, never
-let fall from higher than a fwiend lifted where it stands hangs, and always
-lands on its feet and sits down. Claude hangs as it stands, swings as one
-block and shows no feelings at all. Under reduced motion a fwiend hangs
-straight, and is lifted and set down in a cut. A finger picks a fwiend up
-once held on it a moment, so that a finger swiping over them scrolls the
-page; a click or a tap on a page where it says hi still says hi, never while
-the fwiend is carried. Where a page writes a fwiend's name under it, the name
-waits where the fwiend stood while it hangs there and goes with it to wherever
-it is set down. A toy is a game for the owners' say (below), and so is a page
-on which the fwiends are carried about: until every owner shown has agreed to
-games, it carries the word "draft".
+dropped from higher than it hangs when lifted on the spot, and always lands on
+its feet and sits down. Claude hangs as it stands, swings as one block and
+shows no feelings at all. Under reduced motion a fwiend hangs straight, and is
+lifted and set down in a cut. A finger picks a fwiend up once held on it a
+moment, so that a finger swiping over them scrolls the page; a click or a tap
+on a page where it says hi still says hi, never while the fwiend is carried.
+Where a page writes a fwiend's name under it, the name waits where the fwiend
+stood while it hangs there and goes with it to wherever it is set down.
 
 ## scenes: films and games
 
@@ -639,7 +636,9 @@ to break them.
   thereby agreed to films or games (`agreed` in
   `lib/fwiends/characters/cast.js`). Until they do, work that shows their
   fwiend carries the word "draft" in a corner, and `pf.py film` refuses to
-  film it without `--draft`.
+  film it without `--draft`. A toy is a game, and so is a page on which the
+  fwiends are carried about; there the word "draft" comes with a line in the
+  footer that says why.
 - **Share-alike music** (`STYLE.md` §4) passes its licence to the film, and
   the other fwiends are not phy's to license, so a CC BY-SA track goes only
   where phy alone is on screen.

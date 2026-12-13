@@ -947,53 +947,59 @@ carry.liftAll();       carry.putAllDown();       carry.reset();   // Every frien
 A press on a friend that moves or lasts picks it up by its scruff (a finger
 must be held on it a moment, so that a finger swiping over the friends still
 scrolls the page, and once it has the friend the page does not scroll under
-it), and it hangs from the pointer wherever the pointer takes it on the page, which
-scrolls when the pointer nears the window's top or bottom edge. Let go of,
-it is set down there, on the rule under its feet (the page's `--L`), and
-stays there until it is picked up again; one let go of high above the paper
-is lowered by the hand to hang no higher over its place than a friend lifted
+it), and it hangs from the pointer wherever the pointer takes it on the page,
+which scrolls when the pointer nears the window's top or bottom edge. Let go
+of, it is set down there, on the rule under its feet (the page's `--L`), and
+stays there until it is picked up again; one let go of high above the paper is
+lowered by the hand to hang no higher over its place than a friend lifted
 where it stands, so that every fall is a short one. A click, a tap, Enter or
 Space lifts a friend where it stands or sets one down (`click: false` leaves
 them to the stage, as on a page where a click says hi, but for setting down
-one that hangs; no friend is greeted or stroked while it is carried, or by
-the click that ends a carry), and the arrow keys carry one that hangs a rule
-at a time. A page that writes each friend's name under it gives the carry
-that element (`tag(friend)`): it stays where the friend stood while the
-friend hangs there, is out of sight while the friend is carried elsewhere,
-and comes back under its feet where it lands, kept clear of the others as the
-friend is, by a little paper rather than the cast's strip, and clear of every
-friend's ears, which the strip leaves out, and of the page's words that the
-page names (`words`, a selector: a friend may stand in front of a heading,
-but its name never covers the heading's words); the carry moves it
-by its transform, so the page centres it by `translate`. Wherever it is set down, the cast's
-rules hold: no friend lands on another, strangers keep a strip of paper
-between their outlines (`PhyFriends.cast.gap`, the outline measured as the
-scenes measure it, ears apart), and none is set down over a link, a button,
-a field or the word "draft" (`keepClear`); a friend let go of too near one
-slides aside as the hand sets it down, to the nearest place that keeps them,
-along the rule or on one further down, or, with no room below, further up
-(`PhyFriends.carry.clearSpot` and `ruleBelow`), and on a page with no room
-at all, at home if that is free, else past the foot of the page. A friend set
-down elsewhere, or on its way there, moves the least it must to keep them as
-the page's width changes. Its shadow, hatched
-in pencil on the rule under it, shrinks and fades the higher it is held, and
-stays under it once it stands away from home, where the page draws no ground
-of its own; strokes trail a friend that swings fast. Picked up, a friend gets
-flustered, swung hard for a while dizzy, and set down it lands, sits down and
-thinks about it (…); Claude shows none of it. The page's layout never moves:
-a friend carried away is drawn there by a transform of its box, over the
-page's words, and once it stands there, on its own paper cut to its outline
-(its `pf-cutout`, shown on either sheet while it stands away from home) so
-that they never show through its pencil. In the air it goes without: that
-paper is a copy of the whole drawing, drawn afresh every frame the pose
-changes, which would cost a carried friend a frame in two. While it hangs,
-the box is moved by `translate3d` (`L.transform`), on a layer of its own that
-the browser moves without painting the page under it again; standing, it is
-moved by a flat `translate`, so that friends set down about the page hold no
-layers. Its place is held in page pixels, so that it stays on the paper as the
-page scrolls and as the layout changes about it (`carry.measure()` reads the layout again, as it
-does by itself whenever the page's size changes). The carry needs `stage.use`
-(below), and loads after the lift.
+one that hangs; no friend is greeted or stroked while it is carried, or by the
+click that ends a carry), and the arrow keys carry one that hangs a rule at a
+time.
+
+A page that writes each friend's name under it gives the carry that element
+(`tag(friend)`): it stays where the friend stood while the friend hangs there,
+is out of sight while the friend is carried elsewhere, and comes back under
+its feet where it lands, kept clear of the others as the friend is, by a
+little paper rather than the cast's strip, and clear of every friend's ears,
+which the strip leaves out, and of the page's words that the page names
+(`words`, a selector: a friend may stand in front of a heading, but its name
+never covers the heading's words); the carry moves it by its transform, so the
+page centres it by `translate`.
+
+Wherever it is set down, the cast's rules hold: no friend lands on another,
+strangers keep a strip of paper between their outlines (`PhyFriends.cast.gap`,
+the outline measured as the scenes measure it, ears apart), and none is set
+down over a link, a button, a field or the word "draft" (`keepClear`); a
+friend let go of too near one slides aside as the hand sets it down, to the
+nearest place that keeps them, along the rule or on one further down, or, with
+no room below, further up (`PhyFriends.carry.clearSpot` and `ruleBelow`), and
+on a page with no room at all, at home if that is free, else past the foot of
+the page. A friend set down elsewhere, or on its way there, moves the least it
+must to keep them as the page's width changes.
+
+Its shadow, hatched in pencil on the rule under it, shrinks and fades the
+higher it is held, and stays under it once it stands away from home, where the
+page draws no ground of its own; strokes trail a friend that swings fast.
+Picked up, a friend gets flustered, swung hard for a while dizzy, and set down
+it lands, sits down and thinks about it (…); Claude shows none of it.
+
+The page's layout never moves: a friend carried away is drawn there by a
+transform of its box, over the page's words, and once it stands there, on its
+own paper cut to its outline (its `pf-cutout`, shown on either sheet while it
+stands away from home) so that they never show through its pencil. In the air
+it goes without: that paper is a copy of the whole drawing, drawn afresh every
+frame the pose changes, which would cost a carried friend a frame in two.
+While it hangs, the box is moved by `translate3d` (`L.transform`), on a layer
+of its own that the browser moves without painting the page under it again;
+standing, it is moved by a flat `translate`, so that friends set down about
+the page hold no layers. Its place is held in page pixels, so that it stays on
+the paper as the page scrolls and as the layout changes about it
+(`carry.measure()` reads the layout again, as it does by itself whenever the
+page's size changes). The carry needs `stage.use` (below), and loads after the
+lift.
 
 ## Alive on a page
 

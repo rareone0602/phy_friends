@@ -130,12 +130,13 @@
 
   // ---- The controls
 
-  // The note and the controls show with the page's first paint, and the "draft" stamp unless every owner has agreed
-  // to games; the controls work once the friends are drawn.
+  // The note and the controls show with the page's first paint, and the "draft" stamp and the footer's line on it
+  // unless every owner has agreed to games; the controls work once the friends are drawn.
   function showControls() {
     document.querySelector('.hint').hidden = false;
     document.querySelector('.lift-all').hidden = document.querySelector('.put-back').hidden = false;
-    document.querySelector('.draft').hidden = names.every(name => CAST.agreed(name, 'games'));
+    document.querySelector('.draft').hidden = document.querySelector('.draft-why').hidden =
+      names.every(name => CAST.agreed(name, 'games'));
   }
 
   function wireControls() {
