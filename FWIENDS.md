@@ -543,10 +543,12 @@ so that they never jitter:
   cannot either, changes at the fade's ends, without one.
 - The stage draws at the screen's rate only while something needs it (a
   pointer on the move, the eyes catching up with it, a fwiend reacting) and
-  otherwise on fours, 15 frames a second. It stops drawing while none of it is
-  in view or the page is hidden, to spare a phone's battery. Its clock stops
-  with it, so everything picks up where it left off, and a stall (a laptop
-  asleep with the page open) is skipped rather than caught up.
+  otherwise on fours, 15 frames a second. A fwiend asleep or in its routine
+  looks at nothing, so it keeps its own pace while the pointer moves. It stops
+  drawing while none of it is in view or the page is hidden, to spare a
+  phone's battery. Its clock stops with it, so everything picks up where it
+  left off, and a stall (a laptop asleep with the page open) is skipped rather
+  than caught up.
 - Under `prefers-reduced-motion`, or with "keep still" ticked: eyes only, no
   idle motion and a still pencil; a hi or a feeling changes just the face
   (the eye and mouth shapes, the lids and the blush), and marks neither pop

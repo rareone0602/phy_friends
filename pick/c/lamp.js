@@ -19,6 +19,7 @@
   // right, in px, to find room; and the air the hand left between friends of a group and between groups, in head units.
   const PLACE = { labelGap: 12, labelClear: 6, scan: 260, air: [0, 28], groupAir: [36, 90], groupSizes: [2, 3, 3, 4, 2, 5], offsets: [0, 1, -1, 2, 0, 1] };
   const LIGHT = { ease: 9, hysteresis: 1.08, colourSeconds: 0.4 };  // Easing per second; lit inside 1, dark outside this; colour fade.
+  const RELAYOUT_MS = 150;  // How long a window must stay one size before the friends are laid out for it.
   const GROUNDS = { pad: 6 };  // The paper kept about a ground line in its piece, in px: room for its wobble and its grain.
   const sheet = document.getElementById('sheet'), announcer = document.querySelector('.announcer');
   const hover = matchMedia('(hover: hover) and (pointer: fine)');
@@ -38,7 +39,15 @@
   requestAnimationFrame(() => setTimeout(() => F.whenFaceArrives(() => {
     build();
     footer.style.visibility = '';
-    addEventListener('resize', () => { if (keyOfLayout() !== layoutKey) build(); else aim(); });
+    // A window being resized lays the friends out once it comes to rest, rather than on every step of the way, since
+    // laying out every friend anew takes longer than a frame; the light keeps up meanwhile.
+    let relayout = 0;
+    addEventListener('resize', () => {
+      clearTimeout(relayout);
+      if (keyOfLayout() === layoutKey) return aim();
+      relayout = setTimeout(() => { if (keyOfLayout() !== layoutKey) build(); }, RELAYOUT_MS);
+      aim();
+    });
     addEventListener('pointermove', event => {
       if (event.pointerType === 'touch') return;
       pointer = { x: event.clientX, y: event.clientY };

@@ -27,11 +27,14 @@
 
   F.setUp();
   writeGuests();
-  F.whenFaceArrives(() => {
+  // The book is painted first, its title and every name, and the friend is drawn in the task after that paint, once
+  // the face has come, so that drawing it never holds the page up: a face already loaded would otherwise draw it
+  // before the first paint.
+  requestAnimationFrame(() => setTimeout(() => F.whenFaceArrives(() => {
     show(F.named() || FIRST, { arriving: true });
     addEventListener('hashchange', () => { const key = F.named() || FIRST; if (key !== current) show(key, { arriving: true }); });
     addEventListener('resize', () => { if (keyOfLayout() !== layoutKey) show(current, { arriving: false, swap: false }); });
-  });
+  })));
 
   // The guest list: every friend's name, in the cast's order.
   function writeGuests() {

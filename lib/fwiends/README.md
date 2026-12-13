@@ -1064,13 +1064,16 @@ way into view, and only as often as what it is doing needs:
 a reaction, a clip it plays, its travel) or its eyes or perk are still easing
 towards what it watches; `'calm'` is fifteen times a second, while it only
 breathes; `'boil'` is as often as the pencil boils, while it dozes, or keeps
-still with a feeling or a mark showing; and `'rest'` is not at all. With every
-friend in view at rest the stage looks in on them four times a second, and
-with none in view, or the tab hidden, it draws nothing. Each friend eases its
-gaze and perk by the time since it was itself last drawn, so a friend drawn on
-fours keeps pace with one drawn every frame; `stage.draw(t, friends)` draws
-the stage at time `t` on its clock, every friend or only those given, as the
-frame loop does. A friend's first frame shows it exactly as it was mounted,
+still with a feeling or a mark showing; and `'rest'` is not at all. Input (the
+pointer moving, a scroll, a key) draws at once every friend it may change, but
+not one asleep or in its routine, which looks at nothing and keeps its pace.
+With every friend in view at rest the stage looks in on them four times a
+second, and with none in view, or the tab hidden, it draws nothing. Each
+friend eases its gaze and perk by the time since it was itself last drawn, so
+a friend drawn on fours keeps pace with one drawn every frame;
+`stage.draw(t, friends)` draws the stage at time `t` on its clock, every
+friend or only those given, as the frame loop does. A friend's first frame
+shows it exactly as it was mounted,
 and its idle motion grows in over 0.8 s from there, so that a still the page
 wrote of it at rest (the gallery's, by `pf.py pages`) gives way to it
 unmoved. `friend.play(clip, {

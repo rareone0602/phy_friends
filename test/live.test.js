@@ -472,6 +472,46 @@
     });
   });
 
+  // Input draws at once every friend it may change, on the frame loop, and a friend asleep keeps its own pace: on a page
+  // of friends dozing in the dark (pick/c/), a pointer on the move had every one of them drawn on every frame.
+  test('input draws at once every friend it may change, and leaves one asleep at its own pace', async () => {
+    const names = ['phy', 'howdi'], boxes = names.map(() => {
+      const box = document.createElement('div');
+      Object.assign(box.style, { position: 'relative', width: '160px', height: '160px' });
+      document.body.appendChild(box);
+      return box;
+    });
+    const stage = L.stage({ announce: () => {}, ...moving, doze: 0 });
+    try {
+      const [phy, howdi] = names.map((name, index) => stage.add(boxes[index], name, { label: name, index }));
+      howdi.feel('asleep', { react: false, fade: 0 });
+      stage.start();
+      const frame = () => new Promise(done => requestAnimationFrame(done));
+      // A second and a half, by when its eyes have settled from falling asleep, which is drawn on every frame.
+      for (const until = performance.now() + 1500; performance.now() < until;) await frame();
+      let tick = 0;
+      const drawn = new Map([[phy, new Set()], [howdi, new Set()]]);
+      const observers = [phy, howdi].map(friend => {
+        const observer = new MutationObserver(() => drawn.get(friend).add(tick));
+        observer.observe(friend.rig.svg, { attributes: true, subtree: true });
+        return observer;
+      });
+      const box = boxes[0].getBoundingClientRect(), start = performance.now(), FRAMES = 24;
+      for (tick = 0; tick < FRAMES; tick++) {
+        dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX: box.left + (tick % 2 ? 400 : -200), clientY: box.top }));
+        await frame();
+      }
+      const seconds = (performance.now() - start) / 1000;
+      observers.forEach(observer => observer.disconnect());
+      assert(drawn.get(phy).size >= FRAMES * 0.75, `the friend awake drawn on ${drawn.get(phy).size} of ${FRAMES} frames`);
+      // On fours: at most 15 frames a second (live.js CALM_FRAME_SECONDS), give or take the first and the last.
+      assert(drawn.get(howdi).size <= Math.ceil(seconds * 15 / 0.85) + 2, `the friend asleep drawn on ${drawn.get(howdi).size} of ${FRAMES} frames in ${seconds.toFixed(2)} s`);
+    } finally {
+      stage.destroy();
+      boxes.forEach(box => box.remove());
+    }
+  });
+
   test('a page may play a clip over a friend, and hush the idle motion around it', () => {
     withStage(['phy'], moving, (stage, [phy]) => {
       stage.draw(0);
