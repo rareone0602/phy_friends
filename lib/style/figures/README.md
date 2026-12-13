@@ -67,6 +67,10 @@ tools/dark_sheet.py` writes that column, and both sets into the dotfiles.
   `font_manager.fontManager.addfont('lib/style/figures/fonts/ShantellSans-Variable.ttf')`.
   A chart inside a document with its own typeface takes that typeface instead
   (the print overlay).
+- Maths among a chart's words (`$\sigma$`) is Computer Modern
+  (`mathtext.fontset: cm`, which matplotlib bundles; `STYLE.md` §3), while the
+  numbers on the ticks stay in the face. In a paper it is the venue's maths,
+  as the print overlay sets it.
 - No wobble and no graphite filter: on a chart they look bent, not drawn.
 - A caption says what is shown, then what it shows: "build time for four
   versions: the last one halves it". Never just "results".
@@ -77,6 +81,11 @@ A slide is the notebook page `×1.5`: at `1280×720` the rules are `48px` apart,
 15 to a slide, and the title is `96px`. A chart on a slide takes the slides
 overlay's sizes instead.
 - The title is the slide's point, as a claim (`STYLE.md` §1).
+- A formal statement, a theorem and a citation are in print, New Computer
+  Modern Book, and maths is Computer Modern: `NewCMMath-Book` from
+  `\usepackage{newcomputermodern}` in a LaTeX deck, KaTeX on an HTML slide.
+  The title, what is said over the slide and every note stay in the hand
+  (`STYLE.md` §3, print and pencil).
 - Only the series that carries the point takes its data colour. A baseline,
   a reference or an earlier result is graphite: its line in `--ink-2`, its
   fill in `--ink-3` and its label in `--ink-2`. A chart for print keeps a

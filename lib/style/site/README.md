@@ -198,6 +198,10 @@ page's, as a character does. `style.html` shows each.
   stand-in'`, is Times New Roman or a face with its widths, scaled as the
   hand's is. A page whose record shows on its first screen preloads
   `fonts/PhyPrint-Latin.woff2` as it does the hand's.
+- **Slides and maths.** On a slide, a formal statement, a theorem and a
+  citation are in print too, and its title and notes in the hand. Maths is
+  Computer Modern (`STYLE.md` §3). The kit serves no maths face, so a page or
+  an HTML slide sets maths with KaTeX, whose maths is Computer Modern.
 - A title is about 12 letters, what fits on a phone's line. It sits on the
   first rule, with the rule under it left blank for its tails; too long for a
   phone, it shrinks rather than wraps.

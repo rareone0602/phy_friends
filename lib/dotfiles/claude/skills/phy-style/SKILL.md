@@ -28,7 +28,11 @@ Offline, the cached copies are used.
   neater than `50`.
 - Print and pencil: the record of a typeset document, or of a work that stands for one (a list of
   papers, a CV's entries), is set in New Computer Modern Book (`.print`, `var(--print)` in the kit),
-  roman only, its x-height the hand's; whatever phy says about it stays in the hand.
+  roman only, its x-height the hand's; whatever phy says about it stays in the hand. On a slide, a
+  formal statement, a theorem and a citation are in print; the title and notes are in the hand.
+- Maths is Computer Modern wherever phy sets the type: `\usepackage{newcomputermodern}` (NewCM
+  Math Book) under LuaLaTeX or XeLaTeX, `mathtext.fontset: cm` in matplotlib, KaTeX in HTML. A
+  paper's text and maths keep the venue's type.
 - From `50` up, lower-case chrome (titles, headings, labels, captions, footers) and sentence-case
   prose. British English in prose; American English in code, with formal comments.
 - Headings state claims. A caption says what is shown, then what it shows.

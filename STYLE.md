@@ -194,8 +194,8 @@ names) are never neater than `50`. A chart's own words (its axes, ticks and
 labels) are at `0`; its title and its caption belong to the page or the
 slide it sits on. Weight is pressure: everything is light, bold is the
 pencil pressed harder, and there are no italics. Only code (the system
-monospace), print (below) and words in a host that sets its own type (a
-paper's text and maths, a README on GitHub) are in another face.
+monospace), print and maths (below) and words in a host that sets its own
+type (a paper's text and maths, a README on GitHub) are in another face.
 
 **Print and pencil.** Where a work is a typeset document, or stands for one,
 its record is set in New Computer Modern Book: roman only, on plain paper, a
@@ -203,6 +203,16 @@ little larger so that its x-height meets the hand's. Whatever phy says about
 the record is still written: the name, the headings, the notes and every
 figure. Print is chosen by what the words are, never by how serious the
 occasion is.
+
+**Slides and maths.** A slide splits the same way: a formal statement, a
+theorem and a citation are in print, and the title, what is said over it and
+every note are in the hand. Maths (an equation, a symbol, a variable in a
+line of words) is set in Computer Modern wherever phy sets the type: New
+Computer Modern's own maths face, `NewCMMath-Book.otf`, which
+`\usepackage{newcomputermodern}` loads under LuaLaTeX or XeLaTeX;
+matplotlib's `cm` (`mathtext.fontset` in `phy.mplstyle`); and KaTeX, whose
+maths is Computer Modern, on an HTML slide. A paper's text and maths, its
+main diagram's included, keep the venue's type.
 
 The hand's files are in `lib/style/figures/fonts/` (whole, for LaTeX,
 matplotlib and design tools) and `lib/style/site/fonts/` (a Latin subset, for
@@ -245,8 +255,8 @@ slide and in print, and the styles for matplotlib and TikZ.
 - **A caption** says what is shown, then what it shows: "build time for four
   versions: the last one halves it".
 - **A paper's main diagram**, the one people remember the paper by and redraw
-  in their own talks, is where the hand shows; the paper's text keeps the
-  venue's type.
+  in their own talks, is where the hand shows; the paper's text and maths
+  keep the venue's type.
 
 ## 4. pieces
 

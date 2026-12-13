@@ -224,7 +224,8 @@
   .chart { --informal: 0; }
   .chart text { font-size: 15px; fill: var(--ink-2); }
   .chart .ink { fill: var(--ink); }
-  /* A paper's main diagram, on white at the size it prints; the white turns to paper as a scan's does. */
+  /* A paper's main diagram, on white at the size it prints; the white turns to paper as a scan's does. Its maths and
+     caption are the venue's type (Times, here as STIX Two Text), as a paper's are, never the print. */
   .printed[data-paper] { --paper: #fff; --sheet-grain: none; width: 317px; max-width: 100%; height: calc(var(--L) * 6); position: relative; top: calc(-1 * var(--lift)); }
   .printed svg { display: block; width: 100%; height: 100%; }
   .printed .d-word { --informal: 0; font-size: 10.67px; fill: var(--ink); }

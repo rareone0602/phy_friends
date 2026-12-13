@@ -4,7 +4,8 @@ figure.facecolor: white
 figure.edgecolor: white
 axes.facecolor:   white
 patch.edgecolor:  white
-# The paper's own text face (Times for most LaTeX venues); substitute the venue's face if it differs.
+# The paper's own text face and maths (Times for most LaTeX venues): a paper keeps the venue's type, maths included
+# (STYLE.md §3). Substitute the venue's if it differs; for one in Computer Modern, CMU Serif and mathtext.fontset: cm.
 font.family:      serif
 font.serif:       STIX Two Text, Times New Roman, Times, DejaVu Serif
 mathtext.fontset: stix
