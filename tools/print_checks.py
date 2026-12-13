@@ -72,7 +72,7 @@ LINES_JS = r"""(async () => {
   await settle();
   const L = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--L'));
   const loaded = [...document.fonts].filter(face => face.status === 'loaded').map(face => face.family.replace(/"/g, ''));
-  const face = el => getComputedStyle(el).fontFamily.replace(/"/g, '');
+  const face = el => getComputedStyle(el).fontFamily;
   const els = [...box.querySelectorAll('[data-probe]')];
   const probes = els.map(el => {
     const top = el.getBoundingClientRect().top;
@@ -89,6 +89,11 @@ LINES_JS = r"""(async () => {
 })()""" % (COUNT_LINE, LINES_COUNT, LINES_COUNT, LINES_COUNT, COUNT_LINE)
 LINES_TOLERANCE = 0.01  # Pixels: a probe is its lines' rules tall, and a baseline on its mark, to within this.
 FACES = {True: 'PhyPrint', False: 'Shantell Sans'}  # The face that .print, and that the hand (data-hand), is set in.
+
+
+def first_family(families):
+    """The first family of a computed font-family, unquoted: 'PhyPrint stand-in' for '"PhyPrint stand-in", serif'."""
+    return families.split(',', 1)[0].strip().strip('"\'').strip()
 
 
 def line_drift():
@@ -130,7 +135,7 @@ def measured_drift(where, measured):
         off = [sit for sit in probe['sits'] if abs(sit - hand) > LINES_TOLERANCE]
         if off:
             problems.append(f'{where}: {name} has a baseline {off[0]:g}px into its rule, where the hand\'s is {hand:g}px')
-        astray = [part for part in probe['faces'] if not part['face'].startswith(FACES[part['print']])]
+        astray = [part for part in probe['faces'] if first_family(part['face']) != FACES[part['print']]]
         if astray:
             problems.append(f'{where}: {name} sets its {"print" if astray[0]["print"] else "hand"} in '
                             f'{astray[0]["face"]}, not {FACES[astray[0]["print"]]}')
