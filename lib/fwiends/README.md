@@ -1066,7 +1066,9 @@ towards what it watches; `'calm'` is fifteen times a second, while it only
 breathes; `'boil'` is as often as the pencil boils, while it dozes, or keeps
 still with a feeling or a mark showing; and `'rest'` is not at all. Input (the
 pointer moving, a scroll, a key) draws at once every friend it may change, but
-not one asleep or in its routine, which looks at nothing and keeps its pace.
+not one turned inward (a feeling for which `E.inward` is true, sleep among
+them) or in its routine, which looks at nothing and keeps its pace; a hi, a
+feeling, a clip or a smile started on any friend draws it on the next frame.
 With every friend in view at rest the stage looks in on them four times a
 second, and with none in view, or the tab hidden, it draws nothing. Each
 friend eases its gaze and perk by the time since it was itself last drawn, so

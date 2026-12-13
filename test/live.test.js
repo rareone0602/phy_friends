@@ -512,6 +512,37 @@
     }
   });
 
+  // A hi to a friend asleep is drawn from its first frame, however slowly the friend was drawn before: keeping still,
+  // a sleeper waits for the pencil's next boil, and the greeting it answered with went by unseen.
+  test('a hi to a friend asleep is drawn at once, keeping still', async () => {
+    const box = document.createElement('div');
+    Object.assign(box.style, { position: 'relative', width: '160px', height: '160px' });
+    document.body.appendChild(box);
+    // Held asleep, as a page's ?feel=asleep holds it, so that the hi plays over the sleep rather than ending it.
+    const stage = L.stage({ announce: () => {}, ...still, doze: 0, boil: 0.5, feel: 'asleep' });
+    try {
+      const howdi = stage.add(box, 'howdi', { label: 'howdi' });
+      stage.start();
+      const frame = () => new Promise(done => requestAnimationFrame(done));
+      for (const until = performance.now() + 500; performance.now() < until;) await frame();
+      let tick = -1;
+      const drawn = new Set(), observer = new MutationObserver(() => drawn.add(tick));
+      observer.observe(howdi.rig.svg, { attributes: true, subtree: true });
+      const rect = box.getBoundingClientRect(), at = { clientX: rect.left + 80, clientY: rect.top + 80 };
+      box.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', bubbles: true, ...at }));
+      box.dispatchEvent(new MouseEvent('click', { bubbles: true, ...at }));
+      const FRAMES = 20;
+      for (tick = 0; tick < FRAMES; tick++) await frame();
+      observer.disconnect();
+      // Keeping still, the greeting is a change of face, drawn once: on the frame after the click.
+      const first = Math.min(...drawn);
+      assert(first <= 1, `the greeting first drawn on frame ${first} of ${FRAMES} after the click`);
+    } finally {
+      stage.destroy();
+      box.remove();
+    }
+  });
+
   test('a page may play a clip over a friend, and hush the idle motion around it', () => {
     withStage(['phy'], moving, (stage, [phy]) => {
       stage.draw(0);

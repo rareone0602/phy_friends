@@ -29,9 +29,9 @@
   writeGuests();
   // The book is painted first, its title and every name, and the friend is drawn in the task after that paint, once
   // the face has come, so that drawing it never holds the page up: a face already loaded would otherwise draw it
-  // before the first paint.
+  // before the first paint. A name chosen before then has already turned the book, and is left as it is.
   requestAnimationFrame(() => setTimeout(() => F.whenFaceArrives(() => {
-    show(F.named() || FIRST, { arriving: true });
+    if (current === null) show(F.named() || FIRST, { arriving: true });
     addEventListener('hashchange', () => { const key = F.named() || FIRST; if (key !== current) show(key, { arriving: true }); });
     addEventListener('resize', () => { if (keyOfLayout() !== layoutKey) show(current, { arriving: false, swap: false }); });
   })));
