@@ -22,8 +22,9 @@ the rest.
 **The details live in code.** The look of a page is a CSS library,
 `lib/style/site/`, whose README lists its tokens, type, marks and components;
 the look of a chart or a diagram is in `lib/style/figures/`, whose README lists
-the data colours and the rules for charts, slides and a paper's diagram; and an
-editor and a terminal take the same inks from phy's dotfiles, `lib/dotfiles/`.
+the data colours and the rules for charts, slides and a paper's diagram; and
+Claude Code's status line takes the same inks from phy's dotfiles,
+`lib/dotfiles/`.
 Other projects link the kit where it is published rather than copy it, so that
 they change as the style does; the kit keeps every name that a page relies on.
 A work with phy's characters in it also follows `FWIENDS.md`, which says how
