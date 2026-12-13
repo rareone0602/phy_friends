@@ -26,12 +26,12 @@ while the words written on it keep what they need.
 
 Run it after an ink, a mark, a sheet or a data color changes. It rewrites the block between its markers in
 lib/style/site/notebook.css, lib/style/site/pencil.css and lib/style/site/papers.css, the data colors' table in
-lib/style/figures/README.md, the inks of both sheets in the dotfiles (lib/dotfiles/vimrc and
-claude/statusline.py) and the data colors in their house-style skill (claude/skills/phy-style/SKILL.md), and prints each color's contrast on both sheets. The pages' theme colors (their
-theme-color metas) are kept by hand: the paper's, and the dark sheet's where a page has one; and so are the inks'
-contrasts that the kit's README and the style guide (style.html) give, and the style guide's data colors.
-`python3 tools/pf.py test` checks them, and everything written here, with written(), theme_drift() and
-shown_drift().
+lib/style/figures/README.md, the inks of both sheets in the dotfiles' status line (lib/dotfiles/claude/statusline.py)
+and the data colors in their house-style skill (claude/skills/phy-style/SKILL.md), and prints each color's contrast on
+both sheets. The pages' theme colors (their theme-color metas) are kept by hand: the paper's, and the dark sheet's where
+a page has one; and so are the inks' contrasts that the kit's README and the style guide (style.html) give, and the
+style guide's data colors. `python3 tools/pf.py test` checks them, and everything written here, with written(),
+theme_drift() and shown_drift().
 """
 import html.parser
 import math
@@ -46,7 +46,6 @@ PENCIL = KIT / 'pencil.css'
 PAPERS = KIT / 'papers.css'
 MPLSTYLE = FIGURES / 'phy.mplstyle'  # Holds the data colors, in order, as matplotlib's color cycle.
 FIGURES_README = FIGURES / 'README.md'
-VIMRC = DOTFILES / 'vimrc'
 KIT_README = KIT / 'README.md'
 GUIDE = ROOT / 'style.html'
 STATUSLINE = DOTFILES / 'claude' / 'statusline.py'
@@ -81,9 +80,6 @@ FILM = '#fdfdfb'  # The tracing sheet's film over a sheet with dark words, a mil
 TRACING = 0.6  # The tracing film's opacity where the words on it need it no thinner.
 WORDS = {'ink': 7, 'ink-2': 4.5, 'blue-pencil': 4.5}  # What the words written on the film keep.
 BOOST = ':has(meta[name="color-scheme"][content~="dark"])'
-VIM_BEGIN = """    " The inks, written by `python3 tools/dark_sheet.py` from the kit's and the
-    " figures' (lib/style): edit those and run it."""
-VIM_END = '    " The end of the inks.'
 PYTHON_BEGIN = "# The inks, written by `python3 tools/dark_sheet.py` from the kit's and the figures' (lib/style): edit those and run it."
 PYTHON_END = '# The end of the inks.'
 SKILL_BEGIN = ("<!-- The data colours, written by `python3 tools/dark_sheet.py` from the figures' (lib/style/figures): "
@@ -394,14 +390,6 @@ def terminal_sheets(day, dark, data, data_dark):
     return {'dark': sheet(dark, data_dark), 'paper': sheet(day, data)}
 
 
-def with_vim_inks(text, sheets):
-    """lib/dotfiles/vimrc's text with the inks of both sheets written in, the dark sheet's for a dark terminal."""
-    def lets(colors):
-        return ''.join(f"      let l:{name} = '{color}'\n" for name, color in colors.items())
-    body = f"    if &background ==# 'dark'\n{lets(sheets['dark'])}    else\n{lets(sheets['paper'])}    endif\n"
-    return replace_block(text, VIM_BEGIN, VIM_END, body)
-
-
 def with_python_inks(text, sheets):
     """lib/dotfiles/claude/statusline.py's text with the inks of both sheets written in, as INKS."""
     def entries(colors):
@@ -453,10 +441,10 @@ def written(day=None):
     dark, data = dark_inks(day), day_data()
     data_dark = dark_data(day, data)
     sheets = terminal_sheets(day, dark, data, data_dark)
-    texts = {path: path.read_text() for path in (NOTEBOOK, PENCIL, PAPERS, FIGURES_README, VIMRC, STATUSLINE, SKILL)}
+    texts = {path: path.read_text() for path in (NOTEBOOK, PENCIL, PAPERS, FIGURES_README, STATUSLINE, SKILL)}
     write = {NOTEBOOK: lambda text: with_inks(text, dark), PENCIL: lambda text: with_marks(text, day, dark),
              PAPERS: lambda text: with_papers(text, texts[PENCIL], day),
-             FIGURES_README: lambda text: with_data_table(text, data_dark), VIMRC: lambda text: with_vim_inks(text, sheets),
+             FIGURES_README: lambda text: with_data_table(text, data_dark),
              STATUSLINE: lambda text: with_python_inks(text, sheets),
              SKILL: lambda text: with_skill_colors(text, data, data_dark, texts[FIGURES_README])}
     return {path: (text, write[path](text)) for path, text in texts.items()}
