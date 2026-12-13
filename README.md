@@ -59,6 +59,8 @@ name a page linking it may use, and that no tracked file holds CJK text.
 | `tools/layout.py` | where each part of the repository lives, and the checks that every link resolves, that dependencies run one way and that no tracked file holds CJK text |
 | `tools/kit_api.py` | the kit's promise to the pages that link it: the check that it keeps every name the published kit defines |
 | `tools/cdp.py` | a small client for the Chrome DevTools Protocol, with which `pf.py` drives headless Chrome for its drawings, films and tests |
+| `tools/firefox.py` | a small client for WebDriver BiDi, with which `pf.py test` measures the print's lines in headless Firefox too |
+| `tools/print_checks.py` | the checks of the print: its lines on the rules in Chrome and Firefox, a figure's maths in SVG, and the print in an artifact built by `phy_kit.py` |
 | `tools/site_assets.py` | rebuilds the site's icons (phy's head, drawn for 16 pixels), the gallery's link preview (a title that leads, over every friend in rows at one size), phy seated for the sign-off (`lib/style/site/signature.svg`) and phy's page's link preview after a character changes |
 | `tools/title_pen.py` | derives the strokes that write the gallery's title and phy's page's (`lib/fwiends/src/title-pen.js`, `signature-pen.js`) |
 | `tools/font_subset.py` | subsets the hand, `lib/style/figures/fonts/`, and the print, New Computer Modern Book from TeX Live, to the WOFF2s in `lib/style/site/fonts/`, with their licences and the print's manifest beside them (`hand` or `print` makes one; needs fontTools and brotli) |
@@ -207,7 +209,12 @@ showing it in a frame, opening it full size and naming it as its title does (or 
 frame stands outside the cards), or any file outside `pick/` links to them, and
 while the kit drops a name that the published kit,
 on `origin/main`, defines (`tools/kit_api.py`), and while a tracked file holds
-CJK text, in its name or in its text (`tools/layout.py`). Finally it opens the site's
+CJK text, in its name or in its text (`tools/layout.py`). It fails while a line
+of print, of the hand or of both mixed is not a whole number of rules with its
+baseline where the hand's is, in Chrome or in Firefox (measured where Firefox is
+installed), while a figure's maths saved as SVG names a Computer Modern face as
+text, and while a page that `phy_kit.py` builds for an artifact lacks the print
+(`tools/print_checks.py`). Finally it opens the site's
 pages, every tool page and every demo that `demo/index.html` lists, from disk
 as a reader's browser does (unable to read the files beside a page) and with
 requests to other hosts refused, so that a page that breaks shows up. Each page error names its page,

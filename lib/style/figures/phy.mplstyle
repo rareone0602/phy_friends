@@ -51,9 +51,12 @@ ytick.labelsize:  7
 legend.fontsize:  7
 ## Maths ($...$) is Computer Modern, which matplotlib bundles (STYLE.md §3, print and pencil); tick labels stay in the face (\mathdefault).
 mathtext.fontset: cm
+## PDF and PostScript embed the faces whole (Type 42). An SVG draws its letters as outlines (path): with none, text names
+## its face and the reader's browser must have it, and Computer Modern's maths is written in that font's own code points,
+## so that without it sigma, alpha and beta read as fractions and symbols of Latin-1.
 pdf.fonttype:     42
 ps.fonttype:      42
-svg.fonttype:     none
+svg.fonttype:     path
 
 ## Frame: thin graphite lines; two spines, short ticks, no box
 axes.linewidth:      0.6

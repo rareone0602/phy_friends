@@ -198,11 +198,11 @@ monospace), print and maths (below) and words in a host that sets its own
 type (a paper's text and maths, a README on GitHub) are in another face.
 
 **Print and pencil.** Where a work is a typeset document, or stands for one,
-its record is set in New Computer Modern Book: roman only, on plain paper, a
-little larger so that its x-height meets the hand's. Whatever phy says about
-the record is still written: the name, the headings, the notes and every
-figure. Print is chosen by what the words are, never by how serious the
-occasion is.
+its record is set in New Computer Modern Book: roman only on a page, on the
+same rules as the hand, a little larger so that its x-height meets the hand's.
+Whatever phy says about the record is still written: the name, the headings,
+the notes and every figure. Print is chosen by what the words are, never by
+how serious the occasion is.
 
 **Slides and maths.** A slide splits the same way: a formal statement, a
 theorem and a citation are in print, and the title, what is said over it and
@@ -239,8 +239,8 @@ README and print.
 
 **The reader's settings** (§1), in practice. Under reduced motion nothing
 moves unbidden: what the motion said is said in a still, and a film waits to
-be played. A page holds at a phone's width. Print is on plain paper, and
-forced colours are the system's own. A picture that carries meaning has a
+be played. A page holds at a phone's width. A printed page is on plain paper,
+and forced colours are the system's own. A picture that carries meaning has a
 name that a screen reader can read; one that is decoration has none.
 
 **Charts and a paper's diagram** wear the hand at its most exact, since the

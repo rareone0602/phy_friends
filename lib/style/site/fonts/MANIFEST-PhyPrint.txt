@@ -1,29 +1,40 @@
 PhyPrint: a changed copy of New Computer Modern Book
 
-PhyPrint-Latin.woff2, beside this file, is a changed copy of NewCM10-Book.otf, version 7.1.1,
-of New Computer Modern, (C) 2019-2020 Antonis Tsolomitis, which is released
-under the GUST Font License (GUST-FONT-LICENSE.txt, beside this file), that
-is, under the LaTeX Project Public License, version 1.3c or later
+PhyPrint-Latin.woff2, beside this file, is a changed copy of
+NewCM10-Book.otf, version 7.1.1, of New Computer Modern, (C) 2019-2020
+Antonis Tsolomitis, which is released under the GUST Font License
+(GUST-FONT-LICENSE.txt, beside this file), that is, under the LaTeX Project
+Public License, version 1.3c or later
 (https://www.latex-project.org/lppl.txt).
 
-The font in it is named PhyPrint (PostScript name PhyPrint-Book), as the GUST
-Font License asks of a changed font. tools/font_subset.py, in
+The font in it is named PhyPrint (PostScript name PhyPrint-Book), as the
+GUST Font License asks of a changed font. tools/font_subset.py, in
 https://github.com/rareone0602/phy_friends, made every change:
 - only the glyphs of the characters listed below, and the features that use
   them, are kept;
 - its names are changed to PhyPrint, and a note of these changes is added to
   its name table (ID 10);
-- its ascent and descent are 907 and 284 units in 1000, with no
-  line gap, so that scaled to 112.5% (size-adjust, in
-  lib/style/site/notebook.css) its lines sit on the kit's rules as those of
-  Shantell Sans do;
+- its ascent and descent (hhea, and the typographic ones in OS/2) are 907
+  and 284 units in 1000, with no line gap, so that scaled to 112.5%
+  (size-adjust, in lib/style/site/notebook.css) its lines sit on the kit's
+  rules as those of Shantell Sans do, and it says to use them
+  (USE_TYPO_METRICS, with the OS/2 table at version 4); its Windows ascent
+  and descent are 1098 and 316, which cover every glyph;
+- its no-break space (U+00A0) is 333 units wide, as its space is, not 500;
 - its maths table and FontForge's own tables are dropped, and it is stored
   as WOFF2.
 
 The authors of New Computer Modern give no support for this copy. The
-complete, unchanged font is at https://ctan.org/pkg/newcomputermodern.
+complete, unchanged font, in its newest release, is at
+https://ctan.org/pkg/newcomputermodern.
 
-Characters kept, where the font has them:
-U+0020-007E, U+00A0-00FF, U+0100-017F, U+2000-206F, U+2190-2193, U+2212,
-U+2215, U+20AC, U+2122, U+01CD-01DC, U+0218-021B, U+02B9-02DD, U+0391-03A9,
-U+03B1-03C9, U+2116, U+221A, U+221E.
+The copy that was changed is NewCM10-Book.otf from TeX Live 2025, package
+newcomputermodern at revision 77677 (catalogue version 7.1.1), in
+https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2025/tlnet-final/archive/newcomputermodern.tar.xz
+Its SHA-256, unchanged:
+2e3d9e40a23ae028d24c5dce657478fb50bd300ae765467a678b556a90c76903
+
+Characters kept, where the font has them: U+0020-007E, U+00A0-00FF,
+U+0100-017F, U+2000-206F, U+2190-2193, U+2212, U+2215, U+20AC, U+2122,
+U+01CD-01DC, U+0218-021B, U+02B9-02DD, U+0391-03A9, U+03B1-03C9, U+2116,
+U+221A, U+221E.

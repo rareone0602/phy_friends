@@ -70,7 +70,9 @@ tools/dark_sheet.py` writes that column, and both sets into the dotfiles.
 - Maths among a chart's words (`$\sigma$`) is Computer Modern
   (`mathtext.fontset: cm`, which matplotlib bundles; `STYLE.md` §3), while the
   numbers on the ticks stay in the face. In a paper it is the venue's maths,
-  as the print overlay sets it.
+  as the print overlay sets it. An SVG draws its letters as outlines
+  (`svg.fonttype: path`), so that its maths and words read right where
+  neither face is installed.
 - No wobble and no graphite filter: on a chart they look bent, not drawn.
 - A caption says what is shown, then what it shows: "build time for four
   versions: the last one halves it". Never just "results".

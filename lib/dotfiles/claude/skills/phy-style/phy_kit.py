@@ -14,12 +14,16 @@ Options:
   --refresh         Fetch again even when the cached copy is less than a day old (docs, figures).
 
 The artifact viewer allows stylesheets only from Google Fonts, so an artifact cannot link the published kit
-as other pages do. The inline command fetches the kit, drops its local @font-face (the template loads the face
-from Google Fonts instead), makes its dark sheet follow the viewer's explicit theme as well as the system
-setting, and escapes the closing tags that the kit holds in a data URI and in a comment.
+as other pages do. The inline command fetches the kit, drops its local @font-face for the hand (the template
+loads the hand from Google Fonts instead), writes every other face the kit serves from its fonts/ folder (the
+print, which no font host serves) into its @font-face as a data URI, about 58 KB, with a note of where its
+licence is, makes its dark sheet follow the viewer's explicit theme as well as the system setting, and escapes
+the closing tags that the kit holds in a data URI and in a comment. A viewer that refuses a font from a data URI
+shows the print in its stand-in (Times New Roman or a face with its widths), which the kit names next.
 
 A project's own build script may import this module and call kit_css() and graphite_js().
 """
+import base64
 import os
 import re
 import sys
@@ -48,6 +52,7 @@ FIGURE_FILES = (
 KIT_FILES = ('notebook.css', 'pencil.css', 'graphite.js')
 FRESH_SECONDS = 24 * 3600
 FONT_LINK = 'fonts.googleapis.com/css2?family=Shantell+Sans'
+KIT_FONT = re.compile(r"url\('fonts/([\w.-]+\.woff2)'\)")  # A face the kit serves from its fonts/ folder, as notebook.css names it.
 DARK_SELECTOR = ':root:has(meta[name="color-scheme"][content~="dark"])'
 DARK_MEDIA = re.compile(r'@media screen and \(prefers-color-scheme: dark\)( and \(forced-colors: none\))? \{')
 
@@ -92,6 +97,23 @@ def kit_file(name, offline=False):
         return handle.read()
 
 
+def kit_font(name, offline=False):
+    """Return the bytes of a face that the kit serves from its fonts/ folder, fetched as the kit's files are."""
+    path = fetch(KIT_URL + 'fonts/' + name, os.path.join(CACHE, 'kit', 'fonts', name), offline, refresh=True)
+    with open(path, 'rb') as handle:
+        return handle.read()
+
+
+def embed_fonts(css, offline=False):
+    """Write each face that the kit's CSS still loads from its fonts/ folder into the CSS as a data URI, since a
+    page built from it lives where that folder is not, with a note of where the face's licence and manifest are."""
+    def data_uri(match):
+        name = match.group(1)
+        return ("url(data:font/woff2;base64,%s) /* %s, as published at %sfonts/, where its licence and manifest are "
+                "beside it */" % (base64.b64encode(kit_font(name, offline)).decode('ascii'), name, KIT_URL))
+    return KIT_FONT.sub(data_uri, css)
+
+
 def block_end(css, open_index):
     """Return the index of the brace that closes the block opened at open_index, ignoring quoted text."""
     depth, quoted = 0, False
@@ -132,6 +154,7 @@ def kit_css(offline=False):
     css, dropped = re.subn(r"@font-face \{\s*font-family: 'Shantell Sans'; [^}]*\}", '', css)
     if dropped != 1:
         print('phy_kit: expected one local @font-face for the face, found %d; check the kit' % dropped, file=sys.stderr)
+    css = embed_fonts(css, offline)
     # Inline CSS ends at the first "</style>", and the kit's loading mark holds one inside a data URI.
     # A CSS escape keeps the character and hides the closing tag from the HTML parser.
     return follow_host_theme(css).replace('</', '<\\/')

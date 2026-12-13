@@ -71,8 +71,10 @@ Figures (the figures README has the rest):
   python3 -I ~/.claude/skills/phy-style/phy_kit.py inline page.src.html page.html
   ```
 
-  It fetches the kit (the cache is used offline) and drops the kit's local `@font-face`; the template
-  loads the face from Google Fonts instead. It makes the dark sheet follow the viewer's chosen theme,
+  It fetches the kit (the cache is used offline) and drops the kit's local `@font-face` for the hand;
+  the template loads the hand from Google Fonts instead. The print, which no font host serves, it
+  writes into the page as a data URI (about 58 KB); a viewer that refuses that shows the print's
+  stand-in, Times. It makes the dark sheet follow the viewer's chosen theme,
   and escapes the `</style>` and `</script>` the kit carries. A project's own build script can instead
   `import phy_kit` and call `kit_css()` and `graphite_js()`.
 - Draw figures as inline SVG at build time, styled by classes that use the kit's inks, so that they

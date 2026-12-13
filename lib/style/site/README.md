@@ -188,13 +188,18 @@ page's, as a character does. `style.html` shows each.
 - **Print and pencil** (`STYLE.md` §3). The record of a work that is a
   typeset document, or stands for one (a list of papers, a CV's entries), is
   set in the print: `.print`, or `font-family: var(--print)`. It is roman
-  only (`font-style: normal`, no synthesised bold or slant) at the size of the
-  words around it: the face is scaled by `112.5%` (`size-adjust`), so that its
-  x-height, `0.431em`, meets the hand's, `0.485em`, and its subset takes the
-  hand's ascent and descent divided by that scale, so that a line of print,
-  or a word of it among the hand's, sits on its rule by the same `--sit` and
-  makes no line taller. Whatever phy says about the record stays in the hand:
-  the name, the headings, the notes and every figure. Its stand-in, `'PhyPrint
+  only (`font-style: normal`, no synthesised bold or slant) at the size of
+  the words around it: the face is scaled by `112.5%` (`size-adjust`), so
+  that its x-height, `0.431em`, meets the hand's, `0.485em`, and its subset
+  takes the hand's ascent and descent divided by that scale, so that a line
+  of print, or a word of it among the hand's, sits on its rule by the same
+  `--sit` and makes no line taller. The subset says to use those metrics
+  (`USE_TYPO_METRICS`), without which Firefox lands a line half a pixel off,
+  and a word of print among the hand's (a `span`, `cite`, `a` and the like
+  of class `print`) is set solid, `line-height: 1`, so that it never lifts
+  its line however a browser rounds; a block of print keeps the rule's
+  line-height. Whatever phy says about the record stays in the hand: the
+  name, the headings, the notes and every figure. Its stand-in, `'PhyPrint
   stand-in'`, is Times New Roman or a face with its widths, scaled as the
   hand's is. A page whose record shows on its first screen preloads
   `fonts/PhyPrint-Latin.woff2` as it does the hand's.

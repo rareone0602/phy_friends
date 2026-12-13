@@ -48,13 +48,19 @@ them back as they are; whose measures must each set the numbers they claim
 and no other; whose mix must be each model's body, as it was chosen, at its
 corner, and the bodies' mean in its middle; and whose address and links must
 give both bodies, and the point of the mix, back as they were left
-(tune_drift).
+(tune_drift). And it checks the print (tools/print_checks.py): its lines, alone
+or mixed with the hand's, are whole rules with their baselines on the hand's,
+in Chrome and in Firefox where it is installed ($FIREFOX); a figure's maths in
+SVG names no Computer Modern face; and an artifact built by phy_kit.py carries
+the print.
 
 Output goes to out/<name>/ for each character (stills, compare/, anim/),
 out/design/ for page mockups, out/tune.html for the tuning page to send, and
 out/scratch/ for experiments.
 
-Requires Google Chrome (override the path with $CHROME) and Pillow; compare also
+Requires Google Chrome (override the path with $CHROME) and Pillow; test also
+uses Firefox and matplotlib where they are installed, and notes where they are
+not; compare also
 requires numpy, video output ffmpeg, and a film's sound the ffprobe that comes
 with it.
 """
@@ -80,6 +86,7 @@ import dark_sheet
 import gallery
 import kit_api
 import layout
+import print_checks
 from layout import CHARACTERS, KIT, SRC
 from cdp import (NEXT_PAINT_JS, URL_SCHEME, ChromeError, ChromeTimeout, HeadlessChrome, PageError, exit_on_sigterm,
                  page_url, split_page)
@@ -876,6 +883,10 @@ PICK_TEST = ('the pick page and its drafts are unlisted: each asks search engine
              'pick/ links to them; and each draft has one card on the pick page, by its letter, which shows it, '
              'opens it and names it as its title does')
 FILMS_TEST = "every demo's film passes its own checks (film.failures) at its start, a third and two thirds of the way, and its end"
+PRINT_LINES_TEST = ("a line of print, of the hand or of both mixed is a whole number of rules, with its baseline where the "
+                    "hand's is, in Chrome and in Firefox, at a desktop's width and a phone's")
+SVG_MATHS_TEST = "a figure's maths, saved as SVG with the house's matplotlib styles, names no Computer Modern face as text"
+ARTIFACT_PRINT_TEST = "a page that phy_kit.py builds for a Claude artifact carries the print and shows it"
 STAND_IN_TEST = "a reader without the stand-in face still sees the gallery's title written, phy's page signed and a film ready"
 GRACE_TEST = "the gallery's drawings show by the end of the opening's grace, or as they arrive if later, on one clock from the navigation"
 SWAP_TEST = ("the gallery's written drawings are, to the pixel and on both sheets, the live friends at the moment they "
@@ -921,7 +932,8 @@ def run_tests(page=TEST_PAGE):
               LINKS_TEST: layout.link_drift(found), DEPENDENCY_TEST: layout.dependency_drift(found),
               GRAPHITE_TEST: graphite_drift(found), KIT_TEST: kit_api.kit_drift(),
               DOTFILES_TEST: layout.dotfiles_drift(), CJK_TEST: layout.cjk_drift(), PICK_TEST: pick_drift(found),
-              FILMS_TEST: films,
+              FILMS_TEST: films, PRINT_LINES_TEST: print_checks.line_drift(),
+              SVG_MATHS_TEST: print_checks.svg_maths_drift(), ARTIFACT_PRINT_TEST: print_checks.artifact_print_drift(),
               STAND_IN_TEST: stand_in, GRACE_TEST: grace, SWAP_TEST: swap, **tune_drift()}
     for name, drift in checks.items():
         results['failed'] += [{'name': name, 'message': message} for message in drift]
