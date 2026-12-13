@@ -73,8 +73,8 @@ Figures (the figures README has the rest):
 
   It fetches the kit (the cache is used offline) and drops the kit's local `@font-face` for the hand;
   the template loads the hand from Google Fonts instead. The print, which no font host serves, it
-  writes into the page as a data URI (about 58 KB); a viewer that refuses that shows the print's
-  stand-in, Times. It makes the dark sheet follow the viewer's chosen theme,
+  writes into the page as a data URI (about 58 KB), with its licence, in full, and where it came from
+  in a comment beside it; a viewer that refuses that shows the print's stand-in, Times. It makes the dark sheet follow the viewer's chosen theme,
   and escapes the `</style>` and `</script>` the kit carries. A project's own build script can instead
   `import phy_kit` and call `kit_css()` and `graphite_js()`.
 - Draw figures as inline SVG at build time, styled by classes that use the kit's inks, so that they

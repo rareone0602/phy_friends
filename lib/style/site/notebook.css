@@ -36,8 +36,9 @@
    by 112.5% (size-adjust), so that its x-height (0.431em) meets the hand's (0.485em) at the same font-size, and the
    subset's ascent and descent are the hand's divided by that scale, and it says to use them (USE_TYPO_METRICS, which
    Firefox needs), so that a line of print, or a word of it among the hand's, sits on its rule by the same --sit and
-   makes no line taller. Every weight maps to its one face, so that a browser never thickens it, and it has no
-   italics. A page whose record shows on its first screen preloads this file as it does the hand's. */
+   makes no line taller, at the rule's own line-height (tools/print_checks.py measures it in Chrome and Firefox).
+   Every weight maps to its one face, so that a browser never thickens it, and it has no italics. A page whose record
+   shows on its first screen preloads this file as it does the hand's. */
 @font-face {
   font-family: 'PhyPrint'; font-style: normal; font-weight: 100 900; font-display: swap;
   src: url('fonts/PhyPrint-Latin.woff2') format('woff2');
@@ -87,10 +88,6 @@
    own --L computes its own value. */
 h1, .hand { --hand: 50; }
 .print { font-family: var(--print); font-style: normal; font-synthesis: none; }  /* The print, roman only. */
-/* A word of print among the hand's is set solid (line-height 1), so that its inline box stays inside the rule's and
-   never lifts the line, however a browser rounds the print's ascent; a block of print (p, li, dd, a cell) keeps the
-   rule's line-height. The elements are those that hold a phrase; an inline-block of print sets its own. */
-:where(span, a, cite, q, em, i, b, strong, small, abbr, time, data, dfn, var, mark, bdi).print { line-height: 1; }
 *, ::before, ::after { --sit: calc(var(--L) / 2 - 1px - .35em);
   font-variation-settings: 'INFM' max(var(--informal), var(--hand, 0)),
     'BNCE' max(var(--informal) + var(--hand, 0) - 100, 0) !important; }

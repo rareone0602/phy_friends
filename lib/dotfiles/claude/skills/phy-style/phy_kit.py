@@ -16,8 +16,8 @@ Options:
 The artifact viewer allows stylesheets only from Google Fonts, so an artifact cannot link the published kit
 as other pages do. The inline command fetches the kit, drops its local @font-face for the hand (the template
 loads the hand from Google Fonts instead), writes every other face the kit serves from its fonts/ folder (the
-print, which no font host serves) into its @font-face as a data URI, about 58 KB, with a note of where its
-licence is, makes its dark sheet follow the viewer's explicit theme as well as the system setting, and escapes
+print, which no font host serves) into its @font-face as a data URI, about 58 KB, with its licence in full and
+a note of where it came from beside it, makes its dark sheet follow the viewer's explicit theme as well as the system setting, and escapes
 the closing tags that the kit holds in a data URI and in a comment. A viewer that refuses a font from a data URI
 shows the print in its stand-in (Times New Roman or a face with its widths), which the kit names next.
 
@@ -27,6 +27,7 @@ import base64
 import os
 import re
 import sys
+import textwrap
 import time
 import urllib.request
 
@@ -53,6 +54,18 @@ KIT_FILES = ('notebook.css', 'pencil.css', 'graphite.js')
 FRESH_SECONDS = 24 * 3600
 FONT_LINK = 'fonts.googleapis.com/css2?family=Shantell+Sans'
 KIT_FONT = re.compile(r"url\('fonts/([\w.-]+\.woff2)'\)")  # A face the kit serves from its fonts/ folder, as notebook.css names it.
+# The licence of each face the kit serves from its fonts/ folder, in that folder, and a note of where the face came
+# from: a page built for an artifact carries both, the licence in full, in a comment beside the face. A face with no
+# entry here is not written into the page.
+FACE_LICENCES = {
+    'PhyPrint-Latin.woff2': ('GUST-FONT-LICENSE.txt', (
+        'PhyPrint is a changed copy of NewCM10-Book.otf, version 7.1.1, of New Computer Modern, (C) 2019-2020 Antonis '
+        'Tsolomitis, released under the GUST Font License below, that is, under the LaTeX Project Public License, '
+        'version 1.3c or later. tools/font_subset.py in https://github.com/rareone0602/phy_friends renamed it, as '
+        'that licence asks of a changed font, kept a Latin subset of its glyphs and set its metrics to the hand\'s; '
+        'MANIFEST-PhyPrint.txt, beside it in lib/style/site/fonts/ there, lists every change. Its authors give no '
+        'support for this copy. The complete, unchanged font is at https://ctan.org/pkg/newcomputermodern.')),
+}
 DARK_SELECTOR = ':root:has(meta[name="color-scheme"][content~="dark"])'
 DARK_MEDIA = re.compile(r'@media screen and \(prefers-color-scheme: dark\)( and \(forced-colors: none\))? \{')
 
@@ -98,7 +111,8 @@ def kit_file(name, offline=False):
 
 
 def kit_font(name, offline=False):
-    """Return the bytes of a face that the kit serves from its fonts/ folder, fetched as the kit's files are."""
+    """Return the bytes of a file that the kit serves from its fonts/ folder (a face, or its licence), fetched as the
+    kit's files are."""
     path = fetch(KIT_URL + 'fonts/' + name, os.path.join(CACHE, 'kit', 'fonts', name), offline, refresh=True)
     with open(path, 'rb') as handle:
         return handle.read()
@@ -106,11 +120,19 @@ def kit_font(name, offline=False):
 
 def embed_fonts(css, offline=False):
     """Write each face that the kit's CSS still loads from its fonts/ folder into the CSS as a data URI, since a
-    page built from it lives where that folder is not, with a note of where the face's licence and manifest are."""
+    page built from it lives where that folder is not, with the face's licence, in full, and its note from
+    FACE_LICENCES in a comment beside it. A face with no licence known is left as it is, with a warning."""
     def data_uri(match):
         name = match.group(1)
-        return ("url(data:font/woff2;base64,%s) /* %s, as published at %sfonts/, where its licence and manifest are "
-                "beside it */" % (base64.b64encode(kit_font(name, offline)).decode('ascii'), name, KIT_URL))
+        if name not in FACE_LICENCES:
+            print('phy_kit: no licence is known for fonts/%s, so it is not written into the page; add it to '
+                  'FACE_LICENCES' % name, file=sys.stderr)
+            return match.group(0)
+        licence_name, note = FACE_LICENCES[name]
+        licence = kit_font(licence_name, offline).decode('utf-8').replace('*/', '* /').rstrip('\n')
+        return ('url(data:font/woff2;base64,%s)\n/* %s, as published at %sfonts/.\n%s\n\n%s, in full:\n\n%s\n*/'
+                % (base64.b64encode(kit_font(name, offline)).decode('ascii'), name, KIT_URL,
+                   textwrap.fill(note, 100), licence_name, licence))
     return KIT_FONT.sub(data_uri, css)
 
 

@@ -19,14 +19,16 @@ import json
 import os
 import re
 import shutil
+import signal
 import socket
 import struct
 import subprocess
 import tempfile
+import threading
 import time
 from pathlib import Path
 
-from cdp import kill_process_group, page_url
+from cdp import _exit_on_sigterm, kill_process_group, page_url
 
 DEFAULT_TIMEOUT = 60  # Seconds to wait for any one reply from Firefox.
 FIREFOXES = ('firefox', '/Applications/Firefox.app/Contents/MacOS/firefox')
@@ -62,6 +64,13 @@ class WebSocket:
             raise FirefoxError(f'not a local WebSocket address: {url}')
         host, port, path = match.group(1), int(match.group(2)), match.group(3)
         self.sock = socket.create_connection((host, port), timeout=timeout)
+        try:  # A handshake that fails, is refused or is interrupted leaves no socket open.
+            self._handshake(host, port, path)
+        except BaseException:
+            self.close()
+            raise
+
+    def _handshake(self, host, port, path):
         key = base64.b64encode(os.urandom(16)).decode()
         self.sock.sendall((f'GET {path} HTTP/1.1\r\nHost: {host}:{port}\r\nUpgrade: websocket\r\n'
                            f'Connection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n')
@@ -131,12 +140,13 @@ class HeadlessFirefox:
     def __init__(self, width=1280, height=720, timeout=DEFAULT_TIMEOUT, firefox=None):
         self.width, self.height, self.timeout = width, height, timeout
         self._firefox = firefox or find_firefox()
-        self._process = self._work = self._socket = self._context = None
+        self._process = self._work = self._socket = self._context = self._previous_sigterm = None
         self._last_id = 0
 
     def __enter__(self):
         if not self._firefox:
             raise FirefoxError('Firefox not found: install it or set $FIREFOX')
+        self._stop_on_sigterm()
         try:
             self._launch()
             self._socket = WebSocket(self._url + '/session', self.timeout)
@@ -162,6 +172,9 @@ class HeadlessFirefox:
         if self._work:
             shutil.rmtree(self._work, ignore_errors=True)
             self._work = None
+        if self._previous_sigterm is not None:
+            signal.signal(signal.SIGTERM, self._previous_sigterm)
+            self._previous_sigterm = None
 
     def open(self, page, query='', timeout=None):
         """Load a page (a URL, or a path relative to the repository root) and wait for its load event."""
@@ -225,3 +238,10 @@ class HeadlessFirefox:
             time.sleep(0.1)
         tail = log_path.read_bytes().decode(errors='replace').splitlines()[-20:]
         raise FirefoxError('Firefox did not open WebDriver BiDi:\n' + '\n'.join(tail))
+
+    def _stop_on_sigterm(self):
+        # As cdp.HeadlessChrome does: for as long as Firefox is open, SIGTERM raises SystemExit, so that close() kills
+        # Firefox and removes its profile however a script that uses this one is stopped. Only the main thread may
+        # install signal handlers.
+        if threading.current_thread() is threading.main_thread():
+            self._previous_sigterm = signal.signal(signal.SIGTERM, _exit_on_sigterm)

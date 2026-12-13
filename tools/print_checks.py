@@ -1,9 +1,10 @@
 """The checks of the print (STYLE.md §3, print and pencil) where the kit, the figures and an artifact carry it.
 
 line_drift: lines of the hand, of the print and of both mixed (words of print among the hand's, the hand among print,
-and print as a paragraph, an item and a description) are each a whole number of rules tall, with every baseline as far
-into its rule as the hand's, on the style guide at a desktop's width and a phone's, in Chrome and, where it is
-installed, in Firefox, which rounds a face's metrics its own way.
+print as a paragraph, an item and a description, and print as a flex item in a figure, which a browser makes a block)
+are each exactly as many rules tall as they hold lines, with every baseline as far into its rule as the hand's, and the
+print set in PhyPrint and the hand in Shantell Sans, on the style guide at a desktop's width and a phone's, in Chrome
+and, where it is installed, in Firefox, which rounds a face's metrics its own way.
 
 svg_maths_drift: a figure's maths ($...$), saved as SVG with each stack of the house's matplotlib styles, names no
 Computer Modern face for the reader's browser to find. Computer Modern's maths is in that font's own code points, so
@@ -34,47 +35,66 @@ from layout import DOTFILES, FIGURES, KIT, ROOT
 LINES_PAGE = ROOT / 'style.html'  # A page that links the kit, and is drawn from disk as phy opens it.
 LINES_WIDTHS = ((1280, 900), (390, 844))  # A desktop's window and a phone's, where the rule is 32px and 30px.
 LINES_COUNT = 50  # Lines of a word in the hand, then one in print, one under the other.
-# Lays out the probes in the page's column, waits for both faces, and measures each: its height, in rules, and how far
-# into its rule each zero-sized mark (.pf-at, set on the baseline) sits, against how far a line of the hand's sits.
+COUNT_LINE = 100  # Pixels: the line-height every probe is set to, as well, to count its lines apart from the CSS checked.
+# Lays out the probes in the page's column, waits for both faces, and measures each: its height; the lines it holds,
+# counted by setting it again with every line COUNT_LINE tall (a line's width, and so where it breaks, does not depend
+# on its height); the face each of its elements is set in; and how far into its rule each zero-sized mark (.pf-at, set
+# on the baseline) sits, against how far a line of the hand's sits. A probe that says how many lines it is (data-lines)
+# is that many lines whatever the width. The figures hold print as a flex item, which a browser makes a block.
 LINES_JS = r"""(async () => {
   const P = 'Knuth, D. E. (1984). The TeXbook. Addison-Wesley. Lamport, L. (1986). LaTeX: A Document Preparation ' +
     'System. Addison-Wesley, Reading, Massachusetts, a record long enough to wrap.';
+  const C = 'Knuth, D. E. (1984).<br>The TeXbook.';  // A citation of two lines, each short enough for a phone.
   const at = '<i class="pf-at"></i>';
   const box = document.createElement('div');
   box.className = 'doc';
-  box.innerHTML = `<style>.pf-at { display: inline-block; width: 0; height: 0; }</style>
-    <p data-probe="the hand">a line of the hand, long enough to wrap across the column on any width, and then some more of
-      it, so that it wraps again on a phone${at}</p>
-    <p data-probe="words of print among the hand's">mixed: <span class="print">Knuth, D. E. (1984). The TeXbook.</span>${at}
-      then the hand, then <cite class="print">Lamport, L. (1986). A Document Preparation System.</cite>${at} and
-      <a class="print" href="#">Round&nbsp;2, Lean&nbsp;4</a>${at} and on, long enough to wrap${at}</p>
+  box.innerHTML = `<style>.pf-at { display: inline-block; width: 0; height: 0; }
+      .pf-count [data-probe], .pf-count [data-probe] * { line-height: %dpx !important; }</style>
+    <p data-probe="the hand" data-hand>a line of the hand, long enough to wrap across the column on any width, and then
+      some more of it, so that it wraps again on a phone${at}</p>
+    <p data-probe="words of print among the hand's" data-hand>mixed: <span class="print">Knuth, D. E. (1984). The
+      TeXbook.</span>${at} then the hand, then <cite class="print">Lamport, L. (1986). A Document Preparation
+      System.</cite>${at} and <a class="print" href="#">Round&nbsp;2, Lean&nbsp;4</a>${at} and on, long enough to
+      wrap${at}</p>
     <p class="print" data-probe="a paragraph of print">${P}${at}</p>
-    <p class="print" data-probe="the hand among print">${P.slice(0, 50)} <span style="font-family: var(--face)">a word
-      in the hand</span>${at} ${P.slice(50)}${at}</p>
+    <p class="print" data-probe="the hand among print">${P.slice(0, 50)} <span data-hand
+      style="font-family: var(--face)">a word in the hand</span>${at} ${P.slice(50)}${at}</p>
     <ul><li class="print" data-probe="an item of print">${P}${at}</li></ul>
     <dl><dd class="print" data-probe="a description in print">${P}${at}</dd></dl>
-    <div data-probe="%d lines mixed">${Array.from({ length: %d }, (_, i) =>
-      `<span>hand ${i}</span> <span class="print">print ${i}</span>${at}<br>`).join('')}</div>`;
+    <div data-probe="%d lines mixed" data-lines="%d" data-hand>${Array.from({ length: %d }, (_, i) =>
+      `<span>hand ${i}</span> <span class="print">print ${i}</span>${at}<br>`).join('')}</div>
+    <figure data-probe="a citation in print in a figure" data-lines="2"><span class="print">${C}${at}</span></figure>
+    <figure data-probe="a link in print in a figure" data-lines="2"><a class="print" href="#">${C}${at}</a></figure>`;
   (document.querySelector('main') || document.body).prepend(box);
   await Promise.all([document.fonts.load('18px PhyPrint'), document.fonts.load('300 18px "Shantell Sans"')]);
   await document.fonts.ready;
-  await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const settle = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+  await settle();
   const L = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--L'));
   const loaded = [...document.fonts].filter(face => face.status === 'loaded').map(face => face.family.replace(/"/g, ''));
-  const probes = [...box.querySelectorAll('[data-probe]')].map(el => {
+  const face = el => getComputedStyle(el).fontFamily.replace(/"/g, '');
+  const els = [...box.querySelectorAll('[data-probe]')];
+  const probes = els.map(el => {
     const top = el.getBoundingClientRect().top;
-    return { name: el.dataset.probe, height: el.getBoundingClientRect().height,
-      sits: [...el.querySelectorAll('.pf-at')].map(mark => ((mark.getBoundingClientRect().top - top) %% L + L) %% L) };
+    return { name: el.dataset.probe, height: el.getBoundingClientRect().height, said: +el.dataset.lines || null,
+      sits: [...el.querySelectorAll('.pf-at')].map(mark => ((mark.getBoundingClientRect().top - top) %% L + L) %% L),
+      faces: [...(el.matches('.print, [data-hand]') ? [el] : []), ...el.querySelectorAll('.print, [data-hand]')]
+        .map(part => ({ print: part.matches('.print'), face: face(part) })) };
   });
+  box.classList.add('pf-count');
+  await settle();
+  els.forEach((el, i) => { probes[i].lines = Math.round(el.getBoundingClientRect().height / %d); });
   box.remove();
   return { L, loaded, probes };
-})()""" % (LINES_COUNT, LINES_COUNT)
-LINES_TOLERANCE = 0.01  # Pixels: a line is whole, and a baseline on its mark, to within this.
+})()""" % (COUNT_LINE, LINES_COUNT, LINES_COUNT, LINES_COUNT, COUNT_LINE)
+LINES_TOLERANCE = 0.01  # Pixels: a probe is its lines' rules tall, and a baseline on its mark, to within this.
+FACES = {True: 'PhyPrint', False: 'Shantell Sans'}  # The face that .print, and that the hand (data-hand), is set in.
 
 
 def line_drift():
-    """Every line of LINES_JS that is not a whole number of rules, or whose baseline sits elsewhere in its rule than
-    the hand's, one line each, in Chrome and in Firefox (noted and skipped where Firefox is not installed)."""
+    """Every probe of LINES_JS that is not exactly its lines' rules tall, whose baseline sits elsewhere in its rule
+    than the hand's, or whose print or hand is set in another face, one line each, in Chrome and in Firefox (noted and
+    skipped where Firefox is not installed)."""
     problems = []
     for width, height in LINES_WIDTHS:
         with HeadlessChrome(width, height) as chrome:
@@ -95,19 +115,25 @@ def line_drift():
 
 def measured_drift(where, measured):
     """What one browser's measures of LINES_JS show amiss."""
-    missing = [face for face in ('PhyPrint', 'Shantell Sans') if face not in measured['loaded']]
+    missing = [face for face in FACES.values() if face not in measured['loaded']]
     if missing:
         return [f'{where}: {" and ".join(missing)} did not load on {LINES_PAGE.name}, so its lines were not measured']
     rule, problems = measured['L'], []
     hand = measured['probes'][0]['sits'][0]
     for probe in measured['probes']:
-        rules = probe['height'] / rule
-        if abs(rules - round(rules)) * rule > LINES_TOLERANCE:
-            problems.append(f'{where}: {probe["name"]} is {probe["height"]:g}px tall, {rules:.3f} rules of {rule:g}px')
+        name, lines = probe['name'], probe['lines']
+        if probe['said'] and lines != probe['said']:
+            problems.append(f'{where}: {name} is set in {lines} lines, where the probe is {probe["said"]}')
+        if abs(probe['height'] - lines * rule) > LINES_TOLERANCE:
+            problems.append(f'{where}: {name} is {probe["height"]:g}px tall, where its {lines} lines of {rule:g}px '
+                            f'make {lines * rule:g}px')
         off = [sit for sit in probe['sits'] if abs(sit - hand) > LINES_TOLERANCE]
         if off:
-            problems.append(f'{where}: {probe["name"]} has a baseline {off[0]:g}px into its rule, where the hand\'s '
-                            f'is {hand:g}px')
+            problems.append(f'{where}: {name} has a baseline {off[0]:g}px into its rule, where the hand\'s is {hand:g}px')
+        astray = [part for part in probe['faces'] if not part['face'].startswith(FACES[part['print']])]
+        if astray:
+            problems.append(f'{where}: {name} sets its {"print" if astray[0]["print"] else "hand"} in '
+                            f'{astray[0]["face"]}, not {FACES[astray[0]["print"]]}')
     return problems
 
 
@@ -173,7 +199,13 @@ def svg_maths_drift():
 # ---- Artifacts
 
 SKILL = DOTFILES / 'claude' / 'skills' / 'phy-style'
-DATA_FACE = re.compile(r"@font-face \{[^}]*font-family: 'PhyPrint';[^}]*url\(data:font/woff2;base64,([A-Za-z0-9+/=]+)\)")
+# PhyPrint's @font-face with the face as a data URI, and the comment beside it.
+DATA_FACE = re.compile(r"@font-face \{[^}]*font-family: 'PhyPrint';[^}]*url\(data:font/woff2;base64,([A-Za-z0-9+/=]+)\)"
+                       r"\s*/\*(.*?)\*/", re.S)
+PRINT_LICENCE = KIT / 'fonts' / 'GUST-FONT-LICENSE.txt'
+# What the comment beside the face says besides the licence: that it is a changed copy, where the changes are listed
+# and where the unchanged font is.
+PRINT_NOTE = ('changed copy of NewCM10-Book.otf', 'MANIFEST-PhyPrint.txt', 'https://ctan.org/pkg/newcomputermodern')
 PRINT_FACE_JS = """(async () => {
   await document.fonts.load('18px PhyPrint');
   return [...document.fonts].filter(face => face.family.replace(/"/g, '') === 'PhyPrint').map(face => face.status);
@@ -182,7 +214,8 @@ PRINT_FACE_JS = """(async () => {
 
 def artifact_print_drift():
     """Whether the page that phy_kit.py builds from the template, with the working copy's kit as its cache, carries
-    the print as the kit's file and shows it, as a list of problems."""
+    the print as the kit's file, with its licence in full and a note of where it came from beside it (STYLE.md §3: the
+    licence stays beside every copy), and shows it, as a list of problems."""
     spec = importlib.util.spec_from_file_location('phy_kit_checked', SKILL / 'phy_kit.py')
     phy_kit = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(phy_kit)
@@ -192,8 +225,8 @@ def artifact_print_drift():
         (Path(work) / 'kit' / 'fonts').mkdir(parents=True)
         for name in phy_kit.KIT_FILES:
             shutil.copyfile(KIT / name, Path(work) / 'kit' / name)
-        for face in (KIT / 'fonts').glob('*.woff2'):
-            shutil.copyfile(face, Path(work) / 'kit' / 'fonts' / face.name)
+        for file in (KIT / 'fonts').iterdir():
+            shutil.copyfile(file, Path(work) / 'kit' / 'fonts' / file.name)
         page, said = Path(work) / 'page.html', io.StringIO()
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(said):
             phy_kit.inline(str(SKILL / 'template.src.html'), str(page), offline=True)
@@ -206,6 +239,10 @@ def artifact_print_drift():
             return problems + ['the built page has no @font-face for PhyPrint with the face as a data URI']
         if base64.b64decode(found.group(1)) != (KIT / 'fonts' / 'PhyPrint-Latin.woff2').read_bytes():
             problems.append('the print in the built page is not lib/style/site/fonts/PhyPrint-Latin.woff2')
+        if PRINT_LICENCE.read_text(encoding='utf-8').rstrip('\n') not in found.group(2):
+            problems.append(f'the comment beside the print in the built page lacks {PRINT_LICENCE.name} in full')
+        problems += [f'the comment beside the print in the built page does not say "{words}"' for words in PRINT_NOTE
+                     if words not in ' '.join(found.group(2).split())]
         try:
             with HeadlessChrome(800, 600) as chrome:
                 chrome.block('http://*', 'https://*')

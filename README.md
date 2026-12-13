@@ -210,11 +210,12 @@ frame stands outside the cards), or any file outside `pick/` links to them, and
 while the kit drops a name that the published kit,
 on `origin/main`, defines (`tools/kit_api.py`), and while a tracked file holds
 CJK text, in its name or in its text (`tools/layout.py`). It fails while a line
-of print, of the hand or of both mixed is not a whole number of rules with its
-baseline where the hand's is, in Chrome or in Firefox (measured where Firefox is
-installed), while a figure's maths saved as SVG names a Computer Modern face as
-text, and while a page that `phy_kit.py` builds for an artifact lacks the print
-(`tools/print_checks.py`). Finally it opens the site's
+of print, of the hand or of both mixed, in running text or as a flex item in a
+figure, is not exactly one rule tall with its baseline where the hand's is, or
+the print or the hand is set in another face, in Chrome or in Firefox (measured
+where Firefox is installed), while a figure's maths saved as SVG names a
+Computer Modern face as text, and while a page that `phy_kit.py` builds for an
+artifact lacks the print or its licence in full (`tools/print_checks.py`). Finally it opens the site's
 pages, every tool page and every demo that `demo/index.html` lists, from disk
 as a reader's browser does (unable to read the files beside a page) and with
 requests to other hosts refused, so that a page that breaks shows up. Each page error names its page,
