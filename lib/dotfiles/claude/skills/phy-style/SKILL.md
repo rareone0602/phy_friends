@@ -22,10 +22,13 @@ Offline, the cached copies are used.
 
 ## 2. The essentials (a reminder, not a substitute)
 
-- Lined notebook paper and one face, Shantell Sans, on an informality dial set by what the reader
+- Lined notebook paper and one hand, Shantell Sans, on an informality dial set by what the reader
   does: `--informal: 0` for what is measured (data, a figure's own words), `50` for what is used (a
   working page, slides), up to `100` for what is enjoyed. Titles, headings and notes are never
   neater than `50`.
+- Print and pencil: the record of a typeset document, or of a work that stands for one (a list of
+  papers, a CV's entries), is set in New Computer Modern Book (`.print`, `var(--print)` in the kit),
+  roman only, its x-height the hand's; whatever phy says about it stays in the hand.
 - From `50` up, lower-case chrome (titles, headings, labels, captions, footers) and sentence-case
   prose. British English in prose; American English in code, with formal comments.
 - Headings state claims. A caption says what is shown, then what it shows.

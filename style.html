@@ -164,7 +164,7 @@
   .built { width: calc(var(--L) * 5); height: calc(var(--L) * 5); position: relative; top: calc(-1 * var(--lift)); }
   .built svg { display: block; width: 100%; height: 100%; overflow: visible; position: relative; z-index: 1; }  /* Over the tracing paper. */
   .doc table.dial td { vertical-align: top; }
-  .doc table.sort td { white-space: nowrap; }  /* Each cell is one line, so that the table keeps to the rules on a phone. */  /* Cells of the hand and of the print, aligned by baseline, would make a row taller than a rule. */
+  .doc table.sort td { white-space: nowrap; }  /* Each cell is one line, so that the table keeps to the rules on a phone. */  /* Cells of the hand and of running words, aligned by baseline, would make a row taller than a rule. */
   .doc table.dial td.w { --hand: 50; font: 300 26px/var(--L) var(--face); position: relative; top: calc(var(--sit) - var(--lift)); }
   .doc table.dial td.w small { --hand: 0; font: 300 15px/1 var(--face); color: var(--ink-2); margin-left: .5em; }
   .doc table.dial td.label { color: var(--ink-2); font-size: 15px; white-space: nowrap; }
@@ -173,6 +173,10 @@
   .sizes li { --n: 1; --hand: 50; height: calc(var(--L) * var(--n)); white-space: nowrap; overflow: hidden; }
   .sizes li span { display: inline-block; line-height: calc(var(--L) * var(--n)); position: relative; top: calc(var(--sit) + (var(--n) - 1) * var(--L) / 2 - var(--lift)); }
   .sizes li small { font: 300 15px/1 var(--face); color: var(--ink-2); margin-left: .8em; }
+  /* Print and pencil: a record in print at the size of the words around it, and what phy says about it in the hand. */
+  .doc ul.record { list-style: none; padding-left: 0; }
+  .record .said { --hand: 50; color: var(--ink-2); margin-left: .6em; white-space: nowrap; }
+  .record .said::before { content: '\2190\a0'; content: '\2190\a0' / ''; }
   .doc ul.marks-sheet { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(7.2em, 1fr)); column-gap: .8em; }
   .marks-sheet li { height: calc(var(--L) * 2); position: relative; }
   .marks-sheet .glyph { position: absolute; left: 0; bottom: calc(var(--L) + 6px); background: var(--m) 0 0 / 100% 100% no-repeat; }
@@ -208,7 +212,7 @@
   /* A slide: the notebook page at 1.5 times, on its own sheet of paper, scaled to the column in whole rules. */
   .slide { --informal: 50; height: calc(var(--L) * 12); aspect-ratio: 16 / 9; max-width: 100%; position: relative; top: calc(-1 * var(--lift)); }
   .slide svg { display: block; width: 100%; height: 100%; }
-  .slide text, .chart text, .print text { font-family: var(--face); font-weight: 300; }
+  .slide text, .chart text, .printed text { font-family: var(--face); font-weight: 300; }
   .slide .s-title { --hand: 50; font-size: 96px; fill: var(--ink); }
   .slide .s-chart { --informal: 0; }
   .slide .s-chart text { font-size: 30px; fill: var(--ink-2); }
@@ -221,13 +225,13 @@
   .chart text { font-size: 15px; fill: var(--ink-2); }
   .chart .ink { fill: var(--ink); }
   /* A paper's main diagram, on white at the size it prints; the white turns to paper as a scan's does. */
-  .print[data-paper] { --paper: #fff; --sheet-grain: none; width: 317px; max-width: 100%; height: calc(var(--L) * 6); position: relative; top: calc(-1 * var(--lift)); }
-  .print svg { display: block; width: 100%; height: 100%; }
-  .print .d-word { --informal: 0; font-size: 10.67px; fill: var(--ink); }
-  .print .d-note { --hand: 50; font-size: 12px; fill: var(--ink-2); }
-  .print .d-math, .print .d-caption { font-family: 'STIX Two Text', 'Times New Roman', Times, serif; font-weight: 400; fill: #111; }
-  .print .d-math { font-style: italic; font-size: 12px; }
-  .print .d-caption { font-size: 10.67px; }
+  .printed[data-paper] { --paper: #fff; --sheet-grain: none; width: 317px; max-width: 100%; height: calc(var(--L) * 6); position: relative; top: calc(-1 * var(--lift)); }
+  .printed svg { display: block; width: 100%; height: 100%; }
+  .printed .d-word { --informal: 0; font-size: 10.67px; fill: var(--ink); }
+  .printed .d-note { --hand: 50; font-size: 12px; fill: var(--ink-2); }
+  .printed .d-math, .printed .d-caption { font-family: 'STIX Two Text', 'Times New Roman', Times, serif; font-weight: 400; fill: #111; }
+  .printed .d-math { font-style: italic; font-size: 12px; }
+  .printed .d-caption { font-size: 10.67px; }
 
   /* §4: frames composed and lit, a hi frame by frame, and a track measured into phrases. */
   .thumbs .pic { overflow: hidden; }
@@ -339,7 +343,7 @@
       <li style="--informal: 50"><span class="n">50</span>quick sketches of a gift</li>
       <li style="--informal: 100"><span class="n">100</span>quick sketches of a gift</li>
     </ul>
-    <p class="note">one face on its dial: past 50 the s grows towards a capital and the line loosens; only code, and a host's own type, are in another</p>
+    <p class="note">one hand on its dial: past 50 the s grows towards a capital and the line loosens; only code, print and a host's own type are in another face</p>
     <div class="set ends exact" style="--cell: 10em">
       <div><div class="pic" style="--rules: 2"><p class="loose">look here first</p></div><span class="what">a note: loose</span></div>
       <div><div class="pic" style="--rules: 2"><svg class="chart" viewBox="0 0 220 60" role="img" aria-label="an axis from 0 to 30 seconds, ruled straight"><path d="M10 22H210M10 22v6M73.3 22v6M136.7 22v6M200 22v6" fill="none" stroke="var(--ink-2)" stroke-width="1.2" stroke-linecap="round"/><text x="10" y="46" text-anchor="middle">0</text><text x="73.3" y="46" text-anchor="middle">10</text><text x="136.7" y="46" text-anchor="middle">20</text><text x="200" y="46" text-anchor="middle">30 s</text></svg></div><span class="what">an axis: exact</span></div>
@@ -546,13 +550,20 @@
     <p class="note">written words are never neater than 50</p>
     <p>light · <strong>pressed harder</strong> · <del><span class="sr">not: </span><span class="slant">italic</span></del></p>
 
+    <h3>print and pencil</h3>
+    <ul class="record">
+      <li><span class="print">Knuth, D. E. (1984). The TeXbook. Addison&#8209;Wesley.</span><span class="said">set in this face's ancestor</span></li>
+      <li><span class="print">Lamport, L. (1986). LaTeX: A Document Preparation System. Addison&#8209;Wesley.</span></li>
+    </ul>
+    <p class="note">a typeset record in print, its x-height the hand's; whatever phy says about it, written</p>
+
     <h3>sizes, a step of 1.2, each on whole rules</h3>
     <ul class="sizes">
       <li style="--n: 3"><span style="font-size: 64px">title</span><small>64 · 3 rules</small></li>
       <li style="--n: 2"><span style="font-size: 37px">a heading</span><small>37 · 2</small></li>
       <li><span style="font-size: 26px">a smaller one</span><small>26 · 1</small></li>
       <li><span style="font-size: 22px; color: var(--ink-2)">a note, a caption</span><small>22 · 1</small></li>
-      <li style="--hand: 0"><span style="font-size: 18px">the body, in print</span><small>18 · 1</small></li>
+      <li style="--hand: 0"><span style="font-size: 18px">the body, set</span><small>18 · 1</small></li>
       <li style="--hand: 0"><span style="font-size: 15px; color: var(--ink-2)">small print and code</span><small>15 · 1</small></li>
     </ul>
 
@@ -645,7 +656,7 @@
 
     <h3>a paper's main diagram, at the size it prints</h3>
     <figure class="paper-figure">
-      <div class="print drawing" data-paper="notebook" data-ruling="plain">
+      <div class="printed drawing" data-paper="notebook" data-ruling="plain">
         <svg viewBox="0 0 317 192" role="img" aria-label="a paper's diagram on white: spec, shapes, one shade and a pencil mask in a row of boxes, the last in blue as the new part; the pose p t feeds the shapes; a note, stays put as phy moves, points at the mask; and the caption beneath, in the paper's type">
           <g fill="none" stroke="var(--ink)" stroke-width=".93" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3.5 21.7Q25.7 21.7 48.4 21.9M47.7 21.5Q47.6 35 47.7 48.3M48.3 47.8Q26 48.3 3.7 48.3M4.3 48.1Q4.1 34.8 4.2 21.3"/>

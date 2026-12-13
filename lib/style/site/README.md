@@ -12,7 +12,7 @@ it changes as the style does (see [Keeping step](#keeping-step)).
 | `notebook.css` | the paper: the tokens, the face and its stand-in, the rules, the margin line, the tooth and the dark sheet |
 | `pencil.css` | everything drawn on the paper; its opening comment lists the classes |
 | `papers.css` | other sheets, optional, loaded after the rest: see [Papers](#papers) |
-| `fonts/` | the face, Shantell Sans: a Latin subset of about 170 KB with all three axes (`tools/font_subset.py` makes it), and its licence; it stays beside `notebook.css` |
+| `fonts/` | the faces, each a Latin subset that `tools/font_subset.py` makes, with its licence beside it: the hand, Shantell Sans, about 170 KB with all three axes; and the print, New Computer Modern Book renamed PhyPrint, about 43 KB, with `MANIFEST-PhyPrint.txt`, which says what was changed. They stay beside `notebook.css` |
 | `graphite.js` | writes the graphite filter into the page |
 | `icon.svg`, `icon-32.png`, `apple-touch-icon.png` | the favicon: phy's head (`tools/site_assets.py` draws them) |
 | `signature.svg` | phy seated, as the sign-off holds it, for a page or a slide without the fwiends' library (`tools/site_assets.py` draws it) |
@@ -155,7 +155,7 @@ page's, as a character does. `style.html` shows each.
 
 ## Type
 
-- **The print** sits at the work's number `d` (`INFM d`) and never bounces.
+- **Running words** sit at the work's number `d` (`INFM d`) and never bounce.
   **The hand** is never neater than `50` and bounces in the top half: `INFM
   max(d, 50)`, `BNCE max(d − 50, 0)`. Past
   `50` a lower-case s grows towards a capital: a site stops there, so "saved"
@@ -164,8 +164,8 @@ page's, as a character does. `style.html` shows each.
   "Phy".
 - **Weights:** everything is Light (`300`); bold is `600`. No other weights and
   no italics, not even for the title of a book.
-- **Sizes** step by `1.2` from the `18px` print. On a phone the hand and the
-  intro step down one (in brackets); the rest of the print keeps its size.
+- **Sizes** step by `1.2` from the `18px` body. On a phone the hand and the
+  intro step down one (in brackets); the other running words keep their size.
 
 | in the hand | size | rules |
 |---|---|---|
@@ -175,7 +175,7 @@ page's, as a character does. `style.html` shows each.
 | h3, a result | `26px` (`22px`) | 1 |
 | note, caption, table head | `22px` (`18px`) | 1 |
 
-| in the print | size | rules |
+| running words | size | rules |
 |---|---|---|
 | intro | `22px` (`18px`) | 1 (2) |
 | body | `18px` | 1 |
@@ -185,6 +185,19 @@ page's, as a character does. `style.html` shows each.
   that its baseline lands on its rule: half a rule, less the rule's 1px, less
   `0.35em` (half the face's ascent, `1.02em`, minus its descent, `0.32em`).
   No nudge is picked by eye.
+- **Print and pencil** (`STYLE.md` §3). The record of a work that is a
+  typeset document, or stands for one (a list of papers, a CV's entries), is
+  set in the print: `.print`, or `font-family: var(--print)`. It is roman
+  only (`font-style: normal`, no synthesised bold or slant) at the size of the
+  words around it: the face is scaled by `112.5%` (`size-adjust`), so that its
+  x-height, `0.431em`, meets the hand's, `0.485em`, and its subset takes the
+  hand's ascent and descent divided by that scale, so that a line of print,
+  or a word of it among the hand's, sits on its rule by the same `--sit` and
+  makes no line taller. Whatever phy says about the record stays in the hand:
+  the name, the headings, the notes and every figure. Its stand-in, `'PhyPrint
+  stand-in'`, is Times New Roman or a face with its widths, scaled as the
+  hand's is. A page whose record shows on its first screen preloads
+  `fonts/PhyPrint-Latin.woff2` as it does the hand's.
 - A title is about 12 letters, what fits on a phone's line. It sits on the
   first rule, with the rule under it left blank for its tails; too long for a
   phone, it shrinks rather than wraps.

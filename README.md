@@ -47,7 +47,7 @@ name a page linking it may use, and that no tracked file holds CJK text.
 | path | what |
 |---|---|
 | `index.html`, `style.html`, `phy.html`, `preview.png`, `phy-preview.png` | the site: the gallery, with its link preview; the style guide, `STYLE.md` and `FWIENDS.md` drawn by hand, with the kit at work and its dial (`--informal`) to turn; and phy's page, phy's name, signed off, over phy's handles and work, with its link preview |
-| `lib/style/site/` | the kit, phy's CSS library (its README lists the tokens, type, marks and classes): `phy.css` loads `notebook.css`, the paper (and the dark sheet), and `pencil.css`, everything drawn on it; `papers.css`, loaded after them, gives a piece other sheets (graph paper, a score, kraft, tracing paper and more); `graphite.js` writes the graphite filter into a page; `fonts/` holds the face (a Latin subset of Shantell Sans, served from the site, not by a font service); and the icons are phy's head |
+| `lib/style/site/` | the kit, phy's CSS library (its README lists the tokens, type, marks and classes): `phy.css` loads `notebook.css`, the paper (and the dark sheet), and `pencil.css`, everything drawn on it; `papers.css`, loaded after them, gives a piece other sheets (graph paper, a score, kraft, tracing paper and more); `graphite.js` writes the graphite filter into a page; `fonts/` holds the faces (Latin subsets of the hand, Shantell Sans, and of the print, New Computer Modern Book renamed PhyPrint, served from the site, not by a font service); and the icons are phy's head |
 | `lib/style/figures/` | the house style for charts, slides and a paper's diagram (its README lists the data colours and the rules): matplotlib styles; `phy-diagram.sty`, for a paper's TikZ diagram (`diagram.tex` is an example); and `fonts/`, the house face, Shantell Sans, with its licence |
 | `lib/style/CASEBOOK.md` | phy's finished pieces, one line each: what it is, its idea in one sentence and a link, so that the next piece can do something else |
 | `lib/fwiends/` | the fwiends' library: the factory that draws a friend from its spec, animation, feelings, friends alive on a page, the film kit, the props and the characters; its README is the reference |
@@ -61,7 +61,7 @@ name a page linking it may use, and that no tracked file holds CJK text.
 | `tools/cdp.py` | a small client for the Chrome DevTools Protocol, with which `pf.py` drives headless Chrome for its drawings, films and tests |
 | `tools/site_assets.py` | rebuilds the site's icons (phy's head, drawn for 16 pixels), the gallery's link preview (a title that leads, over every friend in rows at one size), phy seated for the sign-off (`lib/style/site/signature.svg`) and phy's page's link preview after a character changes |
 | `tools/title_pen.py` | derives the strokes that write the gallery's title and phy's page's (`lib/fwiends/src/title-pen.js`, `signature-pen.js`) |
-| `tools/font_subset.py` | subsets the house face, `lib/style/figures/fonts/`, to the WOFF2 in `lib/style/site/fonts/` and copies its licence beside it (needs fontTools and brotli) |
+| `tools/font_subset.py` | subsets the hand, `lib/style/figures/fonts/`, and the print, New Computer Modern Book from TeX Live, to the WOFF2s in `lib/style/site/fonts/`, with their licences and the print's manifest beside them (`hand` or `print` makes one; needs fontTools and brotli) |
 | `tools/dark_sheet.py` | derives the dark sheet's inks, marks and data colours, and every other sheet's inks and marks, from the paper's (`lib/style/site/README.md`, `lib/style/figures/README.md`) and writes them into the kit, the figures' README and the dotfiles |
 | `tools/palette.py`, `tools/colormath.py` | derive the data colours from the fwiends' own and test them (needs numpy) |
 | `tools/drums.py` | solves the two drums of the spare "two drums" (Gordon, Webb and Wolpert's, at Driscoll's vertices): their first ten Dirichlet eigenvalues by the method of particular solutions, checked against Driscoll's table and 5π²/4; the second mode's nodal line and contours; and the first ten modes on a grid of 1/16, by which a strike sets each partial's loudness, all of which it writes to `demo/spares/drums-data.js` (needs numpy and scipy; `--check` adds a finite-difference solve, tests its own check of the modes, reads the modes back as the page does and compares the file with what it would write) |
@@ -222,7 +222,7 @@ comes with it.
 
 Copyright © 2026 phy.
 
-Everything here, bar the three exceptions below, is under the GNU Affero General
+Everything here, bar the four exceptions below, is under the GNU Affero General
 Public License, version 3 only (`LICENSE`; SPDX `AGPL-3.0-only`), the strictest
 of the GNU licences. Anyone who passes on a copy, changed or not, must pass on
 its source under the same terms, and anyone who runs a changed copy that people
@@ -238,6 +238,12 @@ The exceptions:
 - **Shantell Sans** (`lib/style/figures/fonts/`, and its subset in
   `lib/style/site/fonts/`) is under the SIL Open Font License, whose text sits
   next to each copy.
+- **New Computer Modern Book**, by Antonis Tsolomitis, whose Latin subset in
+  `lib/style/site/fonts/` is renamed PhyPrint, as its licence asks of a
+  changed copy, is under the GUST Font License (that is, the LaTeX Project
+  Public License, version 1.3c or later), whose text sits next to it with
+  `MANIFEST-PhyPrint.txt`, which says what was changed and where the
+  unchanged font is.
 - **The survey answers** (`demo/spares/perceptions.js`), what 46 people
   took "probably" and "about even" to mean, are two columns of `probly.csv`
   from [zonination/perceptions](https://github.com/zonination/perceptions),

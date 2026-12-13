@@ -30,6 +30,29 @@
     local('Arimo'), local('Arimo Regular'), local('Arimo-Regular');
   size-adjust: 109%; ascent-override: 93.58%; descent-override: 29.36%; line-gap-override: 0%;
 }
+/* The print (STYLE.md §3, print and pencil): New Computer Modern Book, roman only, for the record of a work that is a
+   typeset document or stands for one. It is served from fonts/ as PhyPrint, the name its licence asks a changed copy to
+   take (a Latin subset made by tools/font_subset.py; fonts/MANIFEST-PhyPrint.txt says what was changed). It is scaled
+   by 112.5% (size-adjust), so that its x-height (0.431em) meets the hand's (0.485em) at the same font-size, and the
+   subset's ascent and descent are the hand's divided by that scale, so that a line of print, or a word of it among the
+   hand's, sits on its rule by the same --sit and makes no line taller. Every weight maps to its one face, so that a
+   browser never thickens it, and it has no italics. A page whose record shows on its first screen preloads this file
+   as it does the hand's. */
+@font-face {
+  font-family: 'PhyPrint'; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url('fonts/PhyPrint-Latin.woff2') format('woff2');
+  size-adjust: 112.5%;
+}
+/* The print's stand-in, as the hand's: Times New Roman, or a face with its widths (Times, Liberation Serif, Tinos),
+   scaled so that a line is as long in it as in the print (the print runs 23 to 25 percent wider than Times New Roman
+   at the same size, once scaled, measured in Chrome over a record and over prose), with the hand's ascent and descent
+   as shares of the scaled size. */
+@font-face {
+  font-family: 'PhyPrint stand-in'; font-style: normal; font-weight: 100 900;
+  src: local('Times New Roman'), local('TimesNewRomanPSMT'), local('Times'), local('Times-Roman'),
+    local('Liberation Serif'), local('LiberationSerif'), local('Tinos'), local('Tinos Regular'), local('Tinos-Regular');
+  size-adjust: 123.8%; ascent-override: 82.39%; descent-override: 25.85%; line-gap-override: 0%;
+}
 
 :root {
   --L: 32px;                /* Rule spacing. */
@@ -47,10 +70,12 @@
   /* One typeface on one dial (STYLE.md §3). --informal sets how informal the work is:
      0 for a paper's diagram, 50 for a site, 100 for a hobby project. */
   --face: 'Shantell Sans', 'Shantell Sans stand-in', ui-rounded, system-ui, sans-serif;
+  /* The print, for a typeset record (STYLE.md §3): set it with .print, or font-family: var(--print). */
+  --print: 'PhyPrint', 'PhyPrint stand-in', serif;
   --informal: 50;
 }
 * { box-sizing: border-box; }
-/* Running text (the print) uses the dial value as its informality (INFM). Hand-lettered
+/* Running text uses the dial value as its informality (INFM). Hand-lettered
    text (a title, a note, a name; marked with --hand: 50) never drops below INFM 50, and
    in the top half of the dial it also bounces, reaching BNCE 50 at 100. More bounce
    lifts a lower-case p or s to capital height, so "phy" would read "Phy".
@@ -61,6 +86,7 @@
    ((1.02 - 0.32) / 2 em). It is declared on every element so that a component with its
    own --L computes its own value. */
 h1, .hand { --hand: 50; }
+.print { font-family: var(--print); font-style: normal; font-synthesis: none; }  /* The print, roman only. */
 *, ::before, ::after { --sit: calc(var(--L) / 2 - 1px - .35em);
   font-variation-settings: 'INFM' max(var(--informal), var(--hand, 0)),
     'BNCE' max(var(--informal) + var(--hand, 0) - 100, 0) !important; }

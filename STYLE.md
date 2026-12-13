@@ -54,15 +54,15 @@ medium, so it holds in a medium this guide has never met.
    and shrunk to a thumbnail, the point is still what is seen first. A work
    with no colour of its own to spend takes the green of phy's eyes (`--green`
    in the kit).
-3. **One hand, as exact as the reader's task.** A person is recognised by
-   hand and voice, not by a logo, so there is one face, **Shantell Sans**, a
-   hand drawn with one even line, and one voice (§2: British English, dry and
-   exact) throughout. The hand is loose where the reader looks and exact
-   where the reader measures: data, maths and code never wobble. Something
-   shows that a person made it, be it a line that wobbles, spacing a little
-   uneven or the grain a pencil, a brush or a press leaves, and nothing is
-   there because the tool offered it: a gradient, a glow, a drop shadow, an
-   emoji, a stock icon, hero copy, a grid of cards.
+3. **One hand, as exact as the reader's task.** A person is recognised by hand
+   and voice, not by a logo, so there is one hand, **Shantell Sans**, a face
+   drawn with one even line, and one voice (§2: British English, dry and
+   exact) throughout; print is the paper it writes on (§3). The hand is loose
+   where the reader looks and exact where the reader measures: data, maths and
+   code never wobble. Something shows that a person made it, be it a line that
+   wobbles, spacing a little uneven or the grain a pencil, a brush or a press
+   leaves, and nothing is there because the tool offered it: a gradient, a
+   glow, a drop shadow, an emoji, a stock icon, hero copy, a grid of cards.
 4. **Same hand, new idea.** Identity is what stays, and attention goes to
    what changes. The first idea to come is presumed the dull one: the
    template, the stock phrase, the default chart, the formal tone put on for
@@ -184,7 +184,7 @@ words to red, which on a working page is only for an error.
   for a page's workings: the construction under a drawing and the notes on
   how the page is made, shown only when the reader asks.
 
-**Type: the dial.** The face is fixed (§1); its informality axis lets the
+**Type: the dial.** The hand is fixed (§1); its informality axis lets the
 same hand be exact in a diagram and loose in a toy. Each work sets one
 number, `--informal`, by what its reader does (§1): `0` where the reader
 measures, `50` where the reader uses, and up to `100` where the reader
@@ -194,12 +194,22 @@ names) are never neater than `50`. A chart's own words (its axes, ticks and
 labels) are at `0`; its title and its caption belong to the page or the
 slide it sits on. Weight is pressure: everything is light, bold is the
 pencil pressed harder, and there are no italics. Only code (the system
-monospace) and words in a host that sets its own type (a paper's text and
-maths, a README on GitHub) are in another face. The face's files are in
-`lib/style/figures/fonts/` (whole, for LaTeX, matplotlib and design tools)
-and `lib/style/site/fonts/` (a Latin subset, for anything sent over a
-network); the SIL Open Font License allows any use, so long as the licence
-file stays beside any copy of the font.
+monospace), print (below) and words in a host that sets its own type (a
+paper's text and maths, a README on GitHub) are in another face.
+
+**Print and pencil.** Where a work is a typeset document, or stands for one,
+its record is set in New Computer Modern Book: roman only, on plain paper, a
+little larger so that its x-height meets the hand's. Whatever phy says about
+the record is still written: the name, the headings, the notes and every
+figure. Print is chosen by what the words are, never by how serious the
+occasion is.
+
+The hand's files are in `lib/style/figures/fonts/` (whole, for LaTeX,
+matplotlib and design tools) and `lib/style/site/fonts/` (a Latin subset, for
+anything sent over a network), and the print's subset is beside it, renamed
+PhyPrint as its licence asks of a changed copy (LaTeX has the whole face).
+Their licences, the SIL Open Font License and the GUST Font License, allow
+any use, so long as the licence stays beside every copy.
 
 **Marks.** Every mark is a single stroke, never filled, in an ink: a ground
 line, a ring round "this one", an arrow from a note, a squiggle for a break or
