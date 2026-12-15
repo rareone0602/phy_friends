@@ -22,7 +22,7 @@
  * means (index.html).
  *
  * Queries: ?film (tools/pf.py film), ?strict, ?debug (bar.beat, section and shot over the frame),
- * ?draft (allows friends outside the film's cast, stamped as a draft), ?at=<bar.beat or seconds>.
+ * ?draft (allows friends whose owners have not agreed to video, stamped as a draft), ?at=<bar.beat or seconds>.
  *
  * Loads as a classic script after the library, lib/fwiends/film/scene.js and demo/say-hi/beats.js (SayHi).
  */
@@ -37,6 +37,11 @@
   const RULE = PF.scene.RULE;
   const BOIL = 4 / B.BEAT;                     // Texture redraws a second: four a beat (8.67), derived from the tempo.
   const MEDIUM = 'video';
+  // The film's cast, in the gallery's order: the sixteen friends it is cut for, one to a beat of the roll call (bars
+  // 13-16, sections/gallery.js). Another friend joins only when the film is cut again, and only once its owner has
+  // agreed to video.
+  const CAST = Object.freeze(['howdi', 'yuanyuan', 'phy', 'fruit', 'yuda', 'terry', 'brian', 'bardell', 'cowosus', 'raze',
+    'tanyuan', 'alfie', 'teni', 'whitedeer', 'jiaoyue', 'claude']);
   // Strings that no text on screen may hold, besides the names of friends whose owners have not agreed to video.
   const FORBIDDEN_STRINGS = Object.freeze(['examples/', '.png', '.jpg', 'views', 'generated']);
   const RULE_SCREEN_PX = 1.5;                  // A rule of the paper keeps this width on screen whatever the camera's zoom.
@@ -94,10 +99,9 @@
     });
   }
 
-  // Loads lib/fwiends/characters/cast.js and the specs of the friends whose owners have agreed to video. The cast
-  // names every friend of the gallery, and installing it needs a spec for each, so a friend outside
-  // the film gets an empty placeholder: its drawing is never loaded, and its name is never written in
-  // the film's source.
+  // Loads lib/fwiends/characters/cast.js and the specs of the film's cast. The cast names every friend of the
+  // gallery, and installing it needs a spec for each, so a friend outside the film gets an empty
+  // placeholder: its drawing is never loaded.
   async function loadCast() {
     const install = PF.cast.define;
     let data = null;
@@ -108,7 +112,7 @@
       PF.cast.define = install;
     }
     if (!data) throw new Error('say hi: lib/fwiends/characters/cast.js defined no cast');
-    const inFilm = id => (data.friends[id].agreed || []).includes(MEDIUM);
+    const inFilm = id => CAST.includes(id) && (data.friends[id].agreed || []).includes(MEDIUM);
     await Promise.all(Object.keys(data.friends).filter(inFilm).map(id => loadScript(`${ROOT}lib/fwiends/characters/${id}/${id}.js`)));
     for (const id of Object.keys(data.friends)) if (!inFilm(id)) PF.define(id, {});
     install(data);
@@ -116,13 +120,13 @@
     for (const id of filmCast()) canon.set(id, PF.get(id));
   }
 
-  // The film's cast, in the gallery's order: every friend whose owner has agreed to video.
+  // The film's cast (CAST) in the gallery's order, less any friend whose owner has not agreed to video.
   function filmCast() {
-    return Object.keys(loaded.cast.friends).filter(id => PF.cast.agreed(id, MEDIUM));
+    return Object.keys(loaded.cast.friends).filter(id => CAST.includes(id) && PF.cast.agreed(id, MEDIUM));
   }
 
-  // Every id, name, handle and link that must not be shown: those of the friends outside the film's
-  // cast, each handle also without its '@' or site ('fb/'), as it might be written.
+  // Every id, name, handle and link that must not be shown: those of the friends whose owners have not
+  // agreed to video, each handle also without its '@' or site ('fb/'), as it might be written.
   function forbiddenNames() {
     return Object.entries(loaded.cast.friends).filter(([id]) => !PF.cast.agreed(id, MEDIUM))
       .flatMap(([id, { name, credit }]) => [id, name, credit.handle, credit.handle.replace(/^(@|[\w.-]+\/)/, ''), credit.href]);
