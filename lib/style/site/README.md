@@ -3,8 +3,9 @@
 phy's CSS library: a sheet of lined notebook paper and everything drawn on it,
 for any page in the house style. `STYLE.md` §3 says what it is for; this
 says how to use it. `style.html` shows every part at work, with the dial to
-turn. A page links the kit where it is published, never a copy of it, so that
-it changes as the style does (see [Keeping step](#keeping-step)).
+turn. A page links the kit where it is published, so that it changes as the
+style does; an app that must run offline or from its own machine keeps a copy
+instead, in step with the kit (see [Keeping step](#keeping-step)).
 
 | file | what it is |
 |---|---|
@@ -75,6 +76,16 @@ compares the kit with the one published on `origin/main` (`tools/kit_api.py`)
 and fails on any name that has gone. To rename one, keep the old name beside
 the new until no page uses it; to retire one, list it in `tools/kit_api.py`
 with the reason.
+
+An app that must run without the site, offline or from its own machine, keeps
+a copy of the kit beside it instead. The copy is the kit as one commit has it,
+taken whole (the stylesheets, `graphite.js`, and `fonts/` with the licences
+beside the faces) and never edited: the app's own rules go in a sheet of its
+own, loaded after the kit's, and a note beside the copy names the commit. It
+keeps step by being taken again, so that its tokens hold the values in the
+[table](#paper-and-ink) on both sheets, and the page turns to the dark sheet
+as the kit's pages do. A copy that has fallen behind is out of step, not a
+variant of the style.
 
 ## Paper and ink
 

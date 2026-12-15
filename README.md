@@ -40,6 +40,8 @@ them; phy's style and dotfiles use nothing of the fwiends, so that each can be
 taken up alone. Pages elsewhere link the library where GitHub Pages publishes
 it rather than copy it, so that nothing is kept twice; for the same reason,
 everything one file derives from another is written by a tool, never by hand.
+An app that must run offline or from its own machine is the exception: it
+keeps a copy of the kit, taken whole and kept in step, as the kit's README says.
 `python3 tools/pf.py test` checks that every link resolves, that dependencies
 run one way, that everything derived is up to date, that the kit keeps every
 name a page linking it may use, and that no tracked file holds CJK text.

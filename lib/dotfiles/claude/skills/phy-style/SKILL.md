@@ -63,7 +63,9 @@ Figures (the figures README has the rest):
 ## 3. Pages
 
 - A page hosted where it may link stylesheets (GitHub Pages, a local file) links the published kit,
-  as the kit README's "A page" shows. It never copies it.
+  as the kit README's "A page" shows. An app that must run offline or from its own machine keeps a
+  copy instead: the kit taken whole from one commit, never edited, and taken again to keep step, as
+  the README's "Keeping step" says.
 - A Claude artifact cannot link it: its CSP allows stylesheets only from Google Fonts. Start from
   `~/.claude/skills/phy-style/template.src.html`. Keep the tokens `⟦KIT⟧` (in `<style>`) and
   `⟦GRAPHITE⟧` (in `<script>`), then build and publish the built file:

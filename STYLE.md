@@ -25,8 +25,10 @@ the look of a chart or a diagram is in `lib/style/figures/`, whose README lists
 the data colours and the rules for charts, slides and a paper's diagram; and
 Claude Code's status line takes the same inks from phy's dotfiles,
 `lib/dotfiles/`.
-Other projects link the kit where it is published rather than copy it, so that
-they change as the style does; the kit keeps every name that a page relies on.
+Other projects link the kit where it is published, so that they change as the
+style does, and the kit keeps every name that a page relies on. An app that
+must run offline or from its own machine keeps a copy instead, taken whole and
+kept in step with the kit (its README says how).
 A work with phy's characters in it also follows `FWIENDS.md`, which says how
 they are drawn and staged.
 
