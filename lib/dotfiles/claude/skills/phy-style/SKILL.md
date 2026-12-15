@@ -40,8 +40,10 @@ Offline, the cached copies are used.
   borders, shadows, gradients or emoji. One column.
 - Light or dark, less motion and forced colours follow the reader's system; a page never offers a
   switch for light.
-- Sign once, "phy" (`.signature`). The sign-off, phy seated beside the name, is optional and only
-  for informal work; phy's character follows FWIENDS.md. A formal site (an academic homepage, a CV)
+- Sign once, "phy" (`.signature`). The sign-off, phy seated beside the name, or beside the work's
+  title on a line under both (a signed title, `.titleline.signed`), with or without the name
+  elsewhere, is optional and only for informal work; phy's character follows FWIENDS.md. A study of
+  the signature, as in the style guide, signs nothing. A formal site (an academic homepage, a CV)
   is at `0`, signed by phy's full legal name instead, with no sign-off and a monogram favicon.
 
 Figures (the figures README has the rest):

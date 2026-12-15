@@ -106,18 +106,22 @@ medium, so it holds in a medium this guide has never met.
 A work of two kinds is sorted part by part: a chart on a slide is measured,
 and the slide round it is used.
 
-**The signature** is the name, in lower case and in the hand, once in a
-work: beside the title or in a corner. A talk, a site and a film are each
-one work, so a chart inside a signed talk is not signed again. Informal work
-(a personal site, a card, a hobby project) may add a sign-off: phy's avatar,
-an Eevee in the colours of phy's tuxedo cat, seated beside the name; where
-there is no room, as in a favicon, its head alone stands for it, drawn for
-its size rather than shrunk (the kit's README has both). Formal work (a
-paper, a talk, a chart) is signed by the name alone, and a work about other
-people's characters, such as the gallery, leaves the avatar out. A formal
-site, such as an academic homepage or a CV, is set at `0` on the dial (§3)
-and signed by phy's full legal name, in the hand but not in lower case: no
-avatar, a monogram for its favicon and the name alone in its link preview.
+**The signature** is the name, in lower case and in the hand, once in a work:
+beside the title or in a corner. A talk, a site and a film are each one work,
+so a chart inside a signed talk is not signed again. Informal work (a personal
+site, a card, a hobby project) may add a sign-off: phy's avatar, an Eevee in
+the colours of phy's tuxedo cat, seated beside the name. It may sit beside the
+work's own title instead, on one pencilled line under both, as on the style
+guide: a signed title, which signs the work whether or not the name is written
+elsewhere in it. Where there is no room, as in a favicon, its head alone
+stands for it, drawn for its size rather than shrunk (the kit's README has
+each). A study of the signature, as in the style guide, is a picture of it and
+signs nothing. Formal work (a paper, a talk, a chart) is signed by the name
+alone, and a work about other people's characters, such as the gallery, leaves
+the avatar out. A formal site, such as an academic homepage or a CV, is set at
+`0` on the dial (§3) and signed by phy's full legal name, in the hand but not
+in lower case: no avatar, a monogram for its favicon and the name alone in its
+link preview.
 
 ## 2. words
 

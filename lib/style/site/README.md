@@ -316,8 +316,10 @@ The parts:
   src="signature.svg" alt="">` without it. Beside a page's title, the sign-off
   is a portrait of phy in a signed titleline (`<div class="titleline
   signed">`), whose line runs under the title as well as phy, and which never
-  hides. A formal site uses neither: its title, phy's full legal name, is the
-  signature.
+  hides. A sitter beside a title, in a signed titleline or after the title's
+  words on a poster or a film's title card, signs an informal work, with the
+  name elsewhere in it or without. A formal site uses neither: its title, phy's
+  full legal name, is the signature.
 - **Print:** plain paper. The rules, margin line, tooth, nav and portrait (with
   a signed title's line) drop out; the ink stays.
 
