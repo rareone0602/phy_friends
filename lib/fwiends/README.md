@@ -1019,7 +1019,7 @@ Each friend rests on the bottom edge of its box, seated unless it is added
 with `stance: 'stand'`; then it stays standing through a hi or a feeling, and
 its ears reach further above the box. It breathes and blinks with its own idle
 (`anim.idleOf`, see [Pose](#pose)), follows the pointer, answers a hi (a click, a tap, Enter or Space), and
-feels what a visitor does to it (FWIENDS.md, "Saying hi"); the stage says what
+feels what a visitor does to it (`lib/fwiends/src/live.js`); the stage says what
 happened in the page's live region (`.announcer`, in
 `lib/style/site/pencil.css`). A box that is a button takes `role="button"`,
 `tabindex="0"`, a short `aria-label` ("say hi to phy") and an
@@ -1085,8 +1085,7 @@ unmoved. `friend.play(clip, {
 at, hush })` plays a clip from `PhyFriends.anim` over the friend's pose from
 stage time `at`, and keeps the idle off the fields the clip moves for `hush`
 seconds either side, so that a blink played so never runs into one of the
-idle's; the gallery's flourish plays its blinks so (FWIENDS.md, "The
-opening").
+idle's; the gallery's flourish plays its blinks so (`index.html`).
 
 ## Workings
 
@@ -1118,7 +1117,7 @@ element. The tracing paper is the kit's (`data-paper="tracing"`,
 `lib/style/site/papers.css`), laid in its element under the element's
 positioned children, with a short drop that is left out while the reader keeps
 things still. Escape hides the workings. The gallery shows its own on "a hundred-odd
-lines of code" (FWIENDS.md, "The workings").
+lines of code" (`index.html`).
 
 ## Workflows
 

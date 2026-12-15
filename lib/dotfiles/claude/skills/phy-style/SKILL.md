@@ -42,9 +42,9 @@ Offline, the cached copies are used.
   switch for light.
 - Sign once, "phy" (`.signature`). The sign-off, phy seated beside the name, or beside the work's
   title on a line under both (a signed title, `.titleline.signed`), with or without the name
-  elsewhere, is optional and only for informal work; phy's character follows FWIENDS.md. A study of
-  the signature, as in the style guide, signs nothing. A formal site (an academic homepage, a CV)
-  is at `0`, signed by phy's full legal name instead, with no sign-off and a monogram favicon.
+  elsewhere, is optional and only for informal work; phy's character follows FWIENDS.md. A formal
+  site (an academic homepage, a CV) is at `0`, signed by phy's full legal name instead, with no
+  sign-off and a monogram favicon.
 
 Figures (the figures README has the rest):
 <!-- The data colours, written by `python3 tools/dark_sheet.py` from the figures' (lib/style/figures): edit those and run it. -->
@@ -92,8 +92,8 @@ In the order the work goes:
 
 - Discuss before building anything big, and add no work phy did not ask for. The plan agreed is the
   plan; argue for a better one, with its evidence, before turning to it.
-- For a piece meant to be enjoyed, sketch three ideas first, show them side by side and say which
-  you would pick.
+- For a piece meant to be enjoyed, sketch distinct options first (including one outside the kit's
+  defaults), show them side by side and say which you would pick.
 - Report as to an advisor, who reads to help:
   - **Early.** Send a result when it exists, and a dead end as soon as it is one. After two or three
     approaches that fail, ask phy, with the narrowing below; silence is not a status.
@@ -106,7 +106,5 @@ In the order the work goes:
     and what it would settle. phy's reply makes it the agreed plan.
   - **One running report per project.** Each update goes into the same artifact, dated, newest
     first: republish it rather than starting another, so that earlier results are a scroll away.
-- Keep the source and the command that builds it; never edit a built file by hand. Keep the losing
-  candidates until phy says otherwise.
-- Visual work gets an adversarial review. A finding is a reference, not an order.
+- Keep the source and the command that builds it; never edit a built file by hand.
 - Committing, pushing, posting and sharing are phy's call, each time.

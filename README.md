@@ -100,8 +100,7 @@ New work goes where it will be used from:
 - **phy's own setup goes in `lib/dotfiles/`**, one file for every machine,
   in the kit's inks, which `tools/dark_sheet.py` writes into it.
 - **Working output goes in `out/`**, which git ignores; a built file is
-  committed only where publishing needs it. A candidate that loses goes in a
-  `backup/` folder beside the one that won, until phy says otherwise.
+  committed only where publishing needs it.
 - **A one-off goes in `demo/`**, in a folder of its own. It may use anything in
   the library or the film kit, but nothing outside `demo/` may use it, so any
   one-off can be deleted without breaking the rest. The pick page is the one
