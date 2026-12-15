@@ -10,8 +10,8 @@
  *   at(25, 2.5)    the "and" of beat 2
  *   at('25.2.5')   the same, as a string
  *
- * Loads as a classic script before demo/say-hi/core.js (SayHi.beats). style.html loads it as well, to draw the
- * track's phrases and hits.
+ * Loads as a classic script before demo/say-hi/core.js (SayHi.beats). style.html draws the phrases and hits of the
+ * first 36 bars from its own copy of them, so a change to those bars changes that copy too.
  */
 (function (root) {
   'use strict';

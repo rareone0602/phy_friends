@@ -9,7 +9,9 @@ films in demo/ and the mockups in design/. tools/ and test/ serve both.
 - link_drift: every local link of every page, stylesheet and document, and every link to this repository's own pages
   or source, names a file that the repository holds.
 - dependency_drift: dependencies run one way. Nothing in the library links outside it, and phy's style and dotfiles
-  link nothing of the fwiends, so that each can be used without the others.
+  link nothing of the fwiends, so that each can be used without the others; and nothing outside demo/ but the pick
+  page (and tools/ and test/, which serve both) loads a one-off in it, so that any one-off can be deleted. A page that
+  runs a one-off's script or shows its page in a frame uses it; a link that the reader follows to it is a pointer.
 - dotfiles_drift: the dotfiles fit every machine. Claude Code's recommended settings parse, and no dotfile names one
   machine's home folder.
 - cjk_drift: no tracked file holds Chinese, Japanese or Korean text, in its name or in its text.
@@ -20,6 +22,7 @@ import posixpath
 import re
 import subprocess
 import unicodedata
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -34,20 +37,27 @@ STYLE = LIB / 'style'
 KIT = STYLE / 'site'
 FIGURES = STYLE / 'figures'
 DOTFILES = LIB / 'dotfiles'
+DEMO = ROOT / 'demo'
+PICK_PAGE = 'pick/index.html'  # The one page outside demo/ that uses one-offs: it shows the spares (demo/spares/).
+SERVING = (ROOT / 'tools', ROOT / 'test')  # They serve the library and the demos alike, so they may use either.
 
-# A link to the repository as published (its Pages site) or to its source on GitHub, at any branch or commit; the
-# second group is the path inside the repository.
-OWN_URL = re.compile(r'(https://rareone0602\.github\.io/phy_friends/'
+# A link to the repository as published (its Pages site, with or without its scheme) or to its source on GitHub, at
+# any branch or commit; the second group is the path inside the repository.
+OWN_URL = re.compile(r'((?:https:)?//rareone0602\.github\.io/phy_friends/'
                      r'|https://github\.com/rareone0602/phy_friends/(?:blob|tree|raw)/[\w.-]+/'
                      r'|https://raw\.githubusercontent\.com/rareone0602/phy_friends/[\w.-]+/)'
                      r'''((?:[^\s"'<>()`\]]*[^\s"'<>()`\].,;:!?])?)''')  # A full stop after a link ends the sentence.
-ATTRIBUTE = re.compile(r'''\b(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)')''')
 CSS_URL = re.compile(r'''url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'"\s]+))\s*\)|@import\s+(?:"([^"]*)"|'([^']*)')''')
+CSS_COMMENT = re.compile(r'/\*.*?\*/', re.S)
 MARKDOWN_LINK = re.compile(r'\]\(([^)\s]+)\)')
 EXTERNAL = re.compile(r'^(?:[a-zA-Z][a-zA-Z0-9+.-]*:|//|#)')
 TEMPLATED = re.compile(r'[${}+<>]')  # A link put together by a script, which only the page itself can check.
 CODE = {'.html', '.css', '.js', '.py'}  # The files whose links are dependencies; a document's links are not.
 OUT = 'out/'  # The git-ignored output, which a fresh copy lacks and which a page looks for only with a fallback.
+POINTERS = {'a', 'area'}  # The elements whose href the reader follows; every other link of a page loads what it names.
+# A path from the root of a server that serves the repository: at its root, as a local server does, or under
+# /phy_friends/, as GitHub Pages does.
+SERVED = re.compile(r'^/(?:phy_friends(?:/|$))?')
 
 
 def tracked():
@@ -56,17 +66,59 @@ def tracked():
     return [path for path in listing.split('\0') if path and (ROOT / path).is_file()]
 
 
+def css_references(text):
+    """Each url() and @import of a stylesheet, outside its comments."""
+    return [next(group for group in groups if group) for groups in CSS_URL.findall(CSS_COMMENT.sub('', text))
+            if any(groups)]
+
+
+class PageReferences(HTMLParser):
+    """Each reference of a page, as (link, loads), read as a browser reads it: an unquoted attribute counts, and a tag
+    inside a comment or an attribute of the page's own (data-*) does not. loads is False for a link that the reader
+    follows (an a's or an area's href) and True for one that the page loads or shows: a script, a stylesheet, a frame,
+    a picture or a sound, and a url() or @import in its style."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.found, self.in_style = [], False
+
+    def handle_starttag(self, tag, attrs):
+        self.handle_startendtag(tag, attrs)
+        self.in_style = tag == 'style'
+
+    def handle_startendtag(self, tag, attrs):
+        for name, value in attrs:
+            if not value:
+                continue
+            if name in ('href', 'xlink:href', 'src') or (tag, name) in (('object', 'data'), ('video', 'poster')):
+                self.found.append((value.strip(), not (tag in POINTERS and name.endswith('href'))))
+            elif name == 'style':
+                self.found += [(link, True) for link in css_references(value)]
+
+    def handle_endtag(self, tag):
+        self.in_style = False
+
+    def handle_data(self, data):  # A style element's text comes whole, as a browser reads it.
+        if self.in_style:
+            self.found += [(link, True) for link in css_references(data)]
+
+
 def references(path, text):
-    """Each reference that a file makes, as the text of the link."""
+    """Each reference that a file makes, as (link, loads): loads is whether the file loads or shows what the link
+    names, rather than pointing the reader to it. A link to the repository's pages or source written anywhere else in
+    a file, as in a comment or a document, is a pointer."""
     suffix = Path(path).suffix
     found = []
     if suffix == '.html':
-        found += [a or b for a, b in ATTRIBUTE.findall(text)]
-    if suffix in ('.html', '.css'):
-        found += [next(group for group in groups if group) for groups in CSS_URL.findall(text) if any(groups)]
+        parser = PageReferences()
+        parser.feed(text)
+        parser.close()
+        found += parser.found
+    if suffix == '.css':
+        found += [(link, True) for link in css_references(text)]
     if suffix == '.md':
-        found += MARKDOWN_LINK.findall(text)
-    found += [match[0] for match in OWN_URL.finditer(text)]
+        found += [(link, False) for link in MARKDOWN_LINK.findall(text)]
+    found += [(match[0], False) for match in OWN_URL.finditer(text)]
     return found
 
 
@@ -92,17 +144,21 @@ def target(source, link):
 
 
 def links():
-    """Every link from one of the repository's files to a path, as (source, link, target)."""
+    """Every link from one of the repository's files to a path, as (source, link, target, loads): loads is whether the
+    file loads or shows what the link names anywhere it writes the link."""
     found = []
     for source in tracked():
         try:
             text = (ROOT / source).read_text(encoding='utf-8')
         except UnicodeDecodeError:  # A picture, a font or another binary file links nothing.
             continue
-        for link in dict.fromkeys(references(source, text)):
+        uses = {}
+        for link, loads in references(source, text):
+            uses[link] = uses.get(link, False) or loads
+        for link, loads in uses.items():
             path = target(source, link)
             if path is not None:
-                found.append((source, link, path))
+                found.append((source, link, path, loads))
     return found
 
 
@@ -116,7 +172,7 @@ def link_drift(found=None):
     files = set(tracked())
     folders = {folder for path in files for folder in parents(posixpath.dirname(path))}
     problems = []
-    for source, link, path in found if found is not None else links():
+    for source, link, path, _ in found if found is not None else links():
         if path.startswith(('../', '/')) or path == '..':
             problems.append(f'{source}: {link} leaves the repository')
         elif not held(path, files, folders) and not path.startswith(OUT):
@@ -140,11 +196,18 @@ def within(path, folder):
 
 
 def dependency_drift(found=None):
-    """Every link of the library's code that runs against the one way that dependencies run, one line each. A link
-    to the repository's published pages or source is a pointer for the reader, not a dependency."""
+    """Every link of code that runs against the one way that dependencies run, one line each. A link to the
+    repository's published pages or source that a file does not load is a pointer for the reader, not a dependency;
+    outside the library, so is any link that the reader follows, and a link from the root of the site counts as the
+    path that it names in the repository wherever the repository is served."""
     problems = []
-    for source, link, path in found if found is not None else links():
-        if Path(source).suffix not in CODE or not within(source, LIB) or OWN_URL.match(link):
+    for source, link, path, loads in found if found is not None else links():
+        if Path(source).suffix not in CODE or (OWN_URL.match(link) and not loads):
+            continue
+        if not within(source, LIB):
+            outside = not within(source, DEMO) and source != PICK_PAGE and not any(within(source, s) for s in SERVING)
+            if outside and loads and within(SERVED.sub('', path), DEMO):
+                problems.append(f'{source}: {link} lies in demo/, whose one-offs nothing outside it uses but the pick page')
             continue
         if not within(path, LIB):
             problems.append(f'{source}: {link} lies outside the library, which the demos use and never the reverse')

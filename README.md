@@ -106,7 +106,9 @@ New work goes where it will be used from:
   the library or the film kit, but nothing outside `demo/` may use it, so any
   one-off can be deleted without breaking the rest. The pick page is the one
   exception: it shows the spares (`demo/spares/`) to friends, so a spare taken
-  out of `demo/spares/` comes off `pick/index.html` too.
+  out of `demo/spares/` comes off `pick/index.html` too. `python3 tools/pf.py
+  test` fails on any other page that loads a one-off, its code or its page in
+  a frame; a link to a one-off's page is fine.
 
 ## CLI
 

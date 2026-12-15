@@ -875,7 +875,8 @@ SHOWN_TEST = "the inks' contrasts and the data colors that the kit's README and 
 TEST_FILES_TEST = 'test/index.html loads every test file'
 GRAPHITE_TEST = 'every page that draws in pencil loads the graphite filter from lib/style/site/graphite.js'
 LINKS_TEST = 'every local link names a file of the repository'
-DEPENDENCY_TEST = "the library links nothing outside it, and phy's style and dotfiles nothing of the fwiends"
+DEPENDENCY_TEST = ("the library links nothing outside it, phy's style and dotfiles nothing of the fwiends, and nothing outside "
+                   'demo/ but the pick page uses a one-off')
 KIT_TEST = 'the kit keeps every name that the published kit defines'
 DOTFILES_TEST = 'the dotfiles fit any machine: the recommended settings parse, and no file names a home folder'
 CJK_TEST = 'no tracked file holds CJK text, in its name or in its text'
@@ -1162,7 +1163,7 @@ def graphite_drift(found):
     """Every page that pastes a graphite filter of its own, or draws in pencil (it loads the kit's pencil, or puts the
     filter over something itself) without loading lib/style/site/graphite.js, one line each. found is layout.links()."""
     loads = {}
-    for source, _, path in found:
+    for source, _, path, _ in found:
         loads.setdefault(source, set()).add(ROOT / path)
     problems = []
     for page in sorted(source for source in loads if source.endswith('.html')):
@@ -1328,7 +1329,7 @@ def pick_drift(found):
         links = links_to_pick(source, start_tags(text)) if source.endswith('.html') else []
         links += [match[0] for match in SITE_PICK.finditer(text)]
         problems += [f'{source} links to the unlisted pick page: {link}' for link in dict.fromkeys(links)]
-    problems += [f'{source} links to the unlisted pick page: {link}' for source, link, path in found
+    problems += [f'{source} links to the unlisted pick page: {link}' for source, link, path, _ in found
                  if layout.within(path, PICK) and not layout.within(source, PICK)]
     return list(dict.fromkeys(problems))
 

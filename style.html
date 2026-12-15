@@ -709,7 +709,7 @@
     <p class="note">phy breathes and blinks; a hi is two hops, then phy is still again</p>
     <h3>cut to the music</h3>
     <svg class="beats" id="beats" viewBox="0 0 640 128" preserveAspectRatio="xMinYMax meet" role="img"></svg>
-    <p class="note" id="beats-note">every cue written against the music's data, never by ear</p>
+    <p class="note">say hi, cut to Komiku's track (CC0), measured once into phrases and its strongest hits, against which every cue is written, never by ear</p>
     <h3>whose music</h3>
     <ul class="ticks">
       <li><span class="sr">yes: </span>anything a non-commercial film may legally use</li>
@@ -819,7 +819,6 @@
 <script src="lib/fwiends/props/cake.js"></script>
 <script src="lib/fwiends/props/candle.js"></script>
 <script src="lib/fwiends/props/gramophone.js"></script>
-<script src="demo/say-hi/beats.js"></script>
 <script>
   // The drawings: phy alone, alive beside the title and drawn by the library wherever a rule needs a picture, so that
   // every picture is the factory's own and changes as phy's spec does. For screenshots, ?px=..&py=.. (CSS pixels)
@@ -946,13 +945,20 @@
   }
   draw(cell('#motion', 'kept still: the smile'), { pose: E.smile('phy') });
 
-  // Cut to the music: the first phrases of say hi's track, measured once (demo/say-hi/beats.js), with the strongest
-  // hits of its music map, for the cues that want to land on them. A narrow column takes the first three phrases, so that the words keep their size.
-  const B = SayHi.beats, barX = bar => 10 + (bar - 1) * 17, beatsSvg = $('#beats');
+  // Cut to the music: the phrases of the first 36 bars of say hi's track, and the bars of the strongest hits of its
+  // music map in them, for the cues that want to land on them. They are the film's beat map's (demo/say-hi/beats.js),
+  // written out here because nothing outside demo/ uses a one-off. A narrow column takes the first three phrases, so
+  // that the words keep their size.
+  const PHRASES = [
+    { name: 'intro', bars: [1, 4] }, { name: 'theme A', bars: [5, 12] }, { name: 'theme B', bars: [13, 20] },
+    { name: 'theme C', bars: [21, 28] }, { name: 'breakdown', bars: [29, 36] },
+  ];
+  const HITS = [5, 13, 15, 21, 28, 29];
+  const barX = bar => 10 + (bar - 1) * 17, beatsSvg = $('#beats');
   function ruler() {
     const last = beatsSvg.clientWidth < 520 ? 20 : 36;
-    const phrases = B.SECTIONS.filter(s => s.bars[1] <= last);
-    const hits = B.HITS.map(hit => +hit.split('.')[0]).filter(bar => bar <= last);
+    const phrases = PHRASES.filter(s => s.bars[1] <= last);
+    const hits = HITS.filter(bar => bar <= last);
     let marks = '';
     for (let bar = 1; bar <= last + 1; bar++) {
       const starts = phrases.some(s => s.bars[0] === bar) || bar === last + 1;
@@ -973,7 +979,6 @@
   }
   ruler();
   matchMedia('(max-width: 720px)').addEventListener('change', ruler);
-  $('#beats-note').textContent = `say hi, cut to ${B.TRACK.author}'s track (${B.TRACK.licence.replace(' 1.0', '')}), measured once into phrases and its strongest hits, against which every cue is written, never by ear`;
 
   // The fwiends: phy's construction, flat and in pencil, and a prop by the same rules; their colours, each with its
   // one shade, read from the spec; standing up by degrees; the four quarter turns; and a few feelings, each a still
