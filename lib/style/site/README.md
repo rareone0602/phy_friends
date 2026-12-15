@@ -301,7 +301,8 @@ The parts:
   src="signature.svg" alt="">` without it. Beside a page's title, the sign-off
   is a portrait of phy in a signed titleline (`<div class="titleline
   signed">`), whose line runs under the title as well as phy, and which never
-  hides.
+  hides. A formal site uses neither: its title, phy's full legal name, is the
+  signature.
 - **Print:** plain paper. The rules, margin line, tooth, nav and portrait (with
   a signed title's line) drop out; the ink stays.
 
@@ -310,11 +311,14 @@ The parts:
 - **Favicon:** phy's head, drawn for its size rather than shrunk: at 16
   pixels it keeps the ears, the white face and the green eyes, and leaves the
   rest out. It goes on every site phy makes, unless the work is about another
-  character.
+  character or the site is formal (`STYLE.md` §1), which takes a monogram
+  instead: the legal name's initial, in the hand on the paper and drawn for
+  its size in the same way.
 - **Link preview:** the page's own paper, title and characters, set to fill
   `1200×630` with every character at one size, under a title large enough to
   lead at a feed's 300 pixels wide; not a designed card, with no extra text
-  and no logo. A page about phy alone shows the name and its sign-off alone, large.
+  and no logo. A page about phy alone shows the name and its sign-off alone, large;
+  a formal site, the legal name alone, with no sign-off.
 - **README:** GitHub strips CSS, so the style lives in the words, in sentence
   case: a title, one honest line, the preview picture and short plain
   sections. No badges, no emoji and no feature lists.

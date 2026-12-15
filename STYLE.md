@@ -107,12 +107,15 @@ and the slide round it is used.
 **The signature** is the name, in lower case and in the hand, once in a
 work: beside the title or in a corner. A talk, a site and a film are each
 one work, so a chart inside a signed talk is not signed again. Informal work
-(a site, a card, a hobby project) may add a sign-off: phy's avatar, an Eevee
-in the colours of phy's tuxedo cat, seated beside the name; where there is
-no room, as in a favicon, its head alone stands for it, drawn for its size
-rather than shrunk (the kit's README has both). Formal work (a paper, a
-talk, a chart) is signed by the name alone, and a work about other people's
-characters, such as the gallery, leaves the avatar out.
+(a personal site, a card, a hobby project) may add a sign-off: phy's avatar,
+an Eevee in the colours of phy's tuxedo cat, seated beside the name; where
+there is no room, as in a favicon, its head alone stands for it, drawn for
+its size rather than shrunk (the kit's README has both). Formal work (a
+paper, a talk, a chart) is signed by the name alone, and a work about other
+people's characters, such as the gallery, leaves the avatar out. A formal
+site, such as an academic homepage or a CV, is set at `0` on the dial (§3)
+and signed by phy's full legal name, in the hand but not in lower case: no
+avatar, a monogram for its favicon and the name alone in its link preview.
 
 ## 2. words
 
@@ -189,14 +192,15 @@ words to red, which on a working page is only for an error.
 same hand be exact in a diagram and loose in a toy. Each work sets one
 number, `--informal`, by what its reader does (§1): `0` where the reader
 measures, `50` where the reader uses, and up to `100` where the reader
-enjoys, with a hobby project at the top. Running words sit at the work's
-number; the few words written rather than set (titles, headings, notes,
-names) are never neater than `50`. A chart's own words (its axes, ticks and
-labels) are at `0`; its title and its caption belong to the page or the
-slide it sits on. Weight is pressure: everything is light, bold is the
-pencil pressed harder, and there are no italics. Only code (the system
-monospace), print and maths (below) and words in a host that sets its own
-type (a paper's text and maths, a README on GitHub) are in another face.
+enjoys, with a hobby project at the top and a formal site (§1) at the
+bottom. Running words sit at the work's number; the few words written rather
+than set (titles, headings, notes, names) are never neater than `50`. A
+chart's own words (its axes, ticks and labels) are at `0`; its title and its
+caption belong to the page or the slide it sits on. Weight is pressure:
+everything is light, bold is the pencil pressed harder, and there are no
+italics. Only code (the system monospace), print and maths (below) and words
+in a host that sets its own type (a paper's text and maths, a README on
+GitHub) are in another face.
 
 **Print and pencil.** Where a work is a typeset document, or stands for one,
 its record is set in New Computer Modern Book: roman only on a page, on the

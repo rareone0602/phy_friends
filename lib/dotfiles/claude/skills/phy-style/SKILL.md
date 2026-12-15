@@ -41,7 +41,8 @@ Offline, the cached copies are used.
 - Light or dark, less motion and forced colours follow the reader's system; a page never offers a
   switch for light.
 - Sign once, "phy" (`.signature`). The sign-off, phy seated beside the name, is optional and only
-  for informal work; phy's character follows FWIENDS.md.
+  for informal work; phy's character follows FWIENDS.md. A formal site (an academic homepage, a CV)
+  is at `0`, signed by phy's full legal name instead, with no sign-off and a monogram favicon.
 
 Figures (the figures README has the rest):
 <!-- The data colours, written by `python3 tools/dark_sheet.py` from the figures' (lib/style/figures): edit those and run it. -->
