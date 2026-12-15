@@ -58,8 +58,12 @@ instead, in step with the kit (see [Keeping step](#keeping-step)).
 - **The dial:** set `--informal` on `:root` where the work is not at `50`, and
   mark hand-written text with `.hand`.
 - **The dark sheet:** `<meta name="color-scheme" content="light dark">` turns
-  the page to the dark sheet where the reader's system asks for dark; a page
-  made for paper alone says `light`. Print is always on paper.
+  the page to the dark sheet where the reader's system asks for dark, and every
+  page says it (`STYLE.md` §1, the reader's settings). What must stay on paper,
+  a film's stage or a card, is notebook paper laid on the page
+  (`data-paper="notebook"`, [Papers](#papers)), which keeps the paper's inks
+  while the header, the controls and the footer round it turn. Print is always
+  on paper.
 - **The filter** is an SVG filter, which a browser applies only from the
   page's own document, so `graphite.js`, loaded first in the body, writes it
   there; give `filter: url(#graphite)` to whatever it goes over. Without

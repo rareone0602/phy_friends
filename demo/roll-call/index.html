@@ -3,15 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
 <title>roll call · phy's fwiends</title>
 <meta name="description" content="the register, taken in pencil: seven fwiends hop on to the page one at a time and sign in.">
-<meta name="theme-color" content="#fbf9f3">
+<meta name="theme-color" content="#fbf9f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#3d3c39" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="../../lib/style/site/icon.svg" type="image/svg+xml">
 <link rel="icon" href="../../lib/style/site/icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="../../lib/style/site/apple-touch-icon.png">
 <link rel="stylesheet" href="../../lib/style/site/notebook.css">
 <link rel="stylesheet" href="../../lib/style/site/pencil.css">
+<link rel="stylesheet" href="../../lib/style/site/papers.css">
 <link rel="stylesheet" href="../../lib/fwiends/film/film.css">
 <style>
   :root { --informal: 100; }  /* A hobby project sits at the top of the dial (STYLE.md §3). */
@@ -34,7 +36,7 @@
   </header>
 
   <section class="film" aria-label="the film">
-    <div class="stage" role="img"></div>
+    <div class="stage" role="img" data-paper="notebook" data-ruling="plain"></div>
     <div class="doc">
       <noscript><p class="nojs">the film is drawn live, so it needs JavaScript to play.</p></noscript>
       <ul class="meta credits" aria-label="the fwiends' owners"></ul>

@@ -1,6 +1,6 @@
 /* say hi: the film's frame, its pages and the shared components (demo/say-hi/components.js). Load it
-   after lib/style/site/notebook.css. The frame is 1920 by 1080 CSS pixels whether it is filmed or watched; on a
-   page it is scaled to fit the window. */
+   after lib/style/site/notebook.css, pencil.css and papers.css. The frame is 1920 by 1080 CSS pixels whether it is
+   filmed or watched; on a page it is scaled to fit the window. */
 
 /* The face comes from the repository, not a web font service, so that every filming sets the same
    letters, offline. */
@@ -17,7 +17,14 @@ body::before { display: none; }  /* The pages carry their own paper grain. */
 /* The host clips the frame, which is laid out at its full size before it is scaled: unclipped, a phone's
    browser would widen the page to hold it, and the frame would be fitted to that wider page. */
 .sh-host { position: absolute; inset: 0; overflow: hidden; }
-.sh-frame { position: absolute; left: 0; top: 0; overflow: hidden; background: var(--paper); transform-origin: 0 0; }
+/* The frame is notebook paper laid on the page (data-paper="notebook" data-ruling="plain", core.js), so that it keeps
+   the paper's inks where the page turns to the dark sheet, and only the frame's surround and the controls turn. Its
+   pages carry their own grain, so the sheet's is left out. */
+.sh-host > .sh-frame { position: absolute; left: 0; top: 0; overflow: hidden; background: var(--paper); transform-origin: 0 0; }
+.sh-host > .sh-frame::after { content: none; }
+@media screen and (prefers-color-scheme: dark) {
+  :root:has(meta[name="color-scheme"][content~="dark"]) { --frame-bg: var(--paper); }
+}
 .sh-pages, .sh-page, .sh-screen-top, .sh-scenes { position: absolute; inset: 0; }
 .sh-page { overflow: hidden; transform-origin: 50% 50%; }
 .sh-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
@@ -89,10 +96,15 @@ body::before { display: none; }  /* The pages carry their own paper grain. */
   background: rgba(251, 249, 243, .88); padding: 4px 10px; white-space: pre; }
 
 /* ---- Watching on a page */
-.sh-controls { position: fixed; left: 12px; bottom: 10px; display: flex; gap: 10px; align-items: center; z-index: 10;
+.sh-controls { position: fixed; left: 12px; bottom: 10px; margin: 0; display: flex; gap: 10px; align-items: center; z-index: 10;
   font: 300 18px/1 var(--face); color: var(--ink-2); }
 .sh-controls button { font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 14px; cursor: pointer; }
 .sh-time { line-height: 1.3; }  /* It may say, on two lines on a phone, that the music did not load. */
+/* Where the band under the frame cannot hold the controls, they lie in the frame's corner, on its paper, and take its
+   inks (data-paper="notebook", set by the page as it fits the frame), so that they read there whatever the page's
+   scheme. They are written on the frame's paper, not on a sheet of their own. */
+.sh-controls[data-paper] { position: fixed; isolation: auto; background: none; color: var(--ink-2); }
+.sh-controls[data-paper]::after { content: none; }
 html.sh-filming .sh-controls { display: none; }
 /* Without JavaScript the film cannot be drawn, so the line in the controls says so in place of the button, with
    room between its lines where a phone wraps it. */

@@ -55,8 +55,8 @@ SERIES = ['blue', 'red', 'slate', 'ochre', 'pink']  # The data colors' names, in
 TERMINAL_INKS = {'ink': 'ink', 'ink2': 'ink-2', 'ink3': 'ink-3', 'red': 'red', 'rule': 'rule'}
 TERMINAL_SERIES = ['blue', 'slate', 'ochre', 'pink']
 
-# A page turns to the dark sheet only where it declares both schemes, so that pages and films made
-# for paper alone keep it. Print always stays on paper.
+# A page turns to the dark sheet only where it declares both schemes, as the site's pages and films do; what must stay
+# on paper, such as a film's stage, is laid on the page as notebook paper (papers.css). Print always stays on paper.
 OPT_IN = ':root:has(meta[name="color-scheme"][content~="dark"])'
 MEDIA = '@media screen and (prefers-color-scheme: dark)'
 INKS = ['rule', 'margin', 'ink-2', 'ink-3', 'red', 'blue-pencil', 'green']  # The inks that keep their contrast; ink and paper swap.

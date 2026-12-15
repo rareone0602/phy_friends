@@ -413,7 +413,7 @@
 
   // Builds the frame in host: the pages, the screen layer over them, the alarm line and the debug line.
   function buildStage(host) {
-    host.innerHTML = '<div class="sh-frame" role="img"><div class="sh-pages"></div><div class="sh-screen-top"></div>' +
+    host.innerHTML = '<div class="sh-frame" role="img" data-paper="notebook" data-ruling="plain"><div class="sh-pages"></div><div class="sh-screen-top"></div>' +
       '<p class="sh-alarm" hidden></p><div class="sh-debug" hidden></div></div>';
     stage.root = host;
     stage.frame = host.querySelector('.sh-frame');

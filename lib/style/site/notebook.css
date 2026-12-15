@@ -175,9 +175,10 @@ footer a:hover { color: var(--ink); }
   header > .intro { margin-top: 0; }
 }
 
-/* The dark sheet (STYLE.md §3). A page that declares both schemes (<meta name="color-scheme" content="light dark">)
-   turns to it where the reader's system asks for dark: the paper and the ink swap, and every other ink keeps its
-   contrast with the sheet. A page made for paper alone, and any print, stays on paper. */
+/* The dark sheet (STYLE.md §3). A page that declares both schemes (<meta name="color-scheme" content="light dark">),
+   as the site's pages and films do, turns to it where the reader's system asks for dark: the paper and the ink swap,
+   and every other ink keeps its contrast with the sheet. What must stay on paper is laid on the page as notebook
+   paper (papers.css), and any print stays on paper. */
 /* The dark sheet's inks, written by `python3 tools/dark_sheet.py` from the paper's above: edit those and run it. */
 @media screen and (prefers-color-scheme: dark) {
   :root:has(meta[name="color-scheme"][content~="dark"]) { --paper: #3d3c39; --rule: #45505a; --margin: #8b5751; --ink: #fbf9f3; --ink-2: #b4b1a9; --ink-3: #86837a; --red: #fe9c8c; --blue-pencil: #66afe8; --green: #8ca02b; }

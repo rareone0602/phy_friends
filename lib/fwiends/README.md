@@ -697,8 +697,11 @@ title stroke by stroke (`lib/fwiends/src/pen.js`). A page loads, in order,
 `lib/fwiends/characters/cast.js` and `lib/fwiends/film/scene.js`, with
 `lib/fwiends/src/pen.js` and `lib/fwiends/src/title-pen.js` before the scene
 where a title writes itself. A page that shows a film also loads
-`lib/fwiends/film/film.css` after the site's stylesheets and
-`lib/fwiends/film/film.js` after the scene. The films in `demo/` are built
+`lib/fwiends/film/film.css` after the site's stylesheets (`papers.css` among
+them) and `lib/fwiends/film/film.js` after the scene, and lays its stage on the
+page as notebook paper (`<div class="stage" data-paper="notebook"
+data-ruling="plain">`), so that the page follows the reader's light or dark and
+the film stays on paper. The films in `demo/` are built
 this way: `python3 tools/pf.py film demo/roll-call/index.html --draft -o
 out/roll-call.mp4` films one while its friends' owners have yet to agree to
 video.

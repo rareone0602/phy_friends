@@ -1,5 +1,5 @@
 /* A film on a page (the films in demo/, for example): the stage, and the credits and controls under
-   it. Load it after lib/style/site/notebook.css and lib/style/site/pencil.css. */
+   it. Load it after lib/style/site/notebook.css, pencil.css and papers.css. */
 
 /* As in the gallery, the page widens so that the one picture on it can; the header, the text under
    the film and the footer keep to their column. */
@@ -12,6 +12,14 @@ main { max-width: 1720px; }
 .film { container-type: inline-size; margin-top: calc(var(--L) * 2); }
 .stage { height: round(down, 100cqw * 9 / 16, var(--L)); aspect-ratio: 16 / 9; max-width: 100%; }
 :root:not(.pf-filming) .stage { border: 1px solid var(--rule); }
+/* The page follows the reader's light or dark, and the film stays on paper: its stage is notebook paper laid on the
+   page (<div class="stage" data-paper="notebook" data-ruling="plain">, lib/style/site/papers.css), which keeps the
+   paper's inks whatever the page's. The scene draws the rules; the tooth is the page's while the page is on paper,
+   and the sheet's own on the dark sheet, so that the film looks the same on both. */
+.stage[data-paper]::after { content: none; }
+@media screen and (prefers-color-scheme: dark) and (forced-colors: none) {
+  :root:has(meta[name="color-scheme"][content~="dark"]) .stage[data-paper]::after { content: ''; }
+}
 /* The film plays once nine tenths of its stage is in view (film.js), so on a window tall enough the
    stage is no taller than the first screen leaves it under the page's header (eleven rules, with an
    intro of two lines), and the film starts as the page opens. A window under 600px tall, a phone on

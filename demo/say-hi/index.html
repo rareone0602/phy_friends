@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
 <title>say hi · phy's fwiends</title>
 <meta name="description" content="say hi: a music video about the library that draws the fwiends, drawn by the library itself.">
-<meta name="theme-color" content="#fbf9f3">
+<meta name="theme-color" content="#fbf9f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#3d3c39" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="../../lib/style/site/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../lib/style/site/notebook.css">
 <link rel="stylesheet" href="../../lib/style/site/pencil.css">
+<link rel="stylesheet" href="../../lib/style/site/papers.css">
 <link rel="stylesheet" href="say-hi.css">
 </head>
 <body>
@@ -59,6 +61,9 @@
 
     const frame = () => host.querySelector('.sh-frame');
     const music = document.querySelector('.sh-music'), button = document.querySelector('.sh-play'), clock = document.querySelector('.sh-time');
+    const controls = document.querySelector('.sh-controls');
+    const EDGE = { x: 12, y: 10 };  // The controls' distance from the window's corner, or from the frame's on its paper.
+    const ROOM = 4;                 // The least room the band under the frame leaves above and below the controls.
     const lastSource = music.querySelector('source:last-of-type');
     const WAIT_LIMIT = 30;  // Seconds the film waits for its music before saying that it has not come.
     const NO_MUSIC = 'the music did not load, so the film cannot play.';
@@ -67,14 +72,22 @@
     // The music is fetched once the page has loaded, so that it is usually ready before play is pressed.
     addEventListener('load', () => { music.preload = 'auto'; }, { once: true });
 
-    // Scales the frame to the window, centered.
+    // Scales the frame to the window, centered, and places the controls: in the band under the frame where it holds
+    // them, on the page, and otherwise in the frame's corner, laid on its paper, so that they never lie across its edge.
     function fit() {
       const f = frame();
       if (!f) return;
       const scale = Math.min(innerWidth / SH.FRAME.width, innerHeight / SH.FRAME.height);
-      f.style.transform = `translate(${(innerWidth - SH.FRAME.width * scale) / 2}px, ${(innerHeight - SH.FRAME.height * scale) / 2}px) scale(${scale})`;
+      const x = (innerWidth - SH.FRAME.width * scale) / 2, y = (innerHeight - SH.FRAME.height * scale) / 2;
+      f.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+      const height = controls.offsetHeight, below = y >= height + 2 * ROOM;
+      if (below) delete controls.dataset.paper;
+      else controls.dataset.paper = 'notebook';
+      controls.style.left = `${(below ? 0 : x) + EDGE.x}px`;
+      controls.style.bottom = `${below ? Math.min(EDGE.y, (y - height) / 2) : y + EDGE.y}px`;
     }
     addEventListener('resize', fit);
+    new ResizeObserver(fit).observe(controls);  // The clock's line may wrap on a phone, which makes them taller.
 
     // The film follows the music's clock, so it holds still whenever the music does.
     function tick() {
