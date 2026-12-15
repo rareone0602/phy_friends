@@ -16,6 +16,18 @@
     }
   }
 
+  // Runs fn as if the owner of `name` had agreed to the gallery alone, then puts the cast back, so that the consent
+  // checks are tried whoever has agreed to what in lib/fwiends/characters/cast.js.
+  function withGalleryOnly(name, fn) {
+    const entry = PhyFriends.cast.friend(name), agreed = entry.agreed;
+    entry.agreed = ['gallery'];
+    try {
+      return fn();
+    } finally {
+      entry.agreed = agreed;
+    }
+  }
+
   // Everything a frame shows: each cut-out's placement and each rig part's transform.
   function snapshot(el) {
     return [...el.querySelectorAll('.pf-actor, .pf-actor [data-pf]')].map(node =>
@@ -386,23 +398,23 @@
   });
 
   test('the draft stamp shows while a friend on stage has not agreed to the medium', () => {
-    withScene({}, (scene, el) => {
+    withGalleryOnly('kevin', () => withScene({}, (scene, el) => {
       const stamp = el.querySelector('.pf-draft');
       scene.add('phy', { x: 500 });
       assert(stamp.hidden, 'phy alone is not a draft');
       scene.add('kevin', { x: 1100 });
       assert(!stamp.hidden, 'K3V1N makes it a draft');
-    });
+    }));
   });
 
   test('a filmable scene lists the friends whose owners have not agreed to video', () => {
-    withScene({}, scene => {
+    withGalleryOnly('mumuyou', () => withScene({}, scene => {
       scene.add('phy', { x: 400 });
       scene.add('mumuyou', { x: 1100 });
       assertEqual(scene.film({ duration: 2 }), false);
       assertEqual(window.film.duration, 2);
       assertEqual(window.film.unagreed, ['mumuyou']);
-    });
+    }));
   });
 
   test('the credit line names the owners of the friends in frame, in order of appearance', () => {
@@ -431,12 +443,12 @@
   });
 
   test('the film contract reads consent when filmed, not when the film was declared', () => {
-    withScene({}, scene => {
+    withGalleryOnly('kevin', () => withScene({}, scene => {
       scene.add('phy', { x: 400 });
       scene.film({ duration: 2 });
       scene.add('kevin', { x: 1100 });
       assertEqual(window.film.unagreed, ['kevin']);
-    });
+    }));
   });
 
   test('a friend may enter, exit and enter again, and a later move does not bring it back', () => {
