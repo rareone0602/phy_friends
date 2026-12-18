@@ -44,13 +44,14 @@ An app that must run offline or from its own machine is the exception: it
 keeps a copy of the kit, taken whole and kept in step, as the kit's README says.
 `python3 tools/pf.py test` checks that every link resolves, that dependencies
 run one way, that everything derived is up to date, that the kit keeps every
-name a page linking it may use, and that no tracked file holds CJK text.
+name a page linking it may use, and that no tracked file holds CJK text
+but where `STYLE.md` §2 allows Traditional Chinese.
 
 | path | what |
 |---|---|
 | `index.html`, `style.html`, `phy.html`, `preview.png`, `phy-preview.png` | the site: the gallery, with its link preview; the style guide, `STYLE.md` and `FWIENDS.md` drawn by hand, with the kit at work and its dial (`--informal`) to turn; and phy's page, phy's name, signed off, over phy's handles and work, with its link preview |
-| `lib/style/site/` | the kit, phy's CSS library (its README lists the tokens, type, marks and classes): `phy.css` loads `notebook.css`, the paper (and the dark sheet), and `pencil.css`, everything drawn on it; `papers.css`, loaded after them, gives a piece other sheets (graph paper, a score, kraft, tracing paper and more); `graphite.js` writes the graphite filter into a page; `fonts/` holds the faces (Latin subsets of the hand, Shantell Sans, and of the print, New Computer Modern Book renamed PhyPrint, served from the site, not by a font service); and the icons are phy's head |
-| `lib/style/figures/` | the house style for charts, slides and a paper's diagram (its README lists the data colours and the rules): matplotlib styles; `phy-diagram.sty`, for a paper's TikZ diagram (`diagram.tex` is an example); and `fonts/`, the house face, Shantell Sans, with its licence |
+| `lib/style/site/` | the kit, phy's CSS library (its README lists the tokens, type, marks and classes): `phy.css` loads `notebook.css`, the paper (and the dark sheet), and `pencil.css`, everything drawn on it; `papers.css`, loaded after them, gives a piece other sheets (graph paper, a score, kraft, tracing paper and more); `graphite.js` writes the graphite filter into a page; `fonts/` holds the faces (Latin subsets of the hand, Shantell Sans, and of the print, New Computer Modern Book renamed PhyPrint, served from the site, not by a font service) and the licence of the Chinese face, Iansui, which a Chinese page subsets for itself; and the icons are phy's head |
+| `lib/style/figures/` | the house style for charts, slides and a paper's diagram (its README lists the data colours and the rules): matplotlib styles; `phy-diagram.sty`, for a paper's TikZ diagram (`diagram.tex` is an example); and `fonts/`, the house face, Shantell Sans, and its Chinese partner, Iansui, each with its licence |
 | `lib/style/CASEBOOK.md` | phy's finished pieces, one line each: what it is, its idea in one sentence and a link, so that the next piece can do something else |
 | `lib/fwiends/` | the fwiends' library: the factory that draws a friend from its spec, animation, feelings, friends alive on a page, the film kit, the props and the characters; its README is the reference |
 | `lib/dotfiles/` | phy's setup, one set of files for every machine (its README says how to set one up): `vimrc` (Vim 9.1 nearly as it comes, in its own `habamax` colours); Claude Code's recommended settings, its status line, its instructions and the `phy-style` skill, which points every session making something visual to the style guide and inlines the kit into a Claude artifact (`claude/`); and `install.sh`, which links all but the settings from a clone of their own, so that a `git pull` updates them |
@@ -58,7 +59,7 @@ name a page linking it may use, and that no tracked file holds CJK text.
 | `demo/` | one-off pieces, each in its own folder: `index.html` lists the films (`roll-call/`, `card/`, `say-hi/`), which are made with the film kit, and the toys: `scruff/`, on which every friend is picked up by the scruff, swung, carried anywhere on the page and set down there (`lib/fwiends/src/lift.js`, `lib/fwiends/src/carry.js`), and whose script tags `python3 tools/pf.py pages` keeps in step with the cast; `spares/` holds the spares, seven small pieces kept in reserve for the pages, each found by playing with it |
 | `design/` | page mockups: `index.html` lists them (C, the notebook, became the real page; A and B are kept as backups in `design/backup/`) |
 | `tools/pf.py` | CLI: render stills, compare with a reference, export animations, film pages (with sound) and run the tests (headless Chrome + ffmpeg) |
-| `tools/layout.py` | where each part of the repository lives, and the checks that every link resolves, that dependencies run one way and that no tracked file holds CJK text |
+| `tools/layout.py` | where each part of the repository lives, and the checks that every link resolves, that dependencies run one way and that no tracked file holds CJK text where `STYLE.md` does not allow it |
 | `tools/kit_api.py` | the kit's promise to the pages that link it: the check that it keeps every name the published kit defines |
 | `tools/cdp.py` | a small client for the Chrome DevTools Protocol, with which `pf.py` drives headless Chrome for its drawings, films and tests |
 | `tools/firefox.py` | a small client for WebDriver BiDi, with which `pf.py test` measures the print's lines in headless Firefox too |
@@ -78,7 +79,7 @@ name a page linking it may use, and that no tracked file holds CJK text.
 | `STYLE.md` | phy's style guide, a short programme for everything phy makes (five principles and four duties, the words, the kit, pieces and how to work with phy), written to be handed to anyone, or any agent, making something for phy |
 | `FWIENDS.md` | what only this project adds to it: the gallery page, the rules for drawing a friend, and the rules for scenes |
 | `out/` | generated output, git-ignored: `out/<name>/` per character (stills, `compare/`, `anim/`), `out/design/` for page mockups, `out/props/` for the props' sheet, `out/tune.html` for the tuning page to send, `out/scratch/` for experiments |
-| `LICENSE` | the GNU Affero General Public License, version 3, which covers everything here but the fwiends, the font and one set of survey answers (see [Licence](#licence)) |
+| `LICENSE` | the GNU Affero General Public License, version 3, which covers everything here but the fwiends, the fonts and one set of survey answers (see [Licence](#licence)) |
 
 New work goes where it will be used from:
 - **What every friend can do goes in `lib/fwiends/src/`**: a new module is a
@@ -212,7 +213,8 @@ showing it in a frame, opening it full size and naming it as its title does (or 
 frame stands outside the cards), or any file outside `pick/` links to them, and
 while the kit drops a name that the published kit,
 on `origin/main`, defines (`tools/kit_api.py`), and while a tracked file holds
-CJK text, in its name or in its text (`tools/layout.py`). It fails while a line
+CJK text in its name, or in its text anywhere but `STYLE.md` and the words
+(never the scripts or styles) of a page in `lang="zh-TW"` (`tools/layout.py`). It fails while a line
 of print, of the hand or of both mixed, in running text or as a flex item in a
 figure, is not exactly one rule tall with its baseline where the hand's is, or
 the print or the hand is set in another face, in Chrome or in Firefox (measured
@@ -249,6 +251,9 @@ The exceptions:
 - **Shantell Sans** (`lib/style/figures/fonts/`, and its subset in
   `lib/style/site/fonts/`) is under the SIL Open Font License, whose text sits
   next to each copy.
+- **Iansui**, by ButTaiwan (`lib/style/figures/fonts/`, release v1.020, and a
+  Chinese page's own subset of it), is under the SIL Open Font License, whose
+  text, `OFL-Iansui.txt`, sits next to the face and in `lib/style/site/fonts/`.
 - **New Computer Modern Book**, by Antonis Tsolomitis, whose Latin subset in
   `lib/style/site/fonts/` is renamed PhyPrint, as its licence asks of a
   changed copy, is under the GUST Font License (that is, the LaTeX Project

@@ -14,7 +14,9 @@ films in demo/ and the mockups in design/. tools/ and test/ serve both.
   runs a one-off's script or shows its page in a frame uses it; a link that the reader follows to it is a pointer.
 - dotfiles_drift: the dotfiles fit every machine. Claude Code's recommended settings parse, and no dotfile names one
   machine's home folder.
-- cjk_drift: no tracked file holds Chinese, Japanese or Korean text, in its name or in its text.
+- cjk_drift: no tracked file holds Chinese, Japanese or Korean text in its name, nor in its text but where the
+  house allows Traditional Chinese: the words of a page in it (lang="zh-TW", never its scripts or styles) and
+  STYLE.md, which names the house's Chinese face and punctuation.
 """
 import json
 import os
@@ -255,6 +257,11 @@ CJK_RANGES = (
     (0x20000, 0x323AF),  # The ideographs of the supplementary planes.
 )
 CJK = re.compile('[' + ''.join(f'{chr(first)}-{chr(last)}' for first, last in CJK_RANGES) + ']')
+# Where Traditional Chinese is allowed (STYLE.md section 2): the style guide, and the words of a page written in it.
+# A page's scripts and styles are code, and code and data stay free of CJK text everywhere.
+CJK_DOCS = {'STYLE.md'}
+ZH_TW_PAGE = re.compile(r'<html\b[^>]*\blang=["\']?zh-(?:Hant-)?TW\b', re.IGNORECASE)
+PAGE_CODE = re.compile(r'<(script|style)\b.*?</\1\s*>', re.IGNORECASE | re.DOTALL)
 
 
 def code_point(character):
@@ -263,9 +270,11 @@ def code_point(character):
 
 
 def cjk_drift():
-    """Every tracked file whose name or text holds CJK text: one line for a name, and one for each line of text, at
-    its first such character. A file that is not UTF-8 text (a picture, a font) is checked by its name alone. A
-    message gives code points and escapes a name, so that the report holds no CJK text either."""
+    """Every tracked file whose name or text holds CJK text where it is not allowed: one line for a name, and one for
+    each line of text, at its first such character. A name is never allowed it. Text is, in CJK_DOCS and in a page
+    written in Traditional Chinese (ZH_TW_PAGE), whose lines inside a script or a style element are still checked. A
+    file that is not UTF-8 text (a picture, a font) is checked by its name alone. A message gives code points and
+    escapes a name, so that the report holds no CJK text either."""
     problems = []
     for name in sorted(tracked()):
         shown = name.encode('ascii', 'backslashreplace').decode('ascii')
@@ -277,11 +286,22 @@ def cjk_drift():
             text = (ROOT / name).read_text(encoding='utf-8')
         except UnicodeDecodeError:
             continue
+        if name in CJK_DOCS:
+            continue
+        checked = None  # The numbers of the lines to check, or None for every line.
+        if name.endswith('.html') and ZH_TW_PAGE.search(text):
+            checked = set()
+            for block in PAGE_CODE.finditer(text):
+                first = text.count('\n', 0, block.start()) + 1
+                checked.update(range(first, first + block.group().count('\n') + 1))
         for number, line in enumerate(text.split('\n'), 1):
+            if checked is not None and number not in checked:
+                continue
             found = CJK.search(line)
             if found:
                 count = len(CJK.findall(line))
                 more = '' if count == 1 else f', the first of {count}'
                 problems.append(f'{shown}:{number}:{found.start() + 1} holds CJK text ({code_point(found.group())}'
-                                f'{more}): write it in Latin letters or in translation')
+                                f'{more}): write it in Latin letters or in translation, or, in words a reader sees, '
+                                'on a page in Traditional Chinese (lang="zh-TW")')
     return problems

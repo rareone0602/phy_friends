@@ -96,9 +96,13 @@ words few, exact and honest, like a note in the margin.
 - **British English, all the way down:** the spelling (colour, centre, grey,
   programme, -ise) and the idiom as well ("at the weekend", "in hospital",
   "take a decision"); American prose in British spelling is not British
-  English. English only: a name or a quote from another script is written in
-  Latin letters or in translation, and no file holds CJK text, code and data
-  included.
+  English. English is the default: a name or a quote from another script is
+  written in Latin letters or in translation.
+- **Traditional Chinese, when phy asks for it,** is Mandarin as Taiwan writes
+  it: its vocabulary, full-width punctuation (「」，。、) and the glyph forms of
+  Taiwan's Ministry of Education. Code, names and tool identifiers stay as
+  written; a mixed page keeps one language to a sentence. Code, data and
+  English pages hold no CJK text.
 - **Take a view, in the exact word.** Say which is better and why, with
   evidence ("the second method is better: it halves the build time", never
   "both approaches have their merits"). Numbers and names, not adjectives
@@ -154,8 +158,11 @@ running words sit at that number, while written words (titles, headings,
 notes, names) are never neater than `50`. Weight is pressure: everything is
 light (`300`), bold (`600`) is the pencil pressed harder, and there are no
 italics (the served faces have no true italic cut, so a browser would only
-slant them). Only code (system monospace), print and maths (below), and words
-in a host that sets its own type use another face.
+slant them). Chinese is in the hand's partner, **芫荽 Iansui** (OFL, by
+ButTaiwan), a pencil hand to Taiwan's glyph standard, sized to meet the hand;
+it has one weight, so Chinese is stressed by ink or size, never a bolder cut.
+Only code (system monospace), print and maths (below), and words in a host
+that sets its own type use another face.
 
 **Print and pencil.** Typeset records (and formal statements, theorems and
 citations on slides) use New Computer Modern Book, roman only on a page,
@@ -164,7 +171,8 @@ stays in the hand. Print is chosen by what the words are, never by how serious
 the occasion is. Maths uses Computer Modern wherever phy sets the type
 (recipes in `lib/style/figures/README.md` and `lib/style/site/README.md`).
 Fonts live in `lib/style/figures/fonts/` (whole) and `lib/style/site/fonts/`
-(web subsets); keep each licence beside every copy.
+(web subsets; a Chinese page subsets Iansui to its own characters); keep each
+licence beside every copy.
 
 **Marks and the page.** Every mark is a single stroke in an ink, never filled;
 keep the graphite grain off small text and charts. Pages are one column against

@@ -879,7 +879,8 @@ DEPENDENCY_TEST = ("the library links nothing outside it, phy's style and dotfil
                    'demo/ but the pick page uses a one-off')
 KIT_TEST = 'the kit keeps every name that the published kit defines'
 DOTFILES_TEST = 'the dotfiles fit any machine: the recommended settings parse, and no file names a home folder'
-CJK_TEST = 'no tracked file holds CJK text, in its name or in its text'
+CJK_TEST = ('no tracked file holds CJK text in its name, nor in its text but in STYLE.md and in the words of a page '
+            'in Traditional Chinese')
 PICK_TEST = ('the pick page and its drafts are unlisted: each asks search engines to leave it out, and no file outside '
              'pick/ links to them; and each draft has one card on the pick page, by its letter, which shows it, '
              'opens it and names it as its title does')

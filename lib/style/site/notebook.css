@@ -69,8 +69,10 @@
   --green: #7c930c;         /* phy's eye color, one house shade step deeper to hold 3:1: for a work with no color of its own. */
   --band: 4;                /* Blank header band, in rules; the title sits on the first rule. */
   /* One typeface on one dial (STYLE.md §3). --informal sets how informal the work is:
-     0 for a paper's diagram, 50 for a site, 100 for a hobby project. */
-  --face: 'Shantell Sans', 'Shantell Sans stand-in', ui-rounded, system-ui, sans-serif;
+     0 for a paper's diagram, 50 for a site, 100 for a hobby project. Chinese, which neither Latin face has, falls
+     through to Iansui, which a Chinese page serves itself (README: Chinese), then to the systems' Traditional faces. */
+  --face: 'Shantell Sans', 'Shantell Sans stand-in', 'Iansui', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei',
+    ui-rounded, system-ui, sans-serif;
   /* The print, for a typeset record (STYLE.md §3): set it with .print, or font-family: var(--print). */
   --print: 'PhyPrint', 'PhyPrint stand-in', serif;
   --informal: 50;

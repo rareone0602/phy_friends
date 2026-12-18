@@ -13,7 +13,7 @@ instead, in step with the kit (see [Keeping step](#keeping-step)).
 | `notebook.css` | the paper: the tokens, the face and its stand-in, the rules, the margin line, the tooth and the dark sheet |
 | `pencil.css` | everything drawn on the paper; its opening comment lists the classes |
 | `papers.css` | other sheets, optional, loaded after the rest: see [Papers](#papers) |
-| `fonts/` | the faces, each a Latin subset that `tools/font_subset.py` makes, with its licence beside it: the hand, Shantell Sans, about 170 KB with all three axes; and the print, New Computer Modern Book renamed PhyPrint, about 43 KB, with `MANIFEST-PhyPrint.txt`, which says what was changed. They stay beside `notebook.css` |
+| `fonts/` | the faces, each a Latin subset that `tools/font_subset.py` makes, with its licence beside it: the hand, Shantell Sans, about 170 KB with all three axes; and the print, New Computer Modern Book renamed PhyPrint, about 43 KB, with `MANIFEST-PhyPrint.txt`, which says what was changed; and `OFL-Iansui.txt`, the licence of the Chinese face, which a Chinese page subsets for itself ([Chinese](#chinese)). They stay beside `notebook.css` |
 | `graphite.js` | writes the graphite filter into the page |
 | `icon.svg`, `icon-32.png`, `apple-touch-icon.png` | the favicon: phy's head (`tools/site_assets.py` draws them) |
 | `signature.svg` | phy seated, as the sign-off holds it, for a page or a slide without the fwiends' library (`tools/site_assets.py` draws it) |
@@ -223,6 +223,42 @@ page's, as a character does. `style.html` shows each.
 - A title is about 12 letters, what fits on a phone's line. It sits on the
   first rule, with the rule under it left blank for its tails; too long for a
   phone, it shrinks rather than wraps.
+
+### Chinese
+
+A page in Traditional Chinese (`STYLE.md` §2) says `<html lang="zh-TW">` and
+sets its Chinese in Iansui, the hand's partner (`STYLE.md` §3), which
+`--face` names after the two Latin faces, so Latin stays in the hand and only
+what neither has falls through; Noto Sans TC, PingFang TC and Microsoft
+JhengHei follow for a reader without it. The kit serves no Iansui: the whole
+face is 9.4 MB, so each page serves a subset of exactly its own characters,
+beside it with `fonts/OFL-Iansui.txt` (the licence names no reserved name, so
+the subset keeps the name):
+
+```sh
+pip install fonttools brotli
+pyftsubset lib/style/figures/fonts/Iansui-Regular.ttf --text-file=page.html \
+  --layout-features='*' --flavor=woff2 --output-file=fonts/Iansui-page.woff2
+```
+
+```css
+@font-face {
+  font-family: 'Iansui'; font-style: normal; font-weight: 300 800; font-display: swap;
+  src: url('fonts/Iansui-page.woff2') format('woff2');
+  size-adjust: 103.6%; ascent-override: 98.46%; descent-override: 30.89%; line-gap-override: 0%;
+}
+```
+
+- **Size.** Iansui's own Latin has an x-height of `0.468em`; scaled by
+  `103.6%` it meets the hand's `0.485em`, so the characters keep the balance
+  ButTaiwan drew them to against Latin. Its ascent and descent are the
+  hand's divided by that scale, so a line of Chinese, or a word of it among
+  the hand's, sits on its rule by the same `--sit`.
+- **Weight.** Iansui has one weight. Declared across `300 800`, it is never
+  given a synthesised bold: Chinese is stressed by ink or size, and, like the
+  hand, has no italics.
+- Run the subset again whenever the page's words change; a character left
+  out falls back to the system's face.
 
 ## Marks
 

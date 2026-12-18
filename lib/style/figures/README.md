@@ -13,7 +13,7 @@ plt.style.use(['phy.mplstyle', 'phy-print.mplstyle'])   # Print: white, in the h
 |---|---|
 | `phy.mplstyle`, `phy-slides.mplstyle`, `phy-print.mplstyle` | matplotlib: the house style, and its overlays for slides and the web, and for print |
 | `phy-diagram.sty`, `diagram.tex` | TikZ: a paper's main diagram, and an example |
-| `fonts/` | the face, Shantell Sans, for LaTeX, matplotlib and design tools, with its licence |
+| `fonts/` | the faces, each with its licence, for LaTeX, matplotlib and design tools: the hand, Shantell Sans, and its Chinese partner, Iansui (release v1.020, whose name table says Version 1.012; `Iansui-Regular.ttf`, sha256 `7f1aa62e9dcbf40d0ce41a5d3f1e5ea602e66c295778ac6fefb6b84d8ed08bd5`, from the release's `iansui.zip`), whose subsets the web uses (`lib/style/site/README.md`, Chinese) |
 
 **A figure's words.** Its own words (axes, ticks, labels and the words in a
 diagram's boxes) are at `0` wherever it sits, since the reader measures them,

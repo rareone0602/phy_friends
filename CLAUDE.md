@@ -36,7 +36,9 @@ repository keeps them; its fourth, the reader's settings, is the kit's work.
    drawn by hand from `STYLE.md` and `FWIENDS.md`, so a change to a rule it
    pictures redraws the picture. Work is done when `python3 tools/pf.py test`
    passes.
-7. **No CJK text in any file**, code, data and file names included. A name or
-   a quote from another script is written in Latin letters or in translation.
-   `python3 tools/pf.py test` fails on any tracked file that holds some; an
+7. **No CJK text in any file** but where `STYLE.md` §2 allows Traditional
+   Chinese: `STYLE.md` itself and the words of a page in `lang="zh-TW"`. Code,
+   data, file names and English pages hold none; elsewhere a name or a quote
+   from another script is written in Latin letters or in translation.
+   `python3 tools/pf.py test` fails on any tracked file that breaks this; an
    untracked file is yours to check.
