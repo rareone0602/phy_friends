@@ -204,7 +204,9 @@ to break them.
 - **Getting about.** Seated fwiends hop and standing ones walk (gait, cadence
   and inertia live in `anim.js` and `scene.js`; `lib/fwiends/README.md`,
   "Scenes"). They turn with `turnX`, never with a mirror image, which would
-  swap two-coloured eyes and reverse K3V1N's mark. Under reduced motion,
+  swap two-coloured eyes and reverse K3V1N's mark. A friend rolling along a
+  rule rolls on its own outline, from its feet to the tips of its ears and
+  back (`orientMotions.make.rolyPoly`, "Through every angle"). Under reduced motion,
   travel becomes a glide, stance changes cut, and films wait to be played on
   their last frame (music videos wait too, and once played run as filmed).
 

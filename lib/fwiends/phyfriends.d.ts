@@ -521,10 +521,13 @@ declare namespace PhyFriends {
     settle(options?: { q0?: Quat; omega?: Vec3; k?: number; c?: number; free?: number; grip?: number; duration?: number; step?: number }): Clip;
     wrap(degrees: number): number;
   }
-  export type OrientMotion = 'pirouette' | 'rolyPoly' | 'somersault' | 'puzzled' | 'tumble' | 'peek';
+  export type OrientMotion = 'pirouette' | 'rolyPoly' | 'somersault' | 'puzzled' | 'tumble' | 'peek' | 'doubleTake';
   export interface OrientMotionsAPI {
     NAMES: OrientMotion[];
-    make: Record<OrientMotion, () => Clip>;
+    make: Record<Exclude<OrientMotion, 'rolyPoly'>, () => Clip> & {
+      /** One roll to the right on this figure's outline. The final x is its travel in head units. */
+      rolyPoly(spec?: SpecOrName): Clip;
+    };
     clips: Record<OrientMotion, Clip>;
   }
   export interface TurnaroundAPI {

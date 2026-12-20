@@ -33,7 +33,7 @@ classic script (`window.PhyFriends`, or CommonJS), so pages work straight from
 | `lib/fwiends/src/anim.js` | animation: clips of movement (idle, hop, bounce, nod, turning round; and for a friend standing, walk, wave, cheer, jump, dance, stretch, point, beckon, and standing up and sitting down), composition, stacks of timed layers, a browser player, and the hop and the walk by which a friend gets about |
 | `lib/fwiends/src/turnaround.js` | a friend turned through every angle between the quarter turns, and tipped toward or away from the viewer (the pose's `yaw` and `pitch`): each part laid on a round model of the head and the body, bending into the house's own drawing at each quarter |
 | `lib/fwiends/src/orient.js` | a friend's orientation as a unit quaternion: slerp along the shortest arc, an angular velocity integrated, an arcball, swing and twist, and the pose's `yaw`, `pitch` and `roll` read from it continuously, without locking or flipping over the top |
-| `lib/fwiends/src/orient-motions.js` | six movements about all three axes for a friend standing: a pirouette, a roly-poly roll landing dizzy, a tucked somersault landing with a cheer, a puzzled tilt, a tumble once over that lands as it comes upright, and a peek |
+| `lib/fwiends/src/orient-motions.js` | seven movements for a friend standing, including a roll along its own outline and a double take |
 | `lib/fwiends/src/emotion.js` | feelings: happy, excited, laughing, playful, fond, content, relieved, proud, determined, inspired, curious, thoughtful, shy, surprised, confused, flustered, nervous, scared, cross, dizzy, bored, sad, sleepy and asleep, each as a face, a reaction and a held loop, for every friend drawn on the house template; a friend standing adds its arms and a gesture; and the marks over a friend's head, written in the hand or drawn in its line |
 | `lib/fwiends/src/lift.js` | a friend picked up by the scruff: where it is held, how it hangs (limp and drawn long, its legs off the ground, its paws drooping in front of its chest and its tail hanging down), how it swings about the scruff as a damped pendulum driven by the hand that holds it, its loose parts trailing, how it paddles now and then, and how it lands and sits down |
 | `lib/fwiends/src/carry.js` | the friends of a live stage carried by the scruff: picked up by a drag (a finger held a moment), a click or the keyboard, carried anywhere on the page and set down where they are let go of, on the rule under their feet, their name tags going with them, keeping the cast's strip of paper and clear of the page's controls, with a pencil shadow, strokes trailing a fast swing, and the feelings that go with it |
@@ -375,7 +375,8 @@ tail is plush instead, a round thing: edge-on it keeps most of its width
 and its outline turns symmetric there (a tail straightens, a spiral stays one),
 so that it turns over into its mirror image unseen; a tail lying along the
 ground draws in toward its root as it points at the viewer, and one turning
-over the friend from behind draws in to a round tuft. The far horn turns over
+over the friend from behind draws in to a round tuft, its tip upright as it
+changes sides. The far horn turns over
 on its way to side-on, as the far ear does, and stands behind its twin there,
 where the house leaves it out (a horn without a twin sinks behind the head);
 from side-on to behind, the near ear turns over before the far one
@@ -388,6 +389,10 @@ round themselves a little toward symmetric, so that the side they mirror to
 is never seen to change. What lies on the back is drawn on the back of the
 volumes once it faces the viewer, and what lies on the front narrows into the
 edge of the head or the body it goes behind, gone `exit` degrees past side-on.
+A clipped side patch that closes beyond the outline keeps its cut outside it.
+As the near side turns away, the front edge goes round the head and the
+matching curve comes into view on the back. The eyes, cheeks and forward
+marks leave with the face, even a badge high above the crown.
 Glasses ring the eyes and narrow with them, the far arm going round behind the
 head, and leave as the far eye goes behind it (`glasses`); soles narrow to
 nothing over `frontal` degrees. The order of
@@ -419,9 +424,25 @@ follows, and `track(keys)` and `settle({ omega })` make clips of a turn: keys
 of quaternions (or angles) eased between, or a tumble pulled upright by a
 spring, which may let it spin freely for its first `free` seconds, so that it
 is carried over before it is stood up the short way. `lib/fwiends/src/orient-motions.js` (`PhyFriends.orientMotions`) has
-six such movements for a friend standing (`clips.pirouette`, `rolyPoly`,
-`somersault`, `puzzled`, `tumble`, `peek`), each starting and ending facing
-the viewer.
+seven such movements for a friend standing (`clips.pirouette`, `rolyPoly`,
+`somersault`, `puzzled`, `tumble`, `peek`, `doubleTake`). Each starts and ends
+facing the viewer. In the double take the eyes go first, blink and look
+again. The ears and tail trail a fast turn and swing back as it slows.
+Two short arcs of the quaternion give that movement at any time in the clip,
+even on a page where the reader can wind it backwards.
+
+Give a roll the friend it belongs to, as in
+`const roll = PhyFriends.orientMotions.make.rolyPoly('howdi')`.
+The friend tucks in its paws and rolls to the right. For each half-degree,
+the lowest point of the tucked outline sets the height of the centre above
+the rule. An ear lifts it further than a cheek does. Integrating that height
+against the angle in radians gives the distance rolled, so a wider friend
+travels further. Leave room for `roll(roll.duration).x` head units to the
+right of the starting place. The feet stay there through the dizzy recovery.
+The clip carries its own weight (`weighed`) so the player leaves the contact
+alone. In a close-up, follow it by subtracting its `x` from the camera's
+position in head units. The shorthand `clips.rolyPoly` takes phy's outline
+when loaded, otherwise that of the first friend loaded that stands.
 
 ```js
 const O = PhyFriends.orient, rig = PhyFriends.mount(el, 'phy');

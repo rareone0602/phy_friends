@@ -1,6 +1,6 @@
 // Tests of lib/fwiends/src/orient.js, turnaround.js and orient-motions.js: a turn kept as a quaternion is read back as
 // the pose that draws it without locking or flipping, a friend turned freely draws at every angle and meets the
-// house's quarter turns, and the six movements stay smooth and come back to stand.
+// house's quarter turns, and the seven movements stay smooth and come back to stand.
 (function () {
   'use strict';
 
@@ -149,6 +149,101 @@
     }
   });
 
+  test('a clipped side patch keeps its drawn edge on both sides of the back view', () => {
+    const PF = PhyFriends, C = PF.free.core;
+    let checked = 0;
+    for (const name of support.houseFriends()) {
+      const spec = PF.get(name);
+      for (const x of spec.extras || []) {
+        if (x.on !== 'base' || !x.clip || !x.nodes || C.turnGroupOf(x) !== 'sides') continue;
+        const e = C.extentOf(x);
+        if (!e.side || e.w <= spec.head.rx) continue;
+        checked++;
+        const at = yaw => PF.turnaround.make(spec, yaw).extra(x, x.on, 'sides');
+        for (const yaw of [135, 225]) {
+          const patch = at(yaw);
+          assert(patch.show && patch.as.symBy === 0, `${name} mirrors its patch independently of the head at ${yaw}`);
+          const nodes = patch.as.nodes || PF.shapes.shapeNodes(x);
+          for (let i = 0; i < nodes.length; i++) {
+            const p = nodes[i], q = nodes[(i + 1) % nodes.length];
+            if (p.x === q.x && Math.abs(p.y - q.y) > spec.head.ry) {
+              // The closing edge may remain only if it stays wholly outside the head's clip.
+              const [scale, , , , shift] = patch.move.slice(7, -1).split(' ').map(Number);
+              assert(Math.abs(p.x * scale + shift) > spec.head.rx, `${name} exposes a straight cut at ${yaw}`);
+            }
+          }
+        }
+        for (let a = 91; a < 180; a++) {
+          const patch = at(-e.side * a);
+          assert(patch.show, `${name} loses its near patch at ${a}`);
+        }
+      }
+    }
+    assert(checked > 0, 'a friend wears a clipped patch');
+  });
+
+  test('front features leave with the face, even above the crown', () => {
+    const PF = PhyFriends, C = PF.free.core;
+    for (const name of support.houseFriends()) {
+      const spec = PF.get(name);
+      for (const yaw of [120, 135, 165, 195, 225, 240]) {
+        const turn = PF.turnaround.make(spec, yaw);
+        for (const side of ['L', 'R']) {
+          assert(!turn.cheekShows(side) && !turn.eyeShows(side), `${name} shows its ${side} cheek or eye from behind at ${yaw}`);
+        }
+        for (const x of spec.extras || []) {
+          if (x.on === 'hair' && C.turnGroupOf(x) === 'forward') {
+            assert(!turn.extra(x, x.on, 'forward').show, `${name} shows ${x.feature} at ${yaw}`);
+          }
+        }
+      }
+    }
+  });
+
+  test('a roll unrolls the outline without sliding, with the same contact on every seek', () => {
+    const PF = PhyFriends, lengths = [];
+    for (const name of support.houseFriends()) {
+      const spec = PF.get(name), roll = M.make.rolyPoly(spec);
+      assert(A.weighed(roll, { spec }) === roll, 'the player preserves the contact pose');
+      let prev = roll(0), bounce = 0;
+      assert(prev.x === 0 && prev.y === 0, `${name} starts on the rule`);
+      for (let i = 1; i <= 120 * roll.duration; i++) {
+        const p = roll(i / 120), radians = (p.roll - prev.roll) * Math.PI / 180;
+        const center = PF.free.core.spinCentre(spec, PF.standLift(spec) - p.crouch);
+        const arc = (PF.groundOf(spec) - center - (p.y + prev.y) / 2) * radians;
+        assert(p.x >= prev.x && close(p.x - prev.x, arc, 0.12), `${name} slides at ${p.roll} degrees`);
+        bounce = Math.max(bounce, Math.abs(p.y));
+        prev = p;
+      }
+      assert(prev.y === 0 && prev.x > 500 && bounce > 10, `${name} travels over its ears and lands on the rule`);
+      lengths.push(prev.x);
+      const mid = roll(1.12);
+      roll(0.8);
+      assertEqual(roll(1.12), mid, 'a seek gives the same contact');
+    }
+    assert(Math.max(...lengths) - Math.min(...lengths) > 100, 'a longer outline rolls further');
+  });
+
+  // Use the browser's independent measurement when the raster harness is loaded.
+  if (typeof raster !== 'undefined') test('the drawn roll meets the rule on the side, tips and back', async () => {
+    for (const name of support.houseFriends()) {
+      const roll = M.make.rolyPoly(name);
+      for (const t of [0.97, 1.13, 1.25, 1.43, 1.57]) {
+        const pose = { ...A.sample(roll, t), x: 0 };
+        const gap = await raster.lowest(name, pose, { view: { w: 400, h: 400, x: 200, y: 242, scale: 1, rotate: 0 } });
+        assert(Math.abs(gap) < 3, `${name} at ${pose.roll} degrees ends ${gap} units below the rule`);
+      }
+    }
+  });
+
+  test('the double take looks twice and the ears catch up after the turn', () => {
+    const c = M.clips.doubleTake;
+    assert(c(0.46).yaw > 25 && c(0.8).yaw < 0 && c(1.21).yaw > 40, 'a second, further look');
+    assert(c(0.71).blink === 1 && c(1.14).widen > 0.25, 'a blink, then wide eyes');
+    const spin = M.clips.pirouette, lag = t => spin(t).earL - spin(t).earR;
+    assert(lag(1) > 4 && lag(1.64) < 0, 'the ears lag the spin and rebound');
+  });
+
   test('the tumble turns over, and lands as it comes upright', () => {
     const clip = M.clips.tumble, from = pose => O.toAxisAngle(O.fromAngles(pose)).angle;
     let most = 0, landed = null;
@@ -200,7 +295,7 @@
   });
 
   test('every movement starts and ends standing, facing the viewer, and turns smoothly at 30 frames a second', () => {
-    assertEqual(M.NAMES.length, 6);
+    assertEqual(M.NAMES.length, 7);
     for (const name of M.NAMES) {
       const clip = M.clips[name], end = A.sample(clip, clip.duration), start = A.sample(clip, 0);
       assert(clip.duration > 0 && !clip.loop, `${name} is a one-shot`);
