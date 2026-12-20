@@ -148,15 +148,20 @@
 <script src="lib/fwiends/characters/phy/phy.js"></script>
 <script src="lib/fwiends/src/anim.js"></script>
 <script src="lib/fwiends/src/emotion.js"></script>
+<script src="lib/fwiends/src/turnaround.js"></script>
+<script src="lib/fwiends/src/orient.js"></script>
+<script src="lib/fwiends/src/orient-motions.js"></script>
+<script src="lib/fwiends/src/attention.js"></script>
 <script src="lib/fwiends/src/live.js"></script>
 <script src="lib/fwiends/src/pen.js"></script>
 <script src="lib/fwiends/src/signature-pen.js"></script>
 <script>
   // phy, alive beside the title (lib/fwiends/src/live.js): phy watches the cursor and answers a hi, as on the style
-  // guide, and looks at and smiles at one of phy's handles while it is pointed at or focused. The signing, decided in
-  // the head, writes the title with the pen (lib/fwiends/src/signature-pen.js), draws the line under it and has phy
-  // hop in along it from beyond the screen's right edge, over the blank paper rather than the title, and sit. For
-  // screenshots, ?px=..&py=.. (CSS pixels) fixes a simulated pointer.
+  // guide, the eyes leading a turn of the head (lib/fwiends/src/attention.js), and looks down at and smiles at one of
+  // phy's handles while it is pointed at or focused. The signing, decided in the head, writes the title with the pen
+  // (lib/fwiends/src/signature-pen.js), draws the line under it and has phy hop in along it from beyond the screen's
+  // right edge, over the blank paper rather than the title, facing front while in the air, and sit. For screenshots,
+  // ?px=..&py=.. (CSS pixels) fixes a simulated pointer.
   const FONT_TIMEOUT_MS = 1000;  // Should the face take longer to arrive, the title shows without being written.
   // The line takes `line` seconds to draw, and phy sets off once `setOff` of it is drawn. Lengths are in head units, as
   // the gallery's roll call has them: a hop of about `stride`, at most `maxHops` of them, each `height` high (lower
