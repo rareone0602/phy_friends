@@ -61,6 +61,11 @@ declare namespace PhyFriends {
     stepR: number;
     over: string | null;
     facing: number;
+    /** A head-only look in degrees, positive to the right and down. A whole turn takes priority. */
+    headYaw?: number;
+    headPitch?: number;
+    /** From the tail at rest (0) to tucked into the figure's box (1). */
+    tailFold?: number;
     /** Degrees added to facing, drawn through every angle by turnaround.js. */
     yaw: number;
     /** Degrees: positive tips the top of the head toward the viewer (turnaround.js). */
@@ -258,7 +263,7 @@ declare namespace PhyFriends {
     markAt(elapsed: number, remaining: number, options?: { reduced?: boolean; drifting?: boolean }): { opacity: number; rise: number; scale: number };
     inward(name: string): boolean;
     describe(name: string, label: string): string;
-    describeGreeting(label: string): string;
+    describeGreeting(label: string, twirls?: boolean): string;
   }
 
   export interface LiveFriend {
@@ -529,11 +534,34 @@ declare namespace PhyFriends {
       rolyPoly(spec?: SpecOrName): Clip;
     };
     clips: Record<OrientMotion, Clip>;
+    twirl(spec: SpecOrName, side?: number): Clip;
+    notice(spec: SpecOrName, side?: number): Clip;
+    trail(arc: Vec3, mass: { ears: number; tail: number; hair: number }, reach: number): Partial<Pose>;
+  }
+  export interface GazePoint { x: number; y: number }
+  export interface LookFrame {
+    t: number;
+    dt: number;
+    eyes: (GazePoint & { width: number }) | null;
+    target?: GazePoint | null;
+    reading: GazePoint;
+    feeling?: string | null;
+    inward?: boolean;
+    instant?: boolean;
+    blocked?: boolean;
+  }
+  export interface AttentionAPI {
+    readonly CHAIN: Readonly<Record<'delay' | 'rate' | 'lag' | 'threshold' | 'return' | 'line', number>>;
+    aim(eyes: GazePoint & { width: number }, point: GazePoint, reading?: boolean): { yaw: number; pitch: number };
+    follow(spec: SpecOrName): ((pose: Partial<Pose>, frame: LookFrame) => boolean) | null;
+    reach(rig: Rig, clearance?: number): { left: number; right: number };
   }
   export interface TurnaroundAPI {
+    readonly LOOK: Readonly<Record<'yaw' | 'pitch' | 'restYaw' | 'restPitch' | 'step' | 'depth' | 'restDepth', number>>;
+    fits(spec: SpecOrName): boolean;
     TIP: { tip: number; squash: number; nod: number };
     TURNAROUND: { [name: string]: number | [number, number]; over: [number, number] };
-    make(spec: Spec, facing: number, pitch?: number): Record<string, unknown>;
+    make(spec: Spec, facing: number, pitch?: number): Record<string, unknown> | null;
     frameOf(facing: number): Record<string, number>;
     surf(...args: any[]): Record<string, unknown>;
   }
@@ -592,6 +620,7 @@ declare namespace PhyFriends {
   export const pen: PenAPI;
   export const props: PropsAPI;
   export const scene: SceneAPI;
+  export const attention: AttentionAPI;
   export const turnaround: TurnaroundAPI;
   export const orient: OrientAPI;
   export const orientMotions: OrientMotionsAPI;

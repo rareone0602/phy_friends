@@ -26,6 +26,84 @@
   const moving = { reducedMotion: { matches: false } };
   const still = { reducedMotion: { matches: true } };
 
+  test('the reading point stays shallow and the pointer converges, with a pause before a head follows', () => {
+    const { aim, follow, CHAIN } = PF.attention, eyes = { x: 90, y: 50, width: 100 };
+    const point = { x: 500, y: 200 }, reading = { x: -500, y: -200 };
+    const a = aim(eyes, point), b = aim(eyes, reading, true), arc = PF.turnaround.LOOK;
+    assert(a.yaw > 20 && a.pitch > 0 && a.yaw <= arc.yaw && a.pitch <= arc.pitch);
+    assert(b.yaw < -10 && b.pitch < 0 && b.yaw >= -arc.restYaw && b.pitch >= -arc.restPitch);
+    const look = follow('phy');
+    function at(i, target) {
+      const p = {};
+      look(p, { t: i / 60, dt: 1 / 60, eyes, target, reading });
+      return p;
+    }
+    for (let i = 0; i <= 60; i++) at(i, eyes);
+    assert(at(61, { x: 109, y: 50 }).headYaw === 0, 'eyes alone near the middle');
+    for (let i = 62; i < 62 + 60 * CHAIN.delay; i++) assert(at(i, point).headYaw === 0, 'eyes first');
+    for (let i = 67; i <= 95; i++) {
+      const p = at(i, point);
+      assert(p.headYaw > 0 && p.headYaw <= a.yaw + arc.step && Math.abs(p.tail) <= 9);
+    }
+    for (let i = 96; i <= 152; i++) assert(at(i, null).headYaw > 20, 'hold on leaving');
+    for (let i = 153; i < 220; i++) at(i, null);
+    assert(at(220, null).headYaw < -10, 'back to reading');
+  });
+
+  test('the first frame and travel stay frontal, and a look grows in only after arrival', () => {
+    withStage(['phy', 'claude'], moving, (stage, [phy, other]) => {
+      phy.watch = other.watch = () => ({ x: 5000, y: 5000 });
+      stage.draw(0);
+      assert(!phy.rig.pose.headYaw);
+      phy.arrival = {};
+      for (let i = 1; i < 10; i++) stage.draw(i / 10);
+      assert(!phy.rig.pose.headYaw);
+      phy.arrival = null;
+      for (let i = 10; i <= 25; i++) stage.draw(i / 10);
+      assert(phy.rig.pose.headYaw > 20 && phy.rig.pose.headPitch > 5);
+      assert(!other.rig.pose.headYaw && other.rig.pose.lookX > 0 && !PF.attention.follow(other.spec));
+    });
+  });
+
+  test('a fixed pointer turns heads immediately, a hi draws plain looks, and keeping still cuts a twirl short', () => {
+    const reducedMotion = { matches: false };
+    withStage(['phy', 'howdi'], { reducedMotion, pointer: { x: 4000, y: -4000 } }, (stage, [phy, howdi]) => {
+      stage.draw(0);
+      assert(phy.rig.pose.headYaw > 20 && phy.rig.pose.headPitch < -5);
+      howdi.hi();
+      stage.draw(0.4);
+      assert(phy.rig.pose.headPitch > 5 && !phy.feeling);
+      phy.watch = () => ({ x: -3000, y: 0 });
+      stage.draw(0.5);
+      assert(phy.rig.pose.headYaw < -20, 'an explicit watch takes precedence');
+      stage.draw(1.4);
+      howdi.hi();
+      stage.draw(1.87);
+      assert(Math.abs(Math.abs(howdi.rig.pose.yaw) - 180) < 1);
+      reducedMotion.matches = true;
+      stage.draw(1.89);
+      for (const f of [phy, howdi]) {
+        const p = f.rig.pose;
+        assert(!p.headYaw && !p.headPitch && !p.yaw && !p.tailFold && !p.y, 'face only');
+      }
+    });
+  });
+
+  test('only the nearest sleeper takes a second look on a pointer wake', () => {
+    withStage(['phy', 'howdi', 'claude'], { ...moving, doze: 1 }, (stage, friends) => {
+      const seen = [];
+      for (const f of friends) {
+        const play = f.play;
+        f.play = (...args) => { seen.push(f.name); return play(...args); };
+      }
+      for (let t = 0; t <= 30; t += 0.5) stage.draw(t);
+      assert(friends[0].rig.pose.headPitch >= 8, 'nod in sleep');
+      const { left, top, width, height } = friends[1].box.getBoundingClientRect();
+      stage.noteInput({ x: left + width / 2, y: top + height / 2 });
+      assertEqual(seen, ['howdi']);
+    });
+  });
+
   test('a stroke is two turns of the pointer within a moment, each after a few pixels', () => {
     const strokes = L.strokeDetector();
     const along = (xs, step = 0.1) => xs.map((x, i) => strokes.move(x, i * step)).at(-1);
@@ -81,7 +159,7 @@
       stage.draw(2.6);
       assert(howdi.hi(), 'the third hi');
       assertEqual(howdi.feeling, 'shy');
-      assertEqual(said, ['Howdi hops twice.', 'Howdi hops twice.', 'Howdi goes shy.']);
+      assertEqual(said, ['Howdi hops twice.', 'Howdi twirls.', 'Howdi goes shy.']);
       stage.draw(2.6 + L.SHY.seconds - 0.2);
       assert(!howdi.hi(), 'a hi while shy is ignored');
       assertEqual(howdi.feeling, 'shy', 'still shy, not hopping for joy');
@@ -317,6 +395,7 @@
       assert(phy.focused, 'phy is focused from the keyboard');
       for (let t = 0; t <= 1.2; t += 0.1) stage.draw(t);
       assert(howdi.rig.pose.lookY > 0.3 && yuda.rig.pose.lookY < -0.3, 'the others look at phy, below and above them');
+      assert(howdi.rig.pose.headPitch > 0 && yuda.rig.pose.headPitch < 0, 'heads follow the keyboard too');
       box.dispatchEvent(new FocusEvent('blur'));
     });
   });

@@ -33,7 +33,8 @@ classic script (`window.PhyFriends`, or CommonJS), so pages work straight from
 | `lib/fwiends/src/anim.js` | animation: clips of movement (idle, hop, bounce, nod, turning round; and for a friend standing, walk, wave, cheer, jump, dance, stretch, point, beckon, and standing up and sitting down), composition, stacks of timed layers, a browser player, and the hop and the walk by which a friend gets about |
 | `lib/fwiends/src/turnaround.js` | a friend turned through every angle between the quarter turns, and tipped toward or away from the viewer (the pose's `yaw` and `pitch`): each part laid on a round model of the head and the body, bending into the house's own drawing at each quarter |
 | `lib/fwiends/src/orient.js` | a friend's orientation as a unit quaternion: slerp along the shortest arc, an angular velocity integrated, an arcball, swing and twist, and the pose's `yaw`, `pitch` and `roll` read from it continuously, without locking or flipping over the top |
-| `lib/fwiends/src/orient-motions.js` | seven movements for a friend standing, including a roll along its own outline and a double take |
+| `lib/fwiends/src/orient-motions.js` | seven movements for a friend standing, including a roll along its own outline and a double take, and two movements in either stance |
+| `lib/fwiends/src/attention.js` | the point a stage watches, the turn of each head towards it and the space to leave either side of a seated friend |
 | `lib/fwiends/src/emotion.js` | feelings: happy, excited, laughing, playful, fond, content, relieved, proud, determined, inspired, curious, thoughtful, shy, surprised, confused, flustered, nervous, scared, cross, dizzy, bored, sad, sleepy and asleep, each as a face, a reaction and a held loop, for every friend drawn on the house template; a friend standing adds its arms and a gesture; and the marks over a friend's head, written in the hand or drawn in its line |
 | `lib/fwiends/src/lift.js` | a friend picked up by the scruff: where it is held, how it hangs (limp and drawn long, its legs off the ground, its paws drooping in front of its chest and its tail hanging down), how it swings about the scruff as a damped pendulum driven by the hand that holds it, its loose parts trailing, how it paddles now and then, and how it lands and sits down |
 | `lib/fwiends/src/carry.js` | the friends of a live stage carried by the scruff: picked up by a drag (a finger held a moment), a click or the keyboard, carried anywhere on the page and set down where they are let go of, on the rule under their feet, their name tags going with them, keeping the cast's strip of paper and clear of the page's controls, with a pencil shadow, strokes trailing a fast swing, and the feelings that go with it |
@@ -403,8 +404,17 @@ Pitch is drawn softly: the friend is foreshortened top to bottom about the
 middle of its figure, its layers slide by their depth as a nod does, and its
 ears foreshorten with it; past about 50° (`turnaround.TIP.tip`) it tips no further, since
 a friend seen from straight above or below no longer reads as itself. A mounted
-rig turned freely draws every pose afresh, rather than reusing a quarter's
-nodes.
+rig keeps its drawing at a given angle through every breath and blink.
+A change of whole-body angle can change which part covers which, so the rig
+changes drawings then. The model remembers up to 32 such projections.
+
+For a look, give the pose `headYaw` and `headPitch` in degrees. These turn
+the head alone, to the right and down for positive angles. A whole turn
+takes precedence. Within `turnaround.LOOK` (27° either way and 10° up or
+down), the paws stay put, both ears keep their fronts and the marks,
+outlines and clips move on the same nodes. The model remembers up to 112
+head projections, enough for the live half-degree steps. A friend for which
+`turnaround.fits(spec)` is false stays facing the reader.
 
 Three angles added or interpolated lock up near a pitch of 90°, where yaw and
 roll turn about the same axis, and flip half way round on the way over the top.
@@ -430,6 +440,15 @@ facing the viewer. In the double take the eyes go first, blink and look
 again. The ears and tail trail a fast turn and swing back as it slows.
 Two short arcs of the quaternion give that movement at any time in the clip,
 even on a page where the reader can wind it backwards.
+
+Two clips leave the stance to the page. `orientMotions.twirl(spec, side)`
+folds the tail in (`tailFold` from 0 to 1), turns once in the air and
+lets it out on landing. `orientMotions.notice(spec, side)` looks twice
+with the head. A negative side starts towards the left. Both are empty
+for a friend that cannot turn. The stage and clips share
+`orientMotions.trail([pitch, yaw, roll], mass, reach)`, which gives the
+ears, hair and tail their lag from a short arc in degrees, the masses
+from `anim.massesOf` and the ear swing in degrees.
 
 Give a roll the friend it belongs to, as in
 `const roll = PhyFriends.orientMotions.make.rolyPoly('howdi')`.
@@ -820,7 +839,7 @@ Every field is optional:
   blush, flush, eyes: 'open' | 'happy' | 'closed' | 'squint' | 'swirl', eyeL, eyeR,
   mouth: 'none' | 'w' | 'smile' | 'frown' | 'o' | 'v' | 'flat' | 'wobble' | 'open', show: 'laptop side',
   stance: 'sit' | 'stand', rise, crouch, lean, tip, armL, armR, elbowL, elbowR, legL, legR, stepL, stepR, over: 'armL armR',
-  facing: 0 | 90 | 180 | 270, yaw, pitch, roll }
+  facing: 0 | 90 | 180 | 270, yaw, pitch, roll, headYaw, headPitch, tailFold }
 ```
 
 `squash` stretches (+) or squashes (−) the friend about the ground: the body
@@ -1119,6 +1138,34 @@ const stage = PhyFriends.live.stage({ announcer: document.querySelector('.announ
 stage.add(document.querySelector('.portrait'), 'phy', { label: 'phy' });
 stage.start();
 ```
+
+For heads that turn with the eyes, load `turnaround.js`, `orient.js`,
+`orient-motions.js` and `attention.js` after the core, animation and
+emotion scripts and before making the stage. Without attention the stage
+keeps its small turn by parallax.
+
+Each head looks first where `watch` asks, then at a greeting, the pointer
+or finger, or the friend with keyboard focus, in that order. Left alone,
+the heads turn towards the middle of the stage, 38% down the window,
+within 21° either way and 7° up or down. The eyes lead by 80 ms. A small
+glance moves only the eyes. The head holds a departed point for 1.2 s.
+A look grows in after arrival and a scroll changes it on fours.
+Keeping still brings the head straight back to the front.
+
+On the second hi of a run a friend that turns twirls once
+(`emotion.describeGreeting(label, true)`). The others watch with plain
+faces. The third hi turns it shyly away. A stroke tips the head towards
+the hand and sleep tips it forwards. On waking to a pointer, only the
+nearest visible sleeper looks twice.
+
+`attention.aim(eyes, point, reading)` gives the angles from client
+coordinates and the box width in `eyes.width`. `attention.follow(spec)`
+gives each friend its own function of a pose and a frame (or null for a
+friend that cannot turn). It adds the look to the pose and says whether
+it needs another frame at once. `attention.reach(rig, clearance)` measures
+how far the seated body and tail extend beyond either side of the box
+in head units, adding clearance on a side they cross. Measure at rest.
+The head leaves them in place and the twirl draws them inside the box.
 
 Each friend rests on the bottom edge of its box, seated unless it is added
 with `stance: 'stand'`; then it stays standing through a hi or a feeling, and

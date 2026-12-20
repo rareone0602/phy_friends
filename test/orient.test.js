@@ -294,6 +294,42 @@
     }
   });
 
+  test('seated friends meet every quarter exactly and keep their front paws in a look', () => {
+    const PF = PhyFriends, { yaw, pitch } = PF.turnaround.LOOK;
+    for (const name of support.houseFriends()) {
+      const spec = PF.get(name), draw = pose => PF.render(spec, { pose, uid: 'check', pencil: false });
+      for (const facing of [0, 90, 180, 270]) assert(draw({ facing }) === draw({ yaw: facing }), `${name} at ${facing}`);
+      const feet = p => ['pawL', 'pawR', 'footL', 'footR'].map(k => PF.poseState(spec, p).transform[k]);
+      const rest = feet({});
+      for (const a of [-yaw, -13, -12, 0, 12, 13, yaw]) {
+        const pose = { headYaw: a, headPitch: a * pitch / yaw };
+        assertEqual(feet(pose), rest, `${name} moves its paws at ${a}`);
+        assert(!/NaN|Infinity|undefined/.test(draw(pose) + draw({ yaw: a, pitch: pose.headPitch })), `${name} at ${a}`);
+      }
+    }
+  });
+
+  test('a twirl leaves the ground for one turn and a double take leaves the stance alone', () => {
+    for (const name of PhyFriends.list()) {
+      for (const dir of [-1, 1]) {
+        const spin = M.twirl(name, dir), look = M.notice(name, dir);
+        if (!PhyFriends.turnaround.fits(name)) {
+          assertEqual([spin(0.3), look(0.4)], [{}, {}]);
+          continue;
+        }
+        assert(close(spin(0).yaw, 0) && close(spin(spin.duration).yaw, 360 * dir), `${name} turns once`);
+        assert(Math.abs(spin(0.47).yaw - 180 * dir) < 1 && spin(0.47).y < -24, `${name} turns in the air`);
+        assert(look(0.17).headYaw * dir > 0 && look(0.34).headYaw * dir < 0 && look(0.58).headYaw * dir > 0);
+        for (const clip of [spin, look]) {
+          for (let i = 0; i <= 32; i++) {
+            const pose = clip(i / 30);
+            assert(!('stance' in pose) && Object.values(pose).every(v => typeof v !== 'number' || Number.isFinite(v)));
+          }
+        }
+      }
+    }
+  });
+
   test('every movement starts and ends standing, facing the viewer, and turns smoothly at 30 frames a second', () => {
     assertEqual(M.NAMES.length, 7);
     for (const name of M.NAMES) {

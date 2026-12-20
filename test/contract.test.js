@@ -95,6 +95,11 @@
       { stance: 'stand', facing: 90, over: 'armR', armR: 150, elbowR: -30, mouth: 'open' },
       { stance: 'sit', facing: 180, tail: 20, rise: 0.3 },
       { stance: 'stand', facing: 270, armL: 60, lookX: 0.5, blink: 0.4 },
+      { stance: 'sit', yaw: 17, pitch: 5 },
+      { stance: 'sit', yaw: 17, pitch: 5, eyes: 'happy', earL: 10, tail: 5 },
+      { headYaw: 20, headPitch: 5 },
+      { headYaw: -24, headPitch: -6, eyes: 'happy', earR: -10, tail: 9 },
+      { headYaw: 0, headPitch: 0 },
       { stance: 'sit', facing: 0, earL: 10 },
     ];
     withBoxSync(box => {
@@ -136,6 +141,97 @@
       }
     });
     assertEqual(over, [], 'the friends whose idle writes more than IDLE_WRITES allows');
+  });
+
+  // Check child lists as well as attribute writes. Replacing the whole drawing can otherwise
+  // look cheaper than a single transform. Both kinds of turn must keep their nodes at rest.
+  const TURN_WRITES = 48;
+  test('a turned idle stays within IDLE_WRITES and a live look keeps the same drawing across the arc', () => {
+    const over = [];
+    withBoxSync(box => {
+      for (const name of houseFriends()) {
+        const idle = A.idleOf(name), rig = PF.mount(box, name, { bitmap: false, pencil: false });
+        const observer = new MutationObserver(() => {});
+        observer.observe(rig.svg, { attributes: true, childList: true, subtree: true });
+        function check(limit, label) {
+          const writes = observer.takeRecords();
+          if (writes.length > limit || writes.some(w => w.type === 'childList')) over.push([name, label, writes.length]);
+        }
+        for (const angle of [{ yaw: -17, pitch: 4 }, { headYaw: 14, headPitch: -6 }]) {
+          const at = t => A.sample(A.addIdle({ ...angle }, idle, t));
+          rig.setPose(at(0), true);
+          observer.takeRecords();
+          for (let i = 1; i <= 15; i++) rig.setPose(at(i / 15), true);
+          check(IDLE_WRITES.sit, JSON.stringify(angle));
+        }
+        const { yaw, pitch } = PF.turnaround.LOOK;
+        rig.setPose({ headYaw: -yaw, headPitch: -pitch }, true);
+        observer.takeRecords();
+        for (let a = -yaw + 1; a <= yaw; a++) {
+          rig.setPose({ headYaw: a, headPitch: a * pitch / yaw }, true);
+          check(TURN_WRITES, a);
+        }
+        observer.disconnect();
+        rig.destroy();
+      }
+    });
+    assertEqual(over.slice(0, 10), [], 'idle or moving heads over budget');
+  });
+
+  test('the page keeps one paper outline in step with a look, even after a whole turn', () => {
+    withBoxSync(box => {
+      for (const name of houseFriends()) {
+        const rig = PF.mount(box, name, { bg: 'page', bitmap: false, pose: { headYaw: -15 } });
+        const paper = rig.svg.querySelector('g.pf-cutout');
+        assert(paper && !paper.querySelector('[id], [data-pf]'), name);
+        for (const pose of [{ headYaw: 11 }, { yaw: 158 }, { headYaw: -24, headPitch: 10, tilt: 4 }]) {
+          rig.setPose(pose, true);
+          if (pose.yaw) continue;
+          assert(paper === rig.svg.querySelector('g.pf-cutout'), name);
+          const pencil = rig.svg.querySelector('[id$="-drawing"]');
+          assertEqual(paper.firstElementChild.getAttribute('transform'), rig.parts.root.getAttribute('transform'));
+          for (const n of paper.querySelectorAll('[data-pf-d^="look-"]')) {
+            const twin = pencil.querySelector(`[data-pf-d="${n.getAttribute('data-pf-d')}"]`);
+            assertEqual(n.getAttribute('d'), twin.getAttribute('d'), name);
+          }
+        }
+        rig.destroy();
+      }
+    });
+  });
+
+  test('a seated look keeps every foot on the rule and the seated turn stays grounded across the arc', async () => {
+    const { yaw, pitch } = PF.turnaround.LOOK;
+    for (const name of houseFriends()) {
+      for (const a of [-yaw, -13, 0, 13, yaw]) {
+        for (const pose of [{ headYaw: a, headPitch: a * pitch / yaw }, { yaw: a }]) {
+          const below = await raster.lowest(name, pose);
+          assert(Math.abs(below) <= ON_GROUND, `${name} at ${JSON.stringify(pose)} is ${below} units below its rule`);
+        }
+      }
+    }
+  });
+
+  test('the body and folded tail fit the seated box throughout the turn in the air', () => {
+    withBoxSync(box => {
+      for (const name of houseFriends()) {
+        const view = PF.standingView(name), rig = PF.mount(box, name, { view, bitmap: false, pencil: false });
+        const slot = box.getBoundingClientRect(), clip = PF.orientMotions.twirl(name);
+        const atRest = PF.attention.reach(rig, 6);
+        for (let i = 0; i <= 32; i++) {
+          const pose = clip(i / 30);
+          rig.setPose(pose, true);
+          const reach = PF.attention.reach(rig);
+          assert(reach.left <= atRest.left && reach.right <= atRest.right, `${name} reaches out of its place at frame ${i}`);
+          if (pose.tailFold !== 1) continue;
+          for (const part of ['body', 'tail']) if (rig.parts[part]) {
+            const r = rig.parts[part].getBoundingClientRect();
+            assert(r.left >= slot.left && r.right <= slot.right, `${name}'s ${part} at ${pose.yaw}`);
+          }
+        }
+        rig.destroy();
+      }
+    }, PF.STANDING_BOX);
   });
 
   test('every friend of the house turns to each quarter, sitting and standing, in finite numbers, and keeps its parts', () => {

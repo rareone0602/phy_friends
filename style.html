@@ -53,6 +53,8 @@
   .doc .set.ends { align-items: end; }
   .doc .set.turns { grid-template-columns: repeat(6, 1fr); column-gap: 0.4em; }
   @media (max-width: 720px) { .doc .set.turns { grid-template-columns: repeat(3, 1fr); } }
+  .doc #watching { grid-template-columns: repeat(3, 1fr); max-width: calc(15 * var(--L)); margin: var(--L) auto 0; gap: 0; }
+  #watching .pic svg { margin: 0 auto; right: 0; }
   .roll-strip { position: relative; height: calc(7 * var(--L)); top: calc(-1 * var(--lift)); }
   .roll-strip svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   @media (max-width: 720px) { .roll-strip { height: calc(4 * var(--L)); } }
@@ -768,6 +770,8 @@
     </div>
     <h3>turning: four drawn, the rest worked out</h3>
     <div class="set turns" id="turns"></div>
+    <div class="set compose" id="watching" role="img" aria-label="three seated views of phy looking towards the middle of the rule"></div>
+    <p class="note">the eyes go first, then the head. the paws stay put</p>
     <div id="rolling" hidden>
       <div class="roll-strip" role="img" aria-label="phy rolls along one rule, from feet to ears and back to feet"></div>
       <p class="note">a roll follows the outline, right down to the tips of the ears</p>
@@ -823,6 +827,7 @@
 <script src="lib/fwiends/src/orient.js"></script>
 <script src="lib/fwiends/src/orient-motions.js"></script>
 <script src="lib/fwiends/src/emotion.js"></script>
+<script src="lib/fwiends/src/attention.js"></script>
 <script src="lib/fwiends/src/live.js"></script>
 <script src="lib/fwiends/src/workings.js"></script>
 <script src="lib/fwiends/film/props.js"></script>
@@ -1021,6 +1026,10 @@
   $('#rise-to').addEventListener('input', event => riser.setPose({ stance: 'sit', rise: +event.target.value }));
   const quarters = { 0: 'facing you', 90: 'side-on', 180: 'away', 270: 'the other side' };
   for (let yaw = 0; yaw < 360; yaw += 30) draw(cell('#turns', quarters[yaw] || ''), { view: tall, pose: { yaw, stance: 'stand' } });
+  const arc = PhyFriends.turnaround.LOOK;
+  for (const side of [1, 0, -1]) {
+    draw(cell('#watching', '', 4), { pose: { headYaw: side * arc.yaw, headPitch: side ? arc.pitch : -arc.pitch, lookX: side * 0.5 } });
+  }
   // The four instants share a camera. Each drawing takes both its height and its distance from the roll.
   const roll = PhyFriends.orientMotions.make.rolyPoly('phy');
   const strip = { w: 1200, h: 352, x: 134, y: 352 - ground, scale: 1, rotate: 0 };

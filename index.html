@@ -124,6 +124,8 @@
   .rig:focus-visible::after { content: ''; position: absolute; pointer-events: none; border: 1.5px dashed var(--ink-2); border-radius: 3px;
     inset: -5.5px calc(var(--size) * var(--past-right) * -1 - 4px) -5.5px calc(var(--size) * var(--past-left) * -1 - 4px); }
   .rig svg { display: block; width: 100%; height: auto; overflow: visible; }
+  /* Composite the moving pencil separately from the rule and its caption. */
+  .rig > svg:has(> g.pf-cutout) { will-change: transform; }
   /* The roll call (FWIENDS.md). A friend not yet called is invisible and ignores the pointer, though
      the keyboard can still reach it; one on its way is drawn over the empty places it crosses. While
      the roll call lasts, the page clips sideways, so that a friend coming from beyond the screen's edge
@@ -479,6 +481,10 @@
 <script src="lib/fwiends/characters/claude/claude.js"></script>
 <script src="lib/fwiends/src/anim.js"></script>
 <script src="lib/fwiends/src/emotion.js"></script>
+<script src="lib/fwiends/src/turnaround.js"></script>
+<script src="lib/fwiends/src/orient.js"></script>
+<script src="lib/fwiends/src/orient-motions.js"></script>
+<script src="lib/fwiends/src/attention.js"></script>
 <script src="lib/fwiends/src/live.js"></script>
 <script src="lib/fwiends/src/pen.js"></script>
 <script src="lib/fwiends/src/title-pen.js"></script>
@@ -577,7 +583,7 @@
   const friends = [...document.querySelectorAll('.friend')].map(mountFriend);
   knowTheirPeople(friends);
   showWorkingsOnRequest(friends);
-  fitSlots(friends, disclaimerArrow(friends.find(friend => friend.name === 'claude')));
+  fitSlots(friends, disclaimerArrow(friends.find(friend => !friend.fits)));
   stage.start();
   rollCall = opening ? callTheRoll() : null;
   if (opening) {
@@ -664,7 +670,7 @@
   function knowTheirPeople(friends) {
     for (const friend of friends) {
       const credits = [friend.element.querySelector('.credit'), ...document.querySelectorAll(`[data-credit="${friend.name}"]`)];
-      if (friend.name === 'claude') credits.push(document.querySelector('.disclaimer .machine'));
+      if (!friend.fits) credits.push(document.querySelector('.disclaimer .machine'));
       for (const credit of credits.filter(Boolean)) attend(friend, credit);
     }
   }
@@ -719,7 +725,7 @@
     for (const friend of friends) {
       const written = getComputedStyle(friend.element);
       friend.reach = { left: Number(written.getPropertyValue('--reach-left')), right: Number(written.getPropertyValue('--reach-right')) };
-      friend.drawnReach = drawnReach(friend);
+      friend.drawnReach = PhyFriends.attention.reach(friend.rig, SLOT_CLEARANCE);
     }
     const fit = () => {
       if (faceArrived) widenSlots(friends);
@@ -757,20 +763,6 @@
     });
     const label = Math.max(0, (Math.max(...lines) + LABEL_GAP) / 2 - box * (1 - SLOT.overlap) / 2) / unit;
     return { left: Math.round(Math.max(label, drawnReach.left)), right: Math.round(Math.max(label, drawnReach.right)) };
-  }
-
-  // How far the friend's body and tail extend past its box on each side, in head units.
-  function drawnReach({ rig }) {
-    const boxRect = rig.el.getBoundingClientRect(), unit = rig.el.offsetWidth / SLOT.box;
-    let left = boxRect.left, right = boxRect.right;
-    for (const part of ['body', 'tail']) if (rig.parts[part]) {
-      const partRect = rig.parts[part].getBoundingClientRect();
-      left = Math.min(left, partRect.left); right = Math.max(right, partRect.right);
-    }
-    return {
-      left: (boxRect.left - left) / unit + (left < boxRect.left ? SLOT_CLEARANCE : 0),
-      right: (right - boxRect.right) / unit + (right > boxRect.right ? SLOT_CLEARANCE : 0),
-    };
   }
 
   // Traces the friend's patch of rule in pencil, and keeps what the ground needs to give underfoot (GIVE).
