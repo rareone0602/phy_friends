@@ -51,6 +51,8 @@
      differ in height lines them up on their last rule (.ends). */
   .doc .set { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cell, 8.5em), 1fr)); column-gap: 1.2em; row-gap: var(--L); }
   .doc .set.ends { align-items: end; }
+  .doc .set.turns { grid-template-columns: repeat(6, 1fr); column-gap: 0.4em; }
+  @media (max-width: 720px) { .doc .set.turns { grid-template-columns: repeat(3, 1fr); } }
   .set > div { position: relative; }
   .set .pic { position: relative; height: calc(var(--L) * var(--rules, 4)); top: calc(-1 * var(--lift)); }
   .set .pic > svg, .set .pic > img { position: absolute; left: 0; bottom: 0; height: 100%; width: auto; max-width: 100%; overflow: visible; }
@@ -761,8 +763,8 @@
         <input type="range" id="rise-to" min="0" max="1" step="0.01" value="0">
       </div>
     </div>
-    <h3>turning, a quarter at a time</h3>
-    <div class="set" id="turns" style="--cell: 7.5em"></div>
+    <h3>turning: four drawn, the rest worked out</h3>
+    <div class="set turns" id="turns"></div>
     <h3>feelings, from the pose</h3>
     <div class="set" id="feelings" style="--cell: 10em"></div>
     <h3>only phy speaks in words</h3>
@@ -809,6 +811,7 @@
 
 <script src="lib/fwiends/src/phyfriends.js"></script>
 <script src="lib/fwiends/characters/phy/phy.js"></script>
+<script src="lib/fwiends/src/turnaround.js"></script>
 <script src="lib/fwiends/src/anim.js"></script>
 <script src="lib/fwiends/src/emotion.js"></script>
 <script src="lib/fwiends/src/live.js"></script>
@@ -980,8 +983,8 @@
   matchMedia('(max-width: 720px)').addEventListener('change', ruler);
 
   // The fwiends: phy's construction, flat and in pencil, and a prop by the same rules; their colours, each with its
-  // one shade, read from the spec; standing up by degrees; the four quarter turns; and a few feelings, each a still
-  // of its face, with what changes.
+  // one shade, read from the spec; standing up by degrees; a whole turn, the house's four quarters named and the
+  // angles between worked out (turnaround.js); and a few feelings, each a still of its face, with what changes.
   const built = draw($('#construction'));
   built.classList.add('faded');
   const drawing = built.querySelector('[id$="-drawing"]');
@@ -1007,9 +1010,8 @@
   const riser = PhyFriends.mount($('#riser'), 'phy', { view: tall, bg: 'page' });
   riser.svg.setAttribute('aria-hidden', 'true');
   $('#rise-to').addEventListener('input', event => riser.setPose({ stance: 'sit', rise: +event.target.value }));
-  for (const [facing, label] of [[0, 'facing you'], [90, 'side-on'], [180, 'away'], [270, 'the other side']]) {
-    draw(cell('#turns', label), { view: tall, pose: { facing, stance: 'stand' } });
-  }
+  const quarters = { 0: 'facing you', 90: 'side-on', 180: 'away', 270: 'the other side' };
+  for (let yaw = 0; yaw < 360; yaw += 30) draw(cell('#turns', quarters[yaw] || ''), { view: tall, pose: { yaw, stance: 'stand' } });
   // A feeling lifts the ears and swings the tail, so its camera leaves room for both.
   const feelings = { w: 340, h: 330, x: 160, y: 180, scale: 1.02, rotate: 0 };
   for (const [feeling, change] of [['happy', 'eyes in arcs, ears up'], ['surprised', 'eyes wide, head back'], ['curious', 'head tipped, one ear turned'],

@@ -85,12 +85,14 @@
   });
 
   test('an ear, a horn and a tail turned edge-on stay plush, never a sliver', () => {
-    // The area a part is drawn with, as a share of its own: the determinant of its matrix (and of its scale).
-    const area = place => {
+    // The area a part is drawn with, as a share of its own: the determinant of its matrix (and of its scale); and a
+    // tail's width and length apart, since one drawn in to a tuft is short but no sliver.
+    const across = place => {
       const m = place.match(/matrix\(([^)]*)\)/), [a, b, c, d] = m ? m[1].split(' ').map(Number) : [1, 0, 0, 1];
-      const k = (place.match(/scale\(1 ([-\d.]+)\)/) || [0, 1])[1];
-      return Math.abs(a * d - b * c) * Math.abs(+k);
+      return Math.abs(a * d - b * c);
     };
+    const along = place => Math.abs(+(place.match(/scale\(1 ([-\d.]+)\)/) || [0, 1])[1]);
+    const area = place => across(place) * along(place);
     for (const name of support.houseFriends()) {
       const spec = PhyFriends.get(name), ears = spec.ears, tail = PhyFriends.free.core.tailFor(spec);
       for (let yaw = 2.5; yaw < 360; yaw += 5) {
@@ -100,11 +102,63 @@
           assert(drawn > 0.45, `${name}'s ${S} ear at yaw ${yaw} is drawn ${drawn.toFixed(2)} as wide as itself`);
         }
         if (spec.tail) {
-          const t = turn.tail(tail), drawn = t.place ? area(t.place(0)) : 1;
-          assert(drawn > 0.24, `${name}'s tail at yaw ${yaw} is drawn with ${drawn.toFixed(2)} of its area`);
+          const t = turn.tail(tail), wide = t.place ? across(t.place(0)) : 1, long = t.place ? along(t.place(0)) : 1;
+          assert(wide > 0.55 && long >= 0.25, `${name}'s tail at yaw ${yaw} is drawn ${wide.toFixed(2)} as wide and ${long.toFixed(2)} as long as itself`);
         }
       }
     }
+  });
+
+  test('glasses ring the eyes as the head turns and leave with the far one, never at once', () => {
+    const turnGroupOf = PhyFriends.free.core.turnGroupOf, width = move => {
+      const m = move.match(/matrix\(([-\d.]+)/);
+      return m ? Math.abs(+m[1]) : 1;
+    };
+    let seen = 0;
+    for (const name of support.houseFriends()) {
+      const spec = PhyFriends.get(name), frontal = (spec.extras || []).filter(x => turnGroupOf(x) === 'frontal' && x.on === 'face');
+      for (const x of frontal) {
+        seen++;
+        const last = { 1: 1, '-1': 1 };
+        for (let a = 0.5; a <= 90; a += 0.5) {
+          for (const d of [1, -1]) {
+            const yaw = d * a, drawn = PhyFriends.turnaround.make(spec, yaw).extra(x, 'face', 'frontal'), k = drawn.show ? width(drawn.move) : 0;
+            if (!drawn.show) assert(last[d] < 0.12 || a > 89, `${name}'s glasses vanish at yaw ${yaw} while ${last[d].toFixed(2)} wide`);
+            last[d] = k;
+          }
+        }
+        // A lens or the bridge (not an arm, which goes round behind the head) still shows three quarters round.
+        const e = PhyFriends.free.core.extentOf(x), eye = PhyFriends.free.core.eyesOf(spec), arm = Math.abs(e.x0 + e.x1) / 2 > eye.x + eye.w;
+        if (!arm) for (const yaw of [45, -45]) assert(PhyFriends.turnaround.make(spec, yaw).extra(x, 'face', 'frontal').show, `${name}'s glasses still show at yaw ${yaw}`);
+      }
+    }
+    assert(seen > 0, 'some friend wears glasses');
+  });
+
+  test('a tail turned edge-on over the friend draws in to a tuft', () => {
+    for (const name of support.houseFriends()) {
+      const spec = PhyFriends.get(name), tail = PhyFriends.free.core.tailFor(spec);
+      if (!spec.tail) continue;
+      const tuft = Math.min(1, Math.max(0.25, 0.6 * (tail.width || 0) / Math.max(1, tail.length || 0)));
+      for (let yaw = 95; yaw <= 265; yaw += 2.5) {
+        const t = PhyFriends.turnaround.make(spec, yaw).tail(tail);
+        if (!t.place || Math.abs(t.flip) > 0.605) continue;  // Within a tenth of edge-on.
+        const k = +((t.place(0).match(/scale\(1 ([-\d.]+)\)/) || [0, 1])[1]);
+        assert(k <= tuft + 0.05, `${name}'s tail over its back at yaw ${yaw} is drawn ${k.toFixed(2)} of its length`);
+      }
+    }
+  });
+
+  test('the tumble turns over, and lands as it comes upright', () => {
+    const clip = M.clips.tumble, from = pose => O.toAxisAngle(O.fromAngles(pose)).angle;
+    let most = 0, landed = null;
+    for (let f = 0; f <= Math.ceil(clip.duration * 60); f++) {
+      const t = f / 60, pose = A.sample(clip, t);
+      most = Math.max(most, from(pose));
+      if (landed === null && t > 0.5 && Math.abs(pose.y) < 1e-6) landed = pose;
+    }
+    assert(most > 150, `the tumble turns at most ${most.toFixed(0)} degrees from standing`);
+    assert(landed && from(landed) < 12, `it lands turned ${landed && from(landed).toFixed(0)} degrees from standing`);
   });
 
   test('a movement started tipped near the top turns smoothly: the yaw is held there, and never jumps', () => {
@@ -114,7 +168,7 @@
         const clip = M.clips[name];
         let prev = null, worst = 0;
         for (let f = 0; f <= Math.ceil(clip.duration * 60); f++) {
-          const pose = A.sample(clip, f / 60), q = O.normalize(O.mul(tipped, O.fromAngles(pose))), read = O.angles(q, prev);
+          const pose = A.sample(clip, f / 60), q = O.normalize(O.mul(tipped, O.fromAngles(pose))), read = O.angles(q, prev, 1 / 60);
           assert(finite(read), `${name} from ${JSON.stringify(start)} at frame ${f}`);
           if (prev) worst = Math.max(worst, ...['yaw', 'pitch', 'roll'].map(k => Math.abs(read[k] - prev[k])));
           prev = read;

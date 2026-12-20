@@ -491,7 +491,7 @@ declare namespace PhyFriends {
   export type Vec3 = [number, number, number];
   export interface Angles { yaw: number; pitch: number; roll: number }
   export interface OrientAPI {
-    ORIENT: { hold: number; step: number; slack: number };
+    ORIENT: { hold: number; rate: number; slack: number };
     identity(): Quat;
     dot(a: Quat, b: Quat): number;
     neg(q: Quat): Quat;
@@ -514,11 +514,11 @@ declare namespace PhyFriends {
     drag(q: Quat, from: Vec3, to: Vec3): Quat;
     swingTwist(q: Quat, axis?: Vec3): { swing: Quat; twist: Quat; twistAngle: number; swingAngle: number };
     rawAngles(q: Quat): Angles & { pole?: boolean };
-    /** The pose angles that draw q, continuous with prev (what angles gave the frame before), the yaw held near the top. */
-    angles(q: Quat, prev?: (Angles & { ext: Angles; free?: { yaw: number; roll: number } }) | null): Angles & { ext: Angles; free: { yaw: number; roll: number } };
+    /** The pose angles that draw q, continuous with prev (what angles gave dt seconds before), the yaw held near the top. */
+    angles(q: Quat, prev?: (Angles & { ext: Angles; free?: { yaw: number; roll: number } }) | null, dt?: number): Angles & { ext: Angles; free: { yaw: number; roll: number } };
     pose(q: Quat): Angles;
     track(keys: Array<[number, Quat | Partial<Angles>, EaseName?, [Vec3, number]?]>, options?: { step?: number }): Clip;
-    settle(options?: { q0?: Quat; omega?: Vec3; k?: number; c?: number; duration?: number; step?: number }): Clip;
+    settle(options?: { q0?: Quat; omega?: Vec3; k?: number; c?: number; free?: number; grip?: number; duration?: number; step?: number }): Clip;
     wrap(degrees: number): number;
   }
   export type OrientMotion = 'pirouette' | 'rolyPoly' | 'somersault' | 'puzzled' | 'tumble' | 'peek';
@@ -529,7 +529,7 @@ declare namespace PhyFriends {
   }
   export interface TurnaroundAPI {
     TIP: { tip: number; squash: number; nod: number };
-    TURNAROUND: Record<string, number>;
+    TURNAROUND: { [name: string]: number | [number, number]; over: [number, number] };
     make(spec: Spec, facing: number, pitch?: number): Record<string, unknown>;
     frameOf(facing: number): Record<string, number>;
     surf(...args: any[]): Record<string, unknown>;
