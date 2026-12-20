@@ -64,7 +64,7 @@ declare namespace PhyFriends {
     /** A head-only look in degrees, positive to the right and down. A whole turn takes priority. */
     headYaw?: number;
     headPitch?: number;
-    /** From the tail at rest (0) to tucked into the figure's box (1). */
+    /** Raise the tail about its own root, from rest (0) to fully tucked (1). */
     tailFold?: number;
     /** Degrees added to facing, drawn through every angle by turnaround.js. */
     yaw: number;
@@ -148,6 +148,8 @@ declare namespace PhyFriends {
     readonly destroyed: boolean;
     setPose(next: Partial<Pose>, replace?: boolean): Rig;
     setTexture(variant: number): Rig;
+    /** Body and tail beyond the box, in head units, with clearance added on each side crossed. */
+    seatedReach(clearance?: number): { left: number; right: number };
     destroy(): void;
   }
 
@@ -544,7 +546,9 @@ declare namespace PhyFriends {
     dt: number;
     eyes: (GazePoint & { width: number }) | null;
     target?: GazePoint | null;
-    reading: GazePoint;
+    reading: GazePoint & { stageWidth?: number };
+    /** Direction away from the hand at the start of a shy greeting. */
+    shySide?: -1 | 1;
     feeling?: string | null;
     inward?: boolean;
     instant?: boolean;
@@ -552,9 +556,8 @@ declare namespace PhyFriends {
   }
   export interface AttentionAPI {
     readonly CHAIN: Readonly<Record<'delay' | 'rate' | 'lag' | 'threshold' | 'return' | 'line', number>>;
-    aim(eyes: GazePoint & { width: number }, point: GazePoint, reading?: boolean): { yaw: number; pitch: number };
+    aim(eyes: GazePoint & { width: number }, point: GazePoint & { stageWidth?: number }, reading?: boolean): { yaw: number; pitch: number };
     follow(spec: SpecOrName): ((pose: Partial<Pose>, frame: LookFrame) => boolean) | null;
-    reach(rig: Rig, clearance?: number): { left: number; right: number };
   }
   export interface TurnaroundAPI {
     readonly LOOK: Readonly<Record<'yaw' | 'pitch' | 'restYaw' | 'restPitch' | 'step' | 'depth' | 'restDepth', number>>;

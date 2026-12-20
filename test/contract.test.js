@@ -212,16 +212,36 @@
     }
   });
 
+  test('a tail tucks about its own root and keeps at least four fifths of its size at each quarter', () => {
+    withBoxSync(box => {
+      for (const name of houseFriends()) {
+        const rig = PF.mount(box, name, { view: PF.standingView(name), bitmap: false, pencil: false });
+        if (rig.parts.tail) for (const yaw of TURNED) {
+          rig.setPose({ yaw }, true);
+          const rest = rig.parts.tail.getCTM();
+          rig.setPose({ tailFold: 1 });
+          const folded = rig.parts.tail.getCTM();
+          const size = m => Math.hypot(m.c, m.d);
+          assert(Math.hypot(folded.e - rest.e, folded.f - rest.f) < 0.01, `${name} moves the root at ${yaw}`);
+          assert(size(folded) >= 0.8 * size(rest), `${name} loses its tail at ${yaw}`);
+          const tail = rig.parts.tail.getBoundingClientRect(), body = rig.parts.body.getBoundingClientRect();
+          if (yaw !== 180) assert(yaw === 90 ? tail.left < body.left : tail.right > body.right, `${name} side-on at ${yaw}`);
+        }
+        rig.destroy();
+      }
+    }, PF.STANDING_BOX);
+  });
+
   test('the body and folded tail fit the seated box throughout the turn in the air', () => {
     withBoxSync(box => {
       for (const name of houseFriends()) {
         const view = PF.standingView(name), rig = PF.mount(box, name, { view, bitmap: false, pencil: false });
         const slot = box.getBoundingClientRect(), clip = PF.orientMotions.twirl(name);
-        const atRest = PF.attention.reach(rig, 6);
+        const atRest = rig.seatedReach(6);
         for (let i = 0; i <= 32; i++) {
           const pose = clip(i / 30);
           rig.setPose(pose, true);
-          const reach = PF.attention.reach(rig);
+          const reach = rig.seatedReach();
           assert(reach.left <= atRest.left && reach.right <= atRest.right, `${name} reaches out of its place at frame ${i}`);
           if (pose.tailFold !== 1) continue;
           for (const part of ['body', 'tail']) if (rig.parts[part]) {

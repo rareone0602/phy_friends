@@ -32,6 +32,11 @@
     const a = aim(eyes, point), b = aim(eyes, reading, true), arc = PF.turnaround.LOOK;
     assert(a.yaw > 20 && a.pitch > 0 && a.yaw <= arc.yaw && a.pitch <= arc.pitch);
     assert(b.yaw < -10 && b.pitch < 0 && b.yaw >= -arc.restYaw && b.pitch >= -arc.restPitch);
+    const phone = { x: 165, y: 50, stageWidth: 344 }, box = { ...eyes, width: 150 };
+    const row = aim(box, phone, true);
+    assert(row.yaw > 11 && row.yaw < 14 && !row.pitch, 'two columns look in');
+    assertEqual(aim(eyes, { ...reading, stageWidth: 1400 }, true), b, 'a wide stage keeps the box depth');
+    assertEqual(aim(box, phone), aim(box, { x: phone.x, y: phone.y }), 'the pointer keeps its depth');
     const look = follow('phy');
     function at(i, target) {
       const p = {};
@@ -86,6 +91,40 @@
         const p = f.rig.pose;
         assert(!p.headYaw && !p.headPitch && !p.yaw && !p.tailFold && !p.y, 'face only');
       }
+    });
+  });
+
+  test('a third hi turns away from the side of the pointer even before the shy pose fades in', () => {
+    for (const x of [-4000, 4000]) withStage(['phy'], { ...moving, pointer: { x, y: 0 } }, (stage, [phy]) => {
+      for (const t of [0, 1.3, 2.6]) { stage.draw(t); assert(phy.hi()); }
+      for (const t of [2.6, 2.9, 4.8]) {
+        stage.draw(t);
+        assert(phy.rig.pose.headYaw * x < 0 && phy.rig.pose.lookX * x > 0, 'peek back at the hand');
+      }
+    });
+  });
+
+  test('a settled look measures the stage and eyes only when their geometry changes', () => {
+    const root = document.createElement('div');
+    withStage(['phy'], { ...moving, root }, (stage, [phy]) => {
+      let stageReads = 0, eyeReads = 0;
+      root.getBoundingClientRect = () => { stageReads++; return { left: 0, width: 344 }; };
+      phy.rig.svg.getBoundingClientRect = () => { eyeReads++; return { left: 0, top: 0, width: 150, height: 150 }; };
+      try {
+        stage.start();
+        for (let i = 0; i < 30; i++) stage.draw(i / 15);
+        assertEqual([stageReads, eyeReads], [1, 1]);
+        phy.rig.setPose({ rise: 1 });
+        stage.draw(2);
+        assertEqual([stageReads, eyeReads], [1, 2]);
+        stage.draw(2.1);
+        assertEqual(eyeReads, 3, 'sitting down');
+        for (const event of ['scroll', 'resize']) {
+          window.dispatchEvent(new Event(event));
+          stage.draw(stage.seconds + 0.1);
+        }
+        assertEqual([stageReads, eyeReads], [3, 5]);
+      } finally { stage.destroy(); }
     });
   });
 

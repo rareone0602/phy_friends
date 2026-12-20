@@ -725,7 +725,7 @@
     for (const friend of friends) {
       const written = getComputedStyle(friend.element);
       friend.reach = { left: Number(written.getPropertyValue('--reach-left')), right: Number(written.getPropertyValue('--reach-right')) };
-      friend.drawnReach = PhyFriends.attention.reach(friend.rig, SLOT_CLEARANCE);
+      friend.drawnReach = friend.rig.seatedReach(SLOT_CLEARANCE);
     }
     const fit = () => {
       if (faceArrived) widenSlots(friends);

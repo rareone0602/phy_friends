@@ -140,10 +140,11 @@ reduced-motion throttling live in `anim.js` and `live.js`
 "keep still", only eyes and face respond, except that a standing fwiend stays
 standing, since its stance belongs to the story rather than the motion.
 In the gallery the eyes lead a turn of the head (`attention.js`). Without
-a pointer or a finger the rows look towards the reader. A second hi of
-a run brings one turn in the air, with the tail drawn in to keep the
-friend in its own place. The others look on with plain faces. A third hi
-makes the friend shy. These turns belong to friends with the house figure.
+a pointer or a finger the rows look towards the reader, even two abreast
+on a phone. A second hi of a run brings one turn in the air. The tail
+pivots at the hip to stay within the friend's place. The others look on
+with plain faces. On the third hi the friend turns shyly away from the
+hand and peeks back. These turns belong to friends with the house figure.
 
 **Picked up by the scruff.** `lib/fwiends/src/lift.js` and `carry.js`
 (`lib/fwiends/README.md`, "Picked up") handle carrying friends on a page while
