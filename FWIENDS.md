@@ -116,7 +116,9 @@ owner's colour if any, and no nose or mouth by default.
 
 **Turning round comes from the spec, not from new drawings.** Every fwiend but
 Claude turns a quarter at a time through `PhyFriends.TURN`
-(`lib/fwiends/README.md`, "Turning"). Name each extra with its
+(`lib/fwiends/README.md`, "Turning"), and through every angle between, tipped
+and rolled, by `turnaround.js` and `orient.js` from the same spec, meeting
+each quarter exactly ("Through every angle"). Name each extra with its
 `ANATOMY.features` entry (override `turn` only where it lies otherwise), draw
 back-only parts from the owner's back reference under the body facing
 forwards, and fix shared turn problems in `TURN` rather than per-spec numbers.

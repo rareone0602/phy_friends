@@ -31,6 +31,9 @@ classic script (`window.PhyFriends`, or CommonJS), so pages work straight from
 | `lib/fwiends/src/phyfriends.js` | core: shape generators, spec registry, renderer, pose rig, seated and standing |
 | `lib/fwiends/phyfriends.d.ts` | TypeScript declarations for the core and its modules |
 | `lib/fwiends/src/anim.js` | animation: clips of movement (idle, hop, bounce, nod, turning round; and for a friend standing, walk, wave, cheer, jump, dance, stretch, point, beckon, and standing up and sitting down), composition, stacks of timed layers, a browser player, and the hop and the walk by which a friend gets about |
+| `lib/fwiends/src/turnaround.js` | a friend turned through every angle between the quarter turns, and tipped toward or away from the viewer (the pose's `yaw` and `pitch`): each part laid on a round model of the head and the body, bending into the house's own drawing at each quarter |
+| `lib/fwiends/src/orient.js` | a friend's orientation as a unit quaternion: slerp along the shortest arc, an angular velocity integrated, an arcball, swing and twist, and the pose's `yaw`, `pitch` and `roll` read from it continuously, without locking or flipping over the top |
+| `lib/fwiends/src/orient-motions.js` | six movements about all three axes for a friend standing: a pirouette, a roly-poly roll landing dizzy, a somersault landing with a cheer, a puzzled tilt, a tumble that settles upright, and a peek |
 | `lib/fwiends/src/emotion.js` | feelings: happy, excited, laughing, playful, fond, content, relieved, proud, determined, inspired, curious, thoughtful, shy, surprised, confused, flustered, nervous, scared, cross, dizzy, bored, sad, sleepy and asleep, each as a face, a reaction and a held loop, for every friend drawn on the house template; a friend standing adds its arms and a gesture; and the marks over a friend's head, written in the hand or drawn in its line |
 | `lib/fwiends/src/lift.js` | a friend picked up by the scruff: where it is held, how it hangs (limp and drawn long, its legs off the ground, its paws drooping in front of its chest and its tail hanging down), how it swings about the scruff as a damped pendulum driven by the hand that holds it, its loose parts trailing, how it paddles now and then, and how it lands and sits down |
 | `lib/fwiends/src/carry.js` | the friends of a live stage carried by the scruff: picked up by a drag (a finger held a moment), a click or the keyboard, carried anywhere on the page and set down where they are let go of, on the rule under their feet, their name tags going with them, keeping the cast's strip of paper and clear of the page's controls, with a pencil shadow, strokes trailing a fast swing, and the feelings that go with it |
@@ -255,7 +258,9 @@ one that is not an ellipse, on which the limbs could not be fitted.
 ## Turning
 
 Every friend that stands also turns round, as South Park's cut-out characters
-do: not through every angle, but a quarter turn at a time. The pose's `facing`,
+do: in the core, not through every angle, but a quarter turn at a time
+(`lib/fwiends/src/turnaround.js` turns it through the angles between; see
+[Through every angle](#through-every-angle)). The pose's `facing`,
 in degrees about the vertical, snaps to the nearest quarter
 (`PhyFriends.quarterOf`): 0 faces the viewer, 90 is side-on, facing the
 viewer's right, 180 turns its back, and 270 is side-on, facing left. No friend
@@ -347,6 +352,67 @@ a view that shows them: from behind, the head leads alone, from the start.
 Laid over a friend already turned, the turn is told where it starts
 (`make.turn({ quarters, from: 180 })`), since that decides which views show
 the eyes.
+
+### Through every angle
+
+`lib/fwiends/src/turnaround.js` (`PhyFriends.turnaround`), loaded after the
+core, turns a friend that stands through every angle (the pose's `yaw`, in
+degrees, added to its `facing`) and tips it toward or away from the viewer
+(`pitch`: + brings the top of its head forward). The pose's `roll` turns the
+whole friend in the page, clockwise, about the middle of its figure, with or
+without the module; the pencil's hatching stays on the page, as it always does.
+A yaw of whole quarters without a pitch is drawn by the core exactly as the
+quarter it lands on, so a page that never sets them is drawn as before.
+
+Between the quarters, each part lies on a model of its head and its body as
+two round volumes, each as deep as the house draws it side-on (`TURN.head`,
+`TURN.body`): a mark on the face slides round the head and goes behind it at
+its edge, foreshortening as it goes; the eyes and cheeks narrow with it; the
+hair's points ride the head and the far ones go behind; an ear, a paw or a tail
+that shows its other face swings round as a card does, through edge-on. Near
+each side-on view, the parts bend into the house's drawing of it (one eye, the
+face brought forward), over `turnaround.TURNAROUND.exit` degrees past it, so
+that each quarter is drawn exactly as the core draws it and the turn passes
+through without a jump; past a three-quarter view from behind, the outlines
+round themselves a little toward symmetric, so that the side they mirror to
+is never seen to change. What lies on the back is drawn on the back of the
+volumes once it faces the viewer, and what lies on the front hides past
+`glasses` (glasses) or behind the edge of the head (the rest). The order of
+the parts changes only where they cross: the far arm goes behind the body just
+past facing the viewer, the tail comes in front just past side-on.
+
+Pitch is drawn softly: the friend is foreshortened top to bottom about the
+middle of its figure, its layers slide by their depth as a nod does, and its
+ears foreshorten with it; past about 50° (`turnaround.TIP.tip`) it tips no further, since
+a friend seen from straight above or below no longer reads as itself. A mounted
+rig turned freely draws every pose afresh, rather than reusing a quarter's
+nodes.
+
+Three angles added or interpolated lock up near a pitch of 90°, where yaw and
+roll turn about the same axis, and flip half way round on the way over the top.
+`lib/fwiends/src/orient.js` (`PhyFriends.orient`) keeps a turn as a unit
+quaternion `[w, x, y, z]` instead (x to the viewer's right, y up, z toward the
+viewer), and reads it back as the pose's angles only to draw it:
+`orient.angles(q, prev)` gives each angle continuous with the last one drawn,
+and hands the yaw to the roll near the top, where the yaw means nothing
+(`ORIENT.hold`). `slerp` interpolates along the shortest arc, `integrate`
+turns by an angular velocity, `arcball` and `drag` follow a pointer,
+`swingTwist` splits a turn into its twist about an axis and the swing that
+follows, and `track(keys)` and `settle({ omega })` make clips of a turn: keys
+of quaternions (or angles) eased between, or a tumble pulled upright by a
+spring. `lib/fwiends/src/orient-motions.js` (`PhyFriends.orientMotions`) has
+six such movements for a friend standing (`clips.pirouette`, `rolyPoly`,
+`somersault`, `puzzled`, `tumble`, `peek`), each starting and ending facing
+the viewer.
+
+```js
+const O = PhyFriends.orient, rig = PhyFriends.mount(el, 'phy');
+let q = O.fromAngles({ yaw: 30, pitch: 15 }), seen = null;
+q = O.mul(O.axisAngle([1, 0, 0], 3), q);  // Each frame, a little further over the top: no lock, no flip.
+seen = O.angles(q, seen);                  // Continuous with the frame before.
+rig.setPose({ stance: 'stand', yaw: seen.yaw, pitch: seen.pitch, roll: seen.roll });
+PhyFriends.anim.play(rig, PhyFriends.orientMotions.clips.somersault);
+```
 
 ## Spec
 
@@ -715,7 +781,7 @@ Every field is optional:
   blush, flush, eyes: 'open' | 'happy' | 'closed' | 'squint' | 'swirl', eyeL, eyeR,
   mouth: 'none' | 'w' | 'smile' | 'frown' | 'o' | 'v' | 'flat' | 'wobble' | 'open', show: 'laptop side',
   stance: 'sit' | 'stand', rise, crouch, lean, tip, armL, armR, elbowL, elbowR, legL, legR, stepL, stepR, over: 'armL armR',
-  facing: 0 | 90 | 180 | 270 }
+  facing: 0 | 90 | 180 | 270, yaw, pitch, roll }
 ```
 
 `squash` stretches (+) or squashes (−) the friend about the ground: the body

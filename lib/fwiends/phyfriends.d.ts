@@ -61,6 +61,12 @@ declare namespace PhyFriends {
     stepR: number;
     over: string | null;
     facing: number;
+    /** Degrees added to facing, drawn through every angle by turnaround.js. */
+    yaw: number;
+    /** Degrees: positive tips the top of the head toward the viewer (turnaround.js). */
+    pitch: number;
+    /** Degrees, clockwise in the page, about the middle of the figure. */
+    roll: number;
   }
 
   export interface Spec {
@@ -480,6 +486,55 @@ declare namespace PhyFriends {
     create(el: Element, options?: Record<string, unknown>): Record<string, unknown>;
   }
 
+  /** A unit quaternion [w, x, y, z]: x to the viewer's right, y up, z toward the viewer. */
+  export type Quat = [number, number, number, number];
+  export type Vec3 = [number, number, number];
+  export interface Angles { yaw: number; pitch: number; roll: number }
+  export interface OrientAPI {
+    ORIENT: { hold: number };
+    identity(): Quat;
+    dot(a: Quat, b: Quat): number;
+    neg(q: Quat): Quat;
+    conj(q: Quat): Quat;
+    normalize(q: Quat): Quat;
+    /** a after b. */
+    mul(a: Quat, b: Quat): Quat;
+    axisAngle(axis: Vec3, degrees: number): Quat;
+    toAxisAngle(q: Quat): { axis: Vec3; angle: number };
+    rotate(q: Quat, v: Vec3): Vec3;
+    matrix(q: Quat): [Vec3, Vec3, Vec3];
+    fromAngles(angles: Partial<Angles>): Quat;
+    slerp(a: Quat, b: Quat, u: number): Quat;
+    /** Turns q by an angular velocity (degrees a second about the viewer's axes) for dt seconds. */
+    integrate(q: Quat, omega: Vec3, dt: number): Quat;
+    /** The rotation vector of q, in degrees. */
+    log(q: Quat): Vec3;
+    /** A point of the page (y down) on a ball of radius r about (cx, cy), as a unit vector. */
+    arcball(x: number, y: number, cx: number, cy: number, r: number): Vec3;
+    drag(q: Quat, from: Vec3, to: Vec3): Quat;
+    swingTwist(q: Quat, axis?: Vec3): { swing: Quat; twist: Quat; twistAngle: number; swingAngle: number };
+    rawAngles(q: Quat): Angles & { pole?: boolean };
+    /** The pose angles that draw q, continuous with prev (what angles gave the frame before). */
+    angles(q: Quat, prev?: (Angles & { ext: Angles }) | null): Angles & { ext: Angles };
+    pose(q: Quat): Angles;
+    track(keys: Array<[number, Quat | Partial<Angles>, EaseName?, [Vec3, number]?]>, options?: { step?: number }): Clip;
+    settle(options?: { q0?: Quat; omega?: Vec3; k?: number; c?: number; duration?: number; step?: number }): Clip;
+    wrap(degrees: number): number;
+  }
+  export type OrientMotion = 'pirouette' | 'rolyPoly' | 'somersault' | 'puzzled' | 'tumble' | 'peek';
+  export interface OrientMotionsAPI {
+    NAMES: OrientMotion[];
+    make: Record<OrientMotion, () => Clip>;
+    clips: Record<OrientMotion, Clip>;
+  }
+  export interface TurnaroundAPI {
+    TIP: { tip: number; squash: number; nod: number };
+    TURNAROUND: Record<string, number>;
+    make(spec: Spec, facing: number, pitch?: number): Record<string, unknown>;
+    frameOf(facing: number): Record<string, number>;
+    surf(...args: any[]): Record<string, unknown>;
+  }
+
   export const VERSION: string;
   export const POSE: Pose;
   export const DEPTH: Record<string, number>;
@@ -514,6 +569,9 @@ declare namespace PhyFriends {
   /** How a pose's squash scales a friend about its ground, [sx, sy], given its standFor() (null if it never stands). */
   export function stretchOf(stand: unknown, squash?: number): [number, number];
   export function quarterOf(facing?: number): Quarter;
+  /** How a pose turns a spec: a quarter turn, a free turn (turnaround.js) or null facing the viewer. */
+  export function turnFor(spec: Spec, pose: Partial<Pose>): Record<string, unknown> | null;
+  export const free: { install(make: ((spec: Spec, facing: number, pitch: number) => unknown) | null): void; core: Record<string, unknown> };
   export function rng(seed: number): () => number;
   export function hash(str: string): number;
   export function shadeOf(hex: string, by?: ShadeStep): string;
@@ -531,6 +589,9 @@ declare namespace PhyFriends {
   export const pen: PenAPI;
   export const props: PropsAPI;
   export const scene: SceneAPI;
+  export const turnaround: TurnaroundAPI;
+  export const orient: OrientAPI;
+  export const orientMotions: OrientMotionsAPI;
 }
 
 export = PhyFriends;
