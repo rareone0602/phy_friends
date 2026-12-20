@@ -491,7 +491,7 @@ declare namespace PhyFriends {
   export type Vec3 = [number, number, number];
   export interface Angles { yaw: number; pitch: number; roll: number }
   export interface OrientAPI {
-    ORIENT: { hold: number };
+    ORIENT: { hold: number; step: number; slack: number };
     identity(): Quat;
     dot(a: Quat, b: Quat): number;
     neg(q: Quat): Quat;
@@ -514,8 +514,8 @@ declare namespace PhyFriends {
     drag(q: Quat, from: Vec3, to: Vec3): Quat;
     swingTwist(q: Quat, axis?: Vec3): { swing: Quat; twist: Quat; twistAngle: number; swingAngle: number };
     rawAngles(q: Quat): Angles & { pole?: boolean };
-    /** The pose angles that draw q, continuous with prev (what angles gave the frame before). */
-    angles(q: Quat, prev?: (Angles & { ext: Angles }) | null): Angles & { ext: Angles };
+    /** The pose angles that draw q, continuous with prev (what angles gave the frame before), the yaw held near the top. */
+    angles(q: Quat, prev?: (Angles & { ext: Angles; free?: { yaw: number; roll: number } }) | null): Angles & { ext: Angles; free: { yaw: number; roll: number } };
     pose(q: Quat): Angles;
     track(keys: Array<[number, Quat | Partial<Angles>, EaseName?, [Vec3, number]?]>, options?: { step?: number }): Clip;
     settle(options?: { q0?: Quat; omega?: Vec3; k?: number; c?: number; duration?: number; step?: number }): Clip;

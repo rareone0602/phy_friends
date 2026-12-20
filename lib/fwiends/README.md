@@ -368,8 +368,14 @@ Between the quarters, each part lies on a model of its head and its body as
 two round volumes, each as deep as the house draws it side-on (`TURN.head`,
 `TURN.body`): a mark on the face slides round the head and goes behind it at
 its edge, foreshortening as it goes; the eyes and cheeks narrow with it; the
-hair's points ride the head and the far ones go behind; an ear, a paw or a tail
-that shows its other face swings round as a card does, through edge-on. Near
+hair's points ride the head and the far ones go behind; a paw that shows its
+other face swings round as a card does, through edge-on. An ear, a horn or a
+tail is plush instead, a round thing: edge-on it keeps most of its width
+(`TURNAROUND.card`, `TURNAROUND.tail`), its middle swings round over its root,
+and its outline turns symmetric there (a tail straightens, a spiral stays one),
+so that it turns over into its mirror image unseen; a tail lying along the
+ground draws in toward its root as it points at the viewer, and the far horn
+sinks behind the head side-on, where the house leaves it out. Near
 each side-on view, the parts bend into the house's drawing of it (one eye, the
 face brought forward), over `turnaround.TURNAROUND.exit` degrees past it, so
 that each quarter is drawn exactly as the core draws it and the turn passes
@@ -377,7 +383,8 @@ through without a jump; past a three-quarter view from behind, the outlines
 round themselves a little toward symmetric, so that the side they mirror to
 is never seen to change. What lies on the back is drawn on the back of the
 volumes once it faces the viewer, and what lies on the front hides past
-`glasses` (glasses) or behind the edge of the head (the rest). The order of
+`glasses` (glasses) or narrows into the edge of the head or the body it goes
+behind, gone `exit` degrees past side-on (the rest). The order of
 the parts changes only where they cross: the far arm goes behind the body just
 past facing the viewer, the tail comes in front just past side-on.
 
@@ -395,7 +402,10 @@ quaternion `[w, x, y, z]` instead (x to the viewer's right, y up, z toward the
 viewer), and reads it back as the pose's angles only to draw it:
 `orient.angles(q, prev)` gives each angle continuous with the last one drawn,
 and hands the yaw to the roll near the top, where the yaw means nothing
-(`ORIENT.hold`). `slerp` interpolates along the shortest arc, `integrate`
+(`ORIENT.hold`); from one reading to the next the yaw drawn turns at most
+`ORIENT.step` degrees, the roll taking the rest, never more than `ORIENT.slack`
+degrees from the turn itself, so that a turn passing close by the top, where a
+little turn swings the yaw a long way round, never jumps. `slerp` interpolates along the shortest arc, `integrate`
 turns by an angular velocity, `arcball` and `drag` follow a pointer,
 `swingTwist` splits a turn into its twist about an axis and the swing that
 follows, and `track(keys)` and `settle({ omega })` make clips of a turn: keys

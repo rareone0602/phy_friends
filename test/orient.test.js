@@ -84,6 +84,53 @@
     }
   });
 
+  test('an ear, a horn and a tail turned edge-on stay plush, never a sliver', () => {
+    // The area a part is drawn with, as a share of its own: the determinant of its matrix (and of its scale).
+    const area = place => {
+      const m = place.match(/matrix\(([^)]*)\)/), [a, b, c, d] = m ? m[1].split(' ').map(Number) : [1, 0, 0, 1];
+      const k = (place.match(/scale\(1 ([-\d.]+)\)/) || [0, 1])[1];
+      return Math.abs(a * d - b * c) * Math.abs(+k);
+    };
+    for (const name of support.houseFriends()) {
+      const spec = PhyFriends.get(name), ears = spec.ears, tail = PhyFriends.free.core.tailFor(spec);
+      for (let yaw = 2.5; yaw < 360; yaw += 5) {
+        const turn = PhyFriends.turnaround.make(spec, yaw);
+        if (ears) for (const S of ['L', 'R']) {
+          const ear = S === 'R' ? { ...ears, ...(ears.right || {}) } : ears, drawn = area(turn.ear(S, ear).place(0));
+          assert(drawn > 0.45, `${name}'s ${S} ear at yaw ${yaw} is drawn ${drawn.toFixed(2)} as wide as itself`);
+        }
+        if (spec.tail) {
+          const t = turn.tail(tail), drawn = t.place ? area(t.place(0)) : 1;
+          assert(drawn > 0.24, `${name}'s tail at yaw ${yaw} is drawn with ${drawn.toFixed(2)} of its area`);
+        }
+      }
+    }
+  });
+
+  test('a movement started tipped near the top turns smoothly: the yaw is held there, and never jumps', () => {
+    for (const start of [{ pitch: 85 }, { pitch: 85, yaw: 30 }, { pitch: 88, yaw: -40 }, { pitch: -86, yaw: 20 }, { pitch: 89.5 }, { pitch: 80, roll: 40 }]) {
+      const tipped = O.fromAngles(start);
+      for (const name of M.NAMES) {
+        const clip = M.clips[name];
+        let prev = null, worst = 0;
+        for (let f = 0; f <= Math.ceil(clip.duration * 60); f++) {
+          const pose = A.sample(clip, f / 60), q = O.normalize(O.mul(tipped, O.fromAngles(pose))), read = O.angles(q, prev);
+          assert(finite(read), `${name} from ${JSON.stringify(start)} at frame ${f}`);
+          if (prev) worst = Math.max(worst, ...['yaw', 'pitch', 'roll'].map(k => Math.abs(read[k] - prev[k])));
+          prev = read;
+        }
+        assert(worst <= 45, `${name} from ${JSON.stringify(start)} turns a drawn angle ${worst.toFixed(1)} degrees in one frame`);
+      }
+    }
+    // Whatever it holds back near the top, it draws the friend's own turn again once it has come away from there.
+    const tipped = O.fromAngles({ pitch: 85, yaw: 30 }), clip = M.clips.rolyPoly;
+    let prev = null, q;
+    for (let f = 0; f <= Math.ceil(clip.duration * 60); f++) prev = O.angles(q = O.normalize(O.mul(tipped, O.fromAngles(A.sample(clip, f / 60)))), prev);
+    const end = O.fromAngles({ yaw: 40, pitch: 10, roll: -20 });
+    for (let f = 1; f <= 60; f++) prev = O.angles(O.slerp(q, end, f / 60), prev);
+    assert(near(O.fromAngles(prev), end, 1e-6), `come down to ${JSON.stringify(O.angles(end))}, read as ${JSON.stringify(prev)}`);
+  });
+
   test('a turn of whole quarters draws the house quarter turn exactly', () => {
     // Each drawing has an id of its own, which its parts' ids begin with.
     const draw = (name, pose) => {
