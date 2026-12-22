@@ -31,7 +31,11 @@ and `motion.js`, runs in Node.
 | `paint.js` | the pencil filter, the paper cutout, stills and living drawings |
 | `motion.js` | what lies between one pose and the next: keys, tumbles, gaits, what trails behind |
 | `scene.js` | several friends on one sheet, each at its depth |
+| `workings.js` | the construction: a figure's balls, spines and cups as lines, for the blue pencil |
 | `live.js` | looking, blinking, hi, turning by hand |
+
+`props.js` (a balloon, a cake, a candle, a gramophone) is not among them: a page
+that wants it loads it after `load.js`.
 
 ## Head space
 
@@ -195,7 +199,8 @@ way: any of `shoulder elbow hand hip knee ankle: [x, y, z]` and `foot: { c, r }`
 
 ## A pose
 
-`PhyFriends.figure(id, pose)` returns `{ items, ground, at }`. A pose is a plain
+`PhyFriends.figure(id, pose)` returns `{ items, ground, at, parts }`; `parts` are
+the solids themselves, for the workings. A pose is a plain
 object and every field is optional; `L` is the friend's own left, and the numbers
 of both sides are given as for `L`.
 
@@ -212,6 +217,10 @@ of both sides are given as for `L`.
 | `feel`, `strength` | a name, or `[[name, strength], ...]` for feelings that cross |
 | `mark: { k, side }` | how much of the feeling's pencil mark shows, and on which side |
 | `blink breath blush mouth` | |
+
+Claude, a block, takes `yaw pitch roll` or `q`, `head.yaw` (all of it turns),
+`look`, `blink`, `hop` and `squash`, and has three of its own: `arms: { L, R }` in
+degrees, `wink`, and `laptop` from 0, put away, to 1, open.
 
 A limb asked to reach further than it is long stretches, as a plush one does.
 `at` says where things are in the picture: `handL handR footL footR head crown
@@ -240,12 +249,30 @@ film can be shot in any order.
 | `swing(t)`, `hang(t, { rate, squirm })` | a pendulum, and a friend limp in the air |
 
 `new PhyFriends.Scene(host, { width, height, rule, unit })` draws a frame with
-`draw({ name: { friend, pose, x, up, z, pin } })`. What is nearer is larger,
+`draw({ name: { friend, pose, x, up, z, size, pin } })`. What is nearer is larger,
 lower and in front. `pin: 'handR'` puts that place of the friend at `x, up`, and
 the rest hangs from it. A prop is a friend with `body: null, eyes: null, blush:
 null`: a balloon is a head with a string. `demos/stress_test.html` uses all of
 it, and `tools/render.py film <name>` shoots any page that offers
 `film = { duration, fps, size, keys, ready, seek(t) }`.
+
+## On a page
+
+`PhyFriends.live(host, id, { reach, announcer, view })` brings a friend to life in
+an element: `reach` is how near, in pixels, the pointer must be to be noticed;
+`announcer` is a live region, told what a hi does; `view` is the frame, as an SVG
+`viewBox` in head space. It returns the friend: `attend(element)` has it look and
+smile at an element pointed at or focused, `greet()` says hi, and `trace(on)`
+lays its construction over it. `PhyFriends.live.keepStill(checkbox)` makes a
+checkbox the reader's own "keep still". Each friend has a layer of its own, and
+those who only look share 8 ms of each frame, so that the one in hand stays
+smooth.
+
+`new PhyFriends.Drawing(host, id, { view })` is a picture that a page draws itself,
+with `draw(pose)`, `sheet(dark)` and `trace(on)`.
+
+`tools/render.py pages` opens `index.html`, `phy.html` and `style.html` as a
+reader would, and `tools/render.py site` shoots them.
 
 ## Working on a friend
 
@@ -265,6 +292,6 @@ right at 45, 90 and 135 degrees; that nothing pale is lost on paper (whites
 become `#efeef3` or a warm `#f5ede6`) and no dark shade reads as black; that
 clothes have an edge; and that the face stays clear when happy and shy.
 
-A spec is about 100 lines and holds no code. A comment records a color standard,
+A spec is about 50 lines and holds no code. A comment records a color standard,
 an owner's decision, or why a number is odd. If a friend needs something the
 library cannot do, or a turn goes wrong, the library is what changes.

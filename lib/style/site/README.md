@@ -16,7 +16,7 @@ instead, in step with the kit (see [Keeping step](#keeping-step)).
 | `fonts/` | the faces, each a Latin subset that `tools/font_subset.py` makes, with its licence beside it: the hand, Shantell Sans, about 170 KB with all three axes; and the print, New Computer Modern Book renamed PhyPrint, about 43 KB, with `MANIFEST-PhyPrint.txt`, which says what was changed; and `OFL-Iansui.txt`, the licence of the Chinese face, which a Chinese page subsets for itself ([Chinese](#chinese)). They stay beside `notebook.css` |
 | `graphite.js` | writes the graphite filter into the page |
 | `icon.svg`, `icon-32.png`, `apple-touch-icon.png` | the favicon: phy's head (`tools/site_assets.py` draws them) |
-| `signature.svg` | phy seated, as the sign-off holds it, for a page or a slide without the fwiends' library (`tools/site_assets.py` draws it) |
+| `signature.svg` | phy seated, as the sign-off holds it, for a page or a slide without the fwiends' library (`tools/render.py signature` draws it) |
 
 ## A page
 

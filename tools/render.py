@@ -6,7 +6,10 @@
                                                  180 degrees, happy and shy, on paper and on the dark sheet
     python3 tools/render.py close phy            out/scratch/close/<id>.png: seated and standing, large, to work from
     python3 tools/render.py sheets               the whole cast: gallery (light, dark), turnaround, feelings
-    python3 tools/render.py gallery              open gallery.html as a reader would and report its errors
+    python3 tools/render.py pages                open the site's pages as a reader would, turn a friend, say hi, and
+                                                 report what goes wrong
+    python3 tools/render.py site                 out/opus56/site/: the site's pages, whole, on both sheets and on a phone
+    python3 tools/render.py signature            lib/style/site/signature.svg, phy for a page without the library
     python3 tools/render.py film anim            demos/stress_test.html as out/opus56/anim.mp4 and anim_sheet.png
     python3 tools/render.py manifest             out/opus56/artifacts.sha256
     python3 tools/render.py --test               every check (tools/test.js, then the pages in Chrome)
@@ -111,32 +114,137 @@ def sheets():
         save(OUT / 'cast_gallery_dark.png', stage.shoot(f'gallery({json.dumps(ids)})'))
 
 
-def gallery(only=''):
-    """Opens the gallery from disk as a reader's browser does, light, dark, narrow and with less motion, greets
-    each friend, turns one by hand, and returns the errors the page reported."""
+# The site's pages, each with a friend on it to turn by hand and the live region that tells what a hi was.
+PAGES = {'index.html': '#phy .rig', 'phy.html': '.portrait', 'style.html': '#built'}
+MODES = {'light': ((1440, 900), {}), 'dark': ((1440, 900), {'prefers_color_scheme': 'dark'}),
+         'phone': ((390, 844), {}), 'reduced': ((1440, 900), {'prefers_reduced_motion': 'reduce'})}
+CHECKS_JS = """(() => {
+  const missing = (link) => link.startsWith('#') ? link.length > 1 && !document.getElementById(link.slice(1)) : false;
+  return {
+    local: [...document.querySelectorAll('[href], [src]')].map(e => e.getAttribute('href') || e.getAttribute('src')).filter(link => !/^([a-z]+:|#|\\/\\/)/.test(link)),
+    lost: [...document.querySelectorAll('a[href^="#"]')].map(e => e.getAttribute('href')).filter(missing),
+    broken: [...document.images].filter(image => image.complete && !image.naturalWidth).map(image => image.getAttribute('src')),
+    absent: document.querySelector('.friends') ? PhyFriends.cast.order.filter(id => PhyFriends.cast.agreed(id, 'gallery') !== !!document.querySelector(`#${id} svg path`)) : [],
+    wide: document.documentElement.scrollWidth - innerWidth,
+  };
+})()"""
+
+
+def set_mode(chrome, mode):
+    size, media = MODES[mode]
+    chrome.set_viewport(*size)
+    chrome.media(**{'prefers_color_scheme': 'light', 'prefers_reduced_motion': 'no-preference', **media})
+
+
+def wait(chrome, milliseconds):
+    chrome.evaluate(f'new Promise(done => setTimeout(done, {milliseconds}))')
+
+
+def handle(chrome, friend, still):
+    """Turns a friend by hand, lets go of it and says hi. Returns what it did wrong."""
+    shape = f"[...document.querySelectorAll('{friend} .pf-figure path')].map(path => path.getAttribute('d'))"
+    leave = "document.documentElement.dispatchEvent(new PointerEvent('pointerleave'))"
+    changed = lambda a, b: sum(x != y for x, y in zip(a, b)) / len(a)  # noqa: E731  A blink changes a few paths, a turn nearly all.
+    x, y = chrome.evaluate(f"(() => {{ const e = document.querySelector('{friend}'); e.scrollIntoView({{ block: 'center' }}); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }})()")
+    chrome.evaluate(leave)
+    wait(chrome, 1200)
+    rest = chrome.evaluate(shape)
+    chrome.mouse('mousePressed', x, y)
+    for step in range(1, 8):
+        chrome.mouse('mouseMoved', x + 12 * step, y + 5 * step)
+    wait(chrome, 60)
+    held = chrome.evaluate(shape)
+    chrome.mouse('mouseReleased', x + 84, y + 35)
+    chrome.evaluate(leave)
+    wait(chrome, 3200)
+    back = chrome.evaluate(shape)
+    chrome.click(x, y)
+    wait(chrome, 200)
+    told = chrome.evaluate("document.querySelector('.announcer').textContent")
     problems = []
-    with HeadlessChrome(1280, 900, reader=True) as chrome:
-        for name, size, media in [('light', (1280, 900), {}), ('dark', (1280, 900), {'prefers_color_scheme': 'dark'}),
-                                  ('phone', (390, 844), {}), ('reduced', (1280, 900), {'prefers_reduced_motion': 'reduce'})]:
-            chrome.set_viewport(*size)
-            chrome.media(**{'prefers_color_scheme': 'light', 'prefers_reduced_motion': 'no-preference', **media})
-            problems += [f'{name}: {e}' for e in chrome.visit('gallery.html', only)]
-            missing = chrome.evaluate('PhyFriends.cast.order.filter(id => !document.querySelector(`#${id} svg path`))')
-            wide = chrome.evaluate('document.documentElement.scrollWidth - innerWidth')
-            chrome.evaluate('document.querySelectorAll(".friend button").forEach(b => b.click())')
-            chrome.evaluate('new Promise(done => setTimeout(done, 700))')
-            box = chrome.evaluate('(() => { const b = document.querySelector("#phy button").getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()')
-            chrome.mouse('mousePressed', *box)
-            for step in range(1, 8):
-                chrome.mouse('mouseMoved', box[0] + 12 * step, box[1])
-            chrome.mouse('mouseReleased', box[0] + 84, box[1])
-            chrome.evaluate('new Promise(done => setTimeout(done, 1600))')
-            save(OUT / 'checks' / f'gallery_{name}.png', chrome.screenshot())
-            problems += [f'{name}: {e}' for e in chrome.take_errors()]
-            problems += [f'{name}: no drawing of {i}' for i in missing]
-            if wide > 0:
-                problems.append(f'{name}: the page is {wide} px wider than the window')
+    if not still and changed(rest, held) < 0.5:
+        problems.append('a drag does not turn phy')
+    if still and changed(rest, held) > 0.5:
+        problems.append('a drag turns phy, though the reader asks for less motion')
+    if changed(rest, back) > 0.2:
+        problems.append('phy does not come back upright')
+    if told != ('phy smiles.' if still else 'phy hops.'):
+        problems.append(f'a hi is told as {told!r}')
     return problems
+
+
+def check(page):
+    """Opens a page from disk as a reader's browser does, light, dark, on a phone and with less motion, and returns what is
+    wrong: errors, links that lead nowhere, a page wider than its window, a friend who does not answer."""
+    problems = []
+    with HeadlessChrome(1440, 900, reader=True) as chrome:
+        for mode in MODES:
+            set_mode(chrome, mode)
+            found = chrome.visit(page)
+            about = chrome.evaluate(CHECKS_JS)
+            found += [f'{link} is not there' for link in sorted(set(about['local'])) if not (ROOT / link.split('#')[0].split('?')[0]).exists()]
+            found += [f'{link} is not on the page' for link in about['lost']]
+            found += [f'{image} does not load' for image in about['broken']]
+            found += [f'{i} is drawn without consent, or not drawn' for i in about['absent']]
+            if about['wide'] > 0:
+                found.append(f"the page is {about['wide']} px wider than the window")
+            found += handle(chrome, PAGES[page], still=mode == 'reduced')
+            chrome.evaluate("document.querySelectorAll('.friend button').forEach(button => button.click())")
+            wait(chrome, 500)
+            problems += [f'{page}, {mode}: {problem}' for problem in found + chrome.take_errors()]
+    return problems
+
+
+def pages():
+    """What is wrong with the site's pages, each checked in a Chrome of its own."""
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(len(PAGES)) as pool:
+        return [problem for problems in pool.map(check, PAGES) for problem in problems]
+
+
+def site():
+    """The pages, whole, as they stand at rest. A page taller than Chrome's largest picture is shot in lengths."""
+    from PIL import Image
+    shots = {'index_light': ('index.html', 'light'), 'index_dark': ('index.html', 'dark'), 'index_mobile': ('index.html', 'phone'),
+             'phy_light': ('phy.html', 'light'), 'phy_dark': ('phy.html', 'dark'), 'phy_mobile': ('phy.html', 'phone'),
+             'style_light': ('style.html', 'light'), 'style_dark': ('style.html', 'dark'), 'style_mobile': ('style.html', 'phone')}
+    # A mouse for the desktop, so that the notes are worded for one: headless Chrome has none.
+    mouse = ('--blink-settings=availableHoverTypes=2,primaryHoverType=2,availablePointerTypes=4,primaryPointerType=4',)
+    for flags, chosen in [(mouse, 'light dark'), ((), 'phone')]:
+        with HeadlessChrome(1440, 900, reader=True, flags=flags) as chrome:
+            for name, (page, mode) in shots.items():
+                if mode not in chosen:
+                    continue
+                set_mode(chrome, mode)
+                errors = chrome.visit(page)
+                if errors:
+                    raise SystemExit(f'{page}: ' + '\n'.join(errors))
+                width, height = MODES[mode][0][0], chrome.evaluate('document.documentElement.scrollHeight')
+                # What is drawn as it comes into view is drawn first, by reading down the page.
+                chrome.evaluate('(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) {'
+                                ' scrollTo(0, y); await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); } })()')
+                wait(chrome, 2000)
+                whole, length = Image.new('RGB', (width, height)), 9600  # Whole rules of 32 px and of 30.
+                for top in range(0, height, length):
+                    chrome.set_viewport(width, min(length, height - top))
+                    chrome.evaluate(f'scrollTo(0, {top})')
+                    wait(chrome, 900)
+                    whole.paste(Image.open(io.BytesIO(chrome.screenshot())).convert('RGB'), (0, top))
+                data = io.BytesIO()
+                whole.save(data, 'PNG')
+                save(OUT / 'site' / f'{name}.png', data.getvalue())
+
+
+def signature():
+    """phy seated as phy.html's portrait holds them, a quarter of the box wider on each side and above it (pencil.css),
+    with the pencil of either sheet."""
+    with Stage(['phy']) as stage:
+        svg = stage.chrome.evaluate("""(() => {
+          const still = (id, dark) => PhyFriends.still('phy', {}, { id, dark, width: 393, view: [-196.5, -190.5, 393, 327.5] });
+          const night = still('d', true).match(/<filter.*?<\\/filter>/)[0];
+          return still('s', false).replace('<defs>', `<style>@media (prefers-color-scheme: dark) { [filter] { filter: url(#d); } }</style><defs>${night}`);
+        })()""")
+    save(ROOT / 'lib' / 'style' / 'site' / 'signature.svg', (svg + '\n').encode())
 
 
 def shoot_film(page, part, workers):
@@ -203,16 +311,15 @@ def test():
             print(said, end='')
     if not failed:
         print(f'{checks} checks passed for {len(ids)} friends')
-    if (ROOT / 'gallery.html').is_file():
-        problems = gallery()
-        print('\n'.join(problems) or 'gallery.html: 0 errors in light, dark, phone and reduced motion')
-        failed = failed or bool(problems)
+    problems = pages()
+    print('\n'.join(problems) or f"{', '.join(PAGES)}: 0 errors in {', '.join(MODES)}")
+    failed = failed or bool(problems)
     return int(bool(failed))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', nargs='?', choices=['portrait', 'strip', 'close', 'sheets', 'gallery', 'film', 'manifest'])
+    parser.add_argument('command', nargs='?', choices=['portrait', 'strip', 'close', 'sheets', 'pages', 'site', 'signature', 'film', 'manifest'])
     parser.add_argument('ids', nargs='*')
     parser.add_argument('--transparent', action='store_true')
     parser.add_argument('--test', action='store_true')
@@ -227,8 +334,12 @@ def main():
         closeups(specs(args.ids))
     elif args.command == 'sheets':
         sheets()
-    elif args.command == 'gallery':
-        problems = gallery()
+    elif args.command == 'site':
+        site()
+    elif args.command == 'signature':
+        signature()
+    elif args.command == 'pages':
+        problems = pages()
         print('\n'.join(problems) or '0 errors')
         return int(bool(problems))
     elif args.command == 'film':
