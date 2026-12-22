@@ -106,7 +106,7 @@ const yuanyuan = {
 
 // ---- phy and Terry: round one another
 
-const RING = { x: 78, rx: 122, rz: 88, from: 4.42, to: 5.82 };
+const RING = { x: 68, rx: 122, rz: 88, from: 4.42, to: 5.82 };
 const ring = (start, t) => {
   const a = (start + 2 * smooth(RING.from, RING.to, t)) * Math.PI, base = Math.atan2(-RING.rx * Math.sin(a), RING.rz * Math.cos(a)) / RAD;
   return { x: RING.x + RING.rx * Math.cos(a), z: RING.rz * Math.sin(a), heading: base + 360 * Math.round((360 * start - a / RAD - base) / 360) };

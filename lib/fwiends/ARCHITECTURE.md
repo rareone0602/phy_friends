@@ -182,7 +182,7 @@ behind and to the viewer's right. `coil` is a line along it, for the turns of a
 curled one. `null` for none.
 
 **sit** and **standing** move a joint of the skeleton for a friend built another
-way: any of `elbow hand hip knee ankle: [x, y, z]` and `foot: { c, r }`.
+way: any of `shoulder elbow hand hip knee ankle: [x, y, z]` and `foot: { c, r }`.
 
 **extras**: `{ on: 'head' | 'body', name, pair, fill, ... }` and one of
 - a ball, `at: [x, y, z]`, `r: [rx, ry, rz]`, `tilt` (a hat's crown, a pompom, a headphone);
