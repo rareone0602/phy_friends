@@ -130,7 +130,12 @@ if (!named.length || named.includes(PF.cast.host)) {
     nose: { at: [8, 14], shape: 'dot', pair: true }, mouth: { rest: [[-12, -3], [0, 2], [12, -3]] },
     fur: { head: [{ y: 10, n: 3, len: 14, r: 10, from: 80 }], hair: { len: 0.6 } }, tail: { kind: 'slim', plume: { from: 0.4, len: 2 } },
   };
-  for (const [name, spec] of Object.entries({ snouted, jowly })) {
+  const stepped = {
+    palette, marks: [mask], tail: { plume: false },
+    head: { r: [76, 69, 73], cheeks: 0.02, muzzle: 0, lower: { out: 1.1, w: 1.05, h: 0.34, y: 0.62, blunt: 0.4, k: 0.05, tuck: 0.32 } },
+    eyes: { at: [29, -6] },
+  };
+  for (const [name, spec] of Object.entries({ snouted, jowly, stepped })) {
     const poses = [{ blink: 0.4 }, { blink: 1 }, { pitch: 40 }, { pitch: -40, yaw: 30 }, { look: [1, -1], yaw: 50 }];
     for (let yaw = -180; yaw < 180; yaw += 15) poses.push({ yaw }, { yaw, stand: 1 });
     for (const feel of Object.keys(PF.face.FEELINGS)) for (const strength of [0.2, 0.6, 1]) poses.push({ feel, strength }, { feel, strength, yaw: 45 });
@@ -148,8 +153,11 @@ if (!named.length || named.includes(PF.cast.host)) {
     // The horizon of a sculpted head is its true outline: nothing of its surface, nor of a mask on it, shows outside.
     const shape = { c: [0, -15, 0], r: [86, 67, 74], flat: 0.5, ...spec.head };
     for (const yaw of [0, 30, 45, 60, 75, 90, 120, 180]) for (const pitch of [0, 25, -25]) {
-      const ball = new Ball(new Frame().child({ yaw, pitch }), shape), rim = ball.silhouette(), [x, y] = ball.frame.at(ball.c);
-      const out = (p, by) => { const k = 1 - by / Math.max(by, Math.hypot(p[0] - x, p[1] - y)); return !PF.contour.inside(rim, [x + (p[0] - x) * k, y + (p[1] - y) * k]); };
+      const ball = new Ball(new Frame().child({ yaw, pitch }), shape), rim = ball.silhouette();
+      const out = (p, by) => !PF.contour.inside(rim, p) && rim.every(([ax, ay], i) => { // Further than `by` from every edge.
+        const [bx, end] = rim[(i + 1) % rim.length], [u, v] = [bx - ax, end - ay], t = PF.space.clamp(((p[0] - ax) * u + (p[1] - ay) * v) / (u * u + v * v || 1), 0, 1);
+        return Math.hypot(p[0] - ax - t * u, p[1] - ay - t * v) > by;
+      });
       const skin = Array.from({ length: 24 * 13 }, (_, i) => ball.frame.at(ball.at((i % 24) * 15, -80 + 10.5 * Math.floor(i / 24)).p));
       check(!skin.some((p) => out(p, 2.5)), `${name}: the head stands out past its outline at ${yaw}, ${pitch}`);
       check(!ball.clip(ball.patch(mask)).flat().some((p) => out(p, 3.5)), `${name}: a mask stands out past the head at ${yaw}, ${pitch}`);
@@ -160,6 +168,16 @@ if (!named.length || named.includes(PF.cast.host)) {
   // A snout stands out in profile by as much as it says, and a number is still a muzzle.
   const nose = (muzzle) => Math.max(...new Ball(new Frame().child({ yaw: 90 }), { c: [0, 0, 0], r: [80, 70, 70], muzzle }).silhouette().map(([x]) => x));
   check(nose({ out: 0.4, y: 0.2 }) > 88 && Math.abs(nose(0.08) - nose({ out: 0.08 })) < 1, 'a snout does not show in profile');
+
+  // A head of two parts bends in between them, side on and half round, and one that has no lower part does not.
+  const bend = (yaw, lower) => {
+    const rim = new Ball(new Frame().child({ yaw }), { c: [0, -15, 0], r: [76, 69, 73], cheeks: 0.02, lower }).silhouette().filter(([x, y]) => x > 0 && y > -50 && y < 40).sort((a, b) => a[1] - b[1]).map(([x]) => x);
+    return Math.max(...rim.map((x, i) => Math.min(Math.max(...rim.slice(0, i + 1)), Math.max(...rim.slice(i))) - x));
+  };
+  for (const [yaw, deep] of [[40, 4], [72, 8], [90, 8]]) check(bend(yaw, stepped.head.lower) > deep && bend(yaw, null) < 0.5, `a head of two parts bends in by ${bend(yaw, stepped.head.lower).toFixed(1)} at ${yaw} degrees`);
+  // Its far cheek leaves no blush at the tip of the lower part, where it would pass for a nose.
+  const blushes = (yaw) => PF.figure(stepped, { yaw }).items.filter(({ fill }) => fill === palette.blush).length;
+  check(blushes(0) === 2 && blushes(50) === 1 && blushes(-90) === 1, 'the far blush stands at the tip of a lower part');
 
   // A tilt lifts the outer corner of both eyes; what is not asked for is not drawn; and each part of the coat goes by itself.
   const top = (side, tilt) => { const ball = new Ball(new Frame(), { c: [0, 0, 0], r: [80, 70, 70] }), v = numbers(PF.face.eye(ball, { shape: 'almond', size: [30, 20], tilt }, side, {}, (c) => (c === 'iris' ? '#000000' : c))[0].d); let best = [0, 1e9]; for (let i = 0; i < v.length; i += 2) if (v[i + 1] < best[1]) best = [v[i], v[i + 1]]; return best[0] * side - 33; };

@@ -262,6 +262,26 @@ a deer `{ out: 0.36, w: 0.26, y: 0.58 }`, a dragon `{ out: 0.4, w: 0.5, h: 0.36,
 From the front a snout shows only by what is painted on it, so give it a mask.
 Past an `out` of about 0.5 it hides the far eye early in a turn.
 
+**A head of two parts**
+
+```js
+head: { r: [73, 68, 68], muzzle: 0, lower: { out: 1.12, w: 0.95, h: 0.38, y: 0.6, k: 0.06, tuck: 0.2 } }
+```
+
+`lower` is a second ellipsoid, for the muzzle and the cheeks together, grown into the first. The outline bends in where
+they meet, at the height of a nose, side on and half round; no nose is drawn. Without `lower` a head is one solid.
+
+| field | default | |
+|---|---|---|
+| `out`, `w`, `h` | 1.15, 0.9, 0.38 | its radii forwards, sideways and up, as shares of the head's. `w` over 1 makes cheeks wider than the cranium |
+| `y` | 0.6 | the height of its middle. Keep `y + h` at 1 or less; the bend is at about `y - 0.6 * h` |
+| `blunt` | 0 | from an ellipsoid (0) to a box (1) |
+| `k` | 0.1 | how softly the two meet at the bend: 0.05 is crisp, 0.25 a plush toy |
+| `tuck` | 0.1 | how far the cranium draws in above the bend, and by half as much at the sides |
+
+It takes the place of the snout, so set `muzzle` to 0 or to a small one on top of it. Put the eyes above the bend, and
+give the lower part its own color with a mask that starts there. The far blush fades as it nears the tip of the muzzle.
+
 **Eyes**
 
 ```js
