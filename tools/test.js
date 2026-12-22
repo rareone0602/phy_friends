@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..'), LIB = path.join(ROOT, 'lib/fwiends');
-for (const part of ['color', 'space', 'contour', 'ball', 'tube', 'sheet', 'face', 'figure', 'block', 'cast', 'paint', 'motion', 'scene']) require(path.join(LIB, 'src', part));
+for (const part of ['color', 'space', 'contour', 'ball', 'fur', 'tube', 'sheet', 'face', 'figure', 'block', 'cast', 'paint', 'motion', 'scene']) require(path.join(LIB, 'src', part));
 require(path.join(LIB, 'characters/cast.js'));
 const PF = globalThis.PhyFriends;
 
@@ -48,6 +48,7 @@ const middle = (items, fill) => {
 for (const id of present) {
   const spec = PF.specs[id], source = fs.readFileSync(path.join(LIB, 'characters', id, `${id}.js`), 'utf8');
   const colors = Object.entries(spec.palette), house = spec.kind !== 'block';
+  check((spec.fur === false) === (id === 'terry'), `${id}: every friend has fur but Terry, who is a plush toy`);
   const lines = source.split('\n').length;
   check(lines <= 200, `${id}: ${lines} lines; a spec is about 100`);
   check(colors.length <= 14, `${id}: ${colors.length} colors in the palette`);

@@ -22,6 +22,7 @@ and `motion.js`, runs in Node.
 | `space.js` | vectors, rotations, quaternions, frames |
 | `contour.js` | outlines: the named shapes, splines, hulls, path data |
 | `ball.js` | ellipsoids, the regions on them (marks, wraps) and their clipping at the horizon |
+| `fur.js` | locks of fur: the rows of a coat on a ball or a wrap, and the plume of a tail |
 | `tube.js` | limbs, tails, horns, tufts: a spine with radii; colored zones; marks on the side |
 | `sheet.js` | ears (cups open to the front) and flat plates |
 | `face.js` | eyes, mouth, and the table of feelings |
@@ -42,19 +43,40 @@ sign of x themselves.
 
 | | seated | standing |
 |---|---|---|
-| head | center (0, -10, 0), radii 84 x 71 x 74: x -84 to 84, y -81 to 61 | the same |
+| head | center (0, -15, 0), radii 86 x 67 x 74: x -86 to 86, y -82 to 52 | the same |
 | eyes | (33, 2), 13 x 32 | |
 | cheeks, blush | (54, 25) | |
 | ears | root near (48, -56), tip near (70, -145) | |
-| body | center (0, 92, -4), radii 44 x 44 x 38: y 48 to 136 | y 43 to 141 |
-| hand, foot | (18, 110, 42), (36, 117, 48) | (46, 108), (22, 175) |
-| hip, where the tail starts | (0, 112, -34) | (0, 116, -28) |
+| body | center (0, 84, -4), radii 62 x 50 x 42: y 34 to 134 | y 42 to 142 |
+| hand, foot | (16, 117, 42), (47, 118, 38) | (46, 108), (22, 175) |
+| hip, where the tail starts | (0, 112, -34), a plume about (24, 112, -20) | (0, 116, -28) |
 | ground | 133 | 186 |
 
 The frame is x -152 to 152 and y -172 up; the tests fail outside it. Body and
 neck coordinates are always the **seated** ones; the library moves them when
 the friend stands. A feeling drops the ears and tips the head, so leave some
 room at the sides.
+
+## Fur
+
+Every friend has fur but Terry, a plush toy, whose spec says `fur: false`, and Claude, a block. Fur is the
+house's build and its coat, and a spec needs no line for either:
+
+- **The build** (`FURRY` in `figure.js`): a wide head with a flat chin; a rice ball of a body, narrow under
+  the chin (`taper`) and broad at the base (`flat`); big ears with straight sides, the straighter the smaller
+  their `round`; a tail as thick as 16 starts at the side of the rump and stands as far out as the frame
+  allows. Sitting, a foreleg whose hand is less than 30 from the middle comes straight down under the chest,
+  whatever its `elbow`. `fur: false` has the plush build instead: a round head and body and soft hems.
+- **The coat** (`COAT`): rows of locks on the head from the cheek round to the nape, on the hair, the ruff and
+  the bare body, and along the last half of a tail. A lock is a flame with a sharp tip that stands on its
+  solid in head space. At the outline it is a point; coming round to face us it sinks into the coat; so no turn
+  has a rule of its own, and nothing pops. None grows on the front of the face, so the muzzle is smooth in profile.
+- **Its color** is that of what it grows from: the last mark over its root, so a mask that reaches the cheek
+  has tufts of its own color with the fur's behind them. Under hair, and within 13 of a tuft or a horn of the
+  spec's own, the coat leaves room. A garment has no fur, nor has the body under one.
+
+So a spec's own `tufts` are for what is the friend's alone. A path of three points whose last radius is 4 or
+less is a lock too, with a sharp tip.
 
 ## A spec
 
@@ -77,7 +99,7 @@ never write a shade, or a color outside the palette, by hand. Bodies wear
 own color**, the library leaves an edge of shade on the one beneath. So use
 the same name for the same color, and expect separation for free.
 
-**head** `{ r: [84, 71, 74], cheeks: 0.05, muzzle: 0.07, fill: 'fur' }`.
+**head** `{ r: [86, 67, 74], cheeks: 0.04, muzzle: 0.06, flat: 0.5, fill: 'fur' }`.
 
 **eyes** `{ at: [33, 2], size: [13, 32], fill: 'iris', low, split: 0.06, stroke, R: {...}, L: {...} }`.
 `low` colors the lower part (a two-colored eye), from `split` of the height
