@@ -251,9 +251,12 @@ scruff seat`, and the loose end of every named tube among the extras.
 **What covers what** follows from which side of the neck we are on. The head and
 all that is on it lie over the trunk, and from further below than 20 degrees
 under it; each limb, the tail and each extra lies before or behind the trunk by
-its own depth in the picture, and a paw held up in front lies over the ruff. No
-order is written down for a view, so a friend may be turned any way at all. A
-wrap seen from below is a ring, with the trunk coming out of it.
+its own depth in the picture, and a paw held up in front lies over the ruff. The
+tail lies before the whole head or behind it, never in among its fur, ears and
+hair. No order is written down for a view, so a friend may be turned any way at
+all. A wrap seen from below is a ring, with the trunk coming out of it: `steep` on
+a wrap says how far what hangs faces down, and a ruff's is low, so its far half and
+that half's locks stay behind the trunk.
 
 ## Motion and scenes
 
