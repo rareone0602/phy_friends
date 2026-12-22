@@ -160,7 +160,7 @@ depth, and arms that rise.
   *between* the fingers or be hugged.
 - Limbs have no hands that close, and a foot is one ball. The tail bends but does
   not whip: it has no wave running along it.
-- `follow` answers the last fifth of a second. It cannot ring on after a stop, as
-  a spring would; a scene adds that with `swing`.
+- `follow` answers the last fifth of a second and cannot ring on after a stop. For
+  that a scene steps through `physics.js`, whose springs do, and keeps the frames.
 - `main` has much this branch has not: reactions that play by themselves, stroking,
   dozing, being carried about a page, and its other fifteen feelings.

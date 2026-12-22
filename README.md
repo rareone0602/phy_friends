@@ -50,7 +50,8 @@ step, as the kit's README says.
 
 New work goes where it will be used from:
 - **What every friend can do goes in `lib/fwiends/src/`**: a module is a classic
-  script that adds to `PhyFriends`, listed in `lib/fwiends/load.js`. It works
+  script that adds to `PhyFriends`, listed in `lib/fwiends/load.js` (`physics.js`
+  alone is left to the pages that want it). It works
   from the parts that every friend has, so it suits all of them; Claude may be
   left out (FWIENDS.md, "Claude, the exception").
 - **A prop that more than one piece can use goes in `lib/fwiends/props.js`**
@@ -74,6 +75,8 @@ python3 tools/render.py signature        # lib/style/site/signature.svg, after a
 python3 tools/render.py previews         # preview.png and phy-preview.png, the link previews, after a change to a character
 python3 tools/render.py site             # out/opus56/site/: the site's pages, whole, on both sheets and on a phone
 python3 tools/render.py film anim        # demos/stress_test.html as out/opus56/anim.mp4
+python3 tools/render.py film NAME PAGE   # Any other film, by name and page
+python3 tools/render.py gaps PAGE        # The paper between strangers in every frame of a film, without shooting it
 python3 tools/render.py --test           # Every check: tools/test.js, then the pages in Chrome
 node tools/test.js howdi                 # The checks of one friend that need no browser
 ```
@@ -86,7 +89,8 @@ come back upright or answer a hi.
 
 `film` shoots any page that offers `film` (the docstring of `film` in `tools/render.py`): it
 seeks the page to each frame's time in turn, so the video is frame-exact however
-slow the machine.
+slow the machine. A film that offers its `scene` as well is refused if two strangers
+come within 40 units of each other (FWIENDS.md, "scenes").
 
 The CLI needs Google Chrome (`$CHROME` gives its path).
 

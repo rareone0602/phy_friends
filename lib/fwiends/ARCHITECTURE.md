@@ -13,8 +13,9 @@ spec + pose ── figure() ──> [{ fill, d }, ...] back to front ── pain
 ## Modules
 
 All are classic scripts that add to one global, `PhyFriends`; `load.js` loads
-them in this order, and a page needs only its tag. Everything up to `cast.js`,
-and `motion.js`, runs in Node.
+them in this order, and a page needs only its tag. `physics.js` is the exception:
+a page that uses it has a tag for it after that one. Everything up to `cast.js`,
+`motion.js` and `physics.js`, runs in Node.
 
 | `src/` | holds |
 |---|---|
@@ -27,10 +28,11 @@ and `motion.js`, runs in Node.
 | `sheet.js` | ears (cups open to the front) and flat plates |
 | `face.js` | eyes, nose, mouth, and the table of feelings |
 | `figure.js` | the skeleton, seated and standing; the parts; what covers what; the edges of shade |
-| `block.js` | Claude, the one figure that is not a house figure |
+| `block.js` | figures of boxes: Claude, the one friend that is not a house figure, and props with corners |
 | `cast.js` | consent and who knows whom, over `characters/cast.js` |
 | `paint.js` | the pencil filter, the paper cutout, stills and living drawings |
 | `motion.js` | what lies between one pose and the next: keys, tumbles, gaits, what trails behind |
+| `physics.js` | optional, and not in `load.js`: friends with a weight, that can be lifted, dropped, spun and rolled |
 | `scene.js` | several friends on one sheet, each at its depth |
 | `workings.js` | the construction: a figure's balls, spines and cups as lines, for the blue pencil |
 | `live.js` | looking, blinking, hi, turning by hand |
@@ -342,8 +344,9 @@ up to a quarter wider at the root.
 
 ## A pose
 
-`PhyFriends.figure(id, pose)` returns `{ items, ground, at, parts }`; `parts` are
-the solids themselves, for the workings. A pose is a plain
+`PhyFriends.figure(id, pose)` returns `{ items, ground, at, frame, parts, box, solids }`; `parts` are
+the solids themselves, for the workings, and `frame` is the trunk's: `frame.at(point)` puts a
+point of the friend's own in the picture, and `frame.of(point)` takes one back. A pose is a plain
 object and every field is optional; `L` is the friend's own left, and the numbers
 of both sides are given as for `L`.
 
@@ -356,18 +359,30 @@ of both sides are given as for `L`.
 | `arms: { L, R }` | a named place (`up half cheeks chest`) or a point `[x, y, z]`, or `{ to, k }` for part of the way. The elbow follows |
 | `legs: { L, R }` | the foot, moved `[out, down, forward, toes up]` from where it stands. The knee follows |
 | `ears` | degrees of droop, or `{ L: [droop, back], R }` |
-| `tail` | degrees of wag, or `{ yaw, pitch, roll }`; it bends along its length |
+| `tail` | degrees of wag, or `{ yaw, pitch, roll, floor }`; it bends along its length, and along the ground if that is `floor` units under the feet |
 | `feel`, `strength` | a name, or `[[name, strength], ...]` for feelings that cross |
 | `mark: { k, side }` | how much of the feeling's pencil mark shows, and on which side |
 | `blink breath blush mouth` | |
 
 Claude, a block, takes `yaw pitch roll` or `q`, `head.yaw` (all of it turns),
-`look`, `blink`, `hop` and `squash`, and has three of its own: `arms: { L, R }` in
-degrees, `wink`, and `laptop` from 0, put away, to 1, open.
+`look`, `blink`, `hop` and `squash`, and has three of its own: `arms: { L, R }`, in
+degrees or as a point to reach for (or `{ to, k }`, but no named place), `wink` (1 its left
+eye, -1 its right), and `laptop` from 0, put away, to 1, open. An arm is a stub, and
+stretches to one and a half times its length at most.
+
+A prop with corners is a block too: `{ kind: 'block', ground, palette, boxes }`, each box
+`{ at, size, fill, axis, joint, pivot, marks }`, lit on the two faces across its `axis`
+(2, front and back, unless given) and in the one shade on the rest. A box with a `joint`
+turns about its `pivot` by `pose.joints[name]`, as a laptop's lid does, and its middle is
+among the places under that name. A mark is an outline or a `line` on one lit face (`side`
+1 the front, -1 the back). `soft` rounds the corners: 0.17 for Claude, 0.06 for a prop.
 
 A limb asked to reach further than it is long stretches, as a plush one does.
 `at` says where things are in the picture: `handL handR footL footR head crown
-scruff seat`, and the loose end of every named tube among the extras.
+scruff seat`, and the loose end of every named tube among the extras; a block has `handL
+handR head crown` and its joints. `box` is `[left, top, right, bottom]` round all of it, fur
+and tail, but not a feeling's pencil mark. `solids` are circles `[x, y, r]` whose hull is the
+friend without the locks of its coat: what it rests and rolls on.
 
 **What covers what** follows from which side of the neck we are on. The head and
 all that is on it lie over the trunk, and from further below than 20 degrees
@@ -388,19 +403,65 @@ film can be shot in any order.
 |---|---|
 | `track([t, value, ease], ...)` | numbers or lists; eases are `soft line in out over` |
 | `turns([t, angles, ease, spin], ...)` | orientations; a `spin` of `[axis, degrees]` goes round an axis of the friend's own, further than a whole turn if need be |
+| `poses([t, pose, ease], ...)` | whole poses keyed |
+| `moods(t, [[t, feel], ...], side)`, `blinks(t, ...times)` | feelings that cross, each with a mark that comes and goes; blinks |
+| `arc(t, a, b, height)`, `leap(a, b, shape)` | the rise of a leap from a to b, and, as a function of time, what the body does in one, with `shape` its pose in the air |
 | `blend(a, b, k)`, `layer(a, b, ...)` | poses crossed, and poses laid over one another |
 | `gait(gone, { stride, down, bounce, share })` | legs, arms, trunk and rise by the distance gone, with planted feet that do not slide; `down` under a half leaves the ground |
 | `follow(state, t)`, `trail(speed, spin)` | ears and tail held back by the air |
 | `gaze(from, to, yaw)` | the turn of the head to look at somebody |
-| `swing(t)`, `hang(t, { rate, squirm })` | a pendulum, and a friend limp in the air |
+| `swing(t)`, `hang(t, { rate, squirm, beat })` | a pendulum, and a friend limp in the air, whose feet may go to and fro |
 
 `new PhyFriends.Scene(host, { width, height, rule, unit })` draws a frame with
 `draw({ name: { friend, pose, x, up, z, size, pin } })`. What is nearer is larger,
 lower and in front. `pin: 'handR'` puts that place of the friend at `x, up`, and
-the rest hangs from it. A prop is a friend with `body: null, eyes: null, blush:
-null`: a balloon is a head with a string. `demos/stress_test.html` uses all of
-it, and `tools/render.py film <name>` shoots any page that offers
-`film = { duration, fps, size, keys, ready, seek(t) }`.
+the rest hangs from it; so does a point `[x, y, z]` of its own. `over` counts an actor as
+so much nearer when it is decided who covers whom, and an actor of `items` is drawn as it
+is, in the sheet's pixels: a line across the sheet, say. `scene.camera = { x, up, zoom }`
+puts that point of the set in the middle of the front rule and closes in on it. A pose's
+`squash` flattens a friend on its feet. An actor whose pose has not changed is not drawn again.
+
+A prop is a friend with `body: null, eyes: null, blush: null`, or a block: a balloon is a
+head with a string, a laptop two boxes and a joint. `demos/stress_test.html` is an example.
+
+`tools/render.py film <name> <page>` shoots any page that offers `film = { duration, fps,
+size, keys, part, ready, seek(t), scene }`. With its `scene` there, the paper between
+strangers is measured in every frame, outline to outline, fur and pencil marks and all, and
+a film in which it is under 40 units is refused; `tools/render.py gaps <page>` measures it
+alone, and says who and when.
+
+## Physics
+
+`motion.js` keeps nothing, so a film can be shot in any order; `physics.js` is for what depends on
+what came before. `load.js` leaves it out, so a page has a tag for `src/physics.js` as well.
+`new PhyFriends.physics.Body('terry', { x, up, yaw, sits, calm })` is a friend with a weight: call
+`step(dt)` and give its `actor` to `Scene.draw`. Give its place there and then: moved later, its ears
+and tail have to catch up.
+
+| | |
+|---|---|
+| `grab({ x, up })`, `hand`, `drop()` | held by the scruff, it swings as a pendulum under `hand`, wherever that is moved; let go of, it falls, bounces once if it was high, and sits down |
+| `flick(speed)` | a spin where it stands, in degrees a second; it comes round to `face` |
+| `leap(by)`, `roll(way)` | a hop over the ground, and one turn along it, to the right (1) or the left (-1) |
+| `feel(name, seconds)`, `act` | a feeling, and any pose of its own laid over the physics |
+| `mode`, `dizzy`, `still`, `calm` | `stands hangs falls rolls`; whether it has just been round; whether it is at rest; and, for less motion, no swing and nothing loose |
+| `reach`, `outline().far` | how far it goes to the left and right at rest, fur and all, and the ground one roll covers |
+| `physics.apart(a, b)` | the least between the middles of two at rest, which for strangers leaves 40 units of paper. What moves needs more, and a page adds its own |
+
+The engine gives nobody a feeling: a page that wants a friend dizzy or curious says so with
+`feel`, since what a friend feels is for its owner and the scene.
+
+**What is loose** is a weight on a spring in the set, not on the friend: it chases the place
+where it would rest, and the pose takes the turn that lies between the two. So a double take, a landing
+and a spin all reach the ears by one rule. `LOOSE` holds each part's rate, its damping and the most
+it bends. The ground holds up a tail, which lies along it (`floor`) and never goes under.
+
+**A roll** goes on the friend's own outline, which `outline()` takes from the `solids` of it curled up, so
+it is slower up on to the ears and faster down from them. The locks of its coat give way to the ground.
+
+Every step is 1/120 of a second and every spring is solved exactly, so the frame rate changes nothing. To
+seek in a film, step it through once and keep the actors of each frame. A friend may lift another only if
+both owners have opted in; a prop, or the reader's own hand, may lift anybody.
 
 ## On a page
 

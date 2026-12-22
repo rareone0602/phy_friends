@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..'), LIB = path.join(ROOT, 'lib/fwiends');
-for (const part of ['color', 'space', 'contour', 'ball', 'fur', 'tube', 'sheet', 'face', 'figure', 'block', 'cast', 'paint', 'motion', 'scene', 'workings', 'wave']) require(path.join(LIB, 'src', part));
+for (const part of ['color', 'space', 'contour', 'ball', 'fur', 'tube', 'sheet', 'face', 'figure', 'block', 'cast', 'paint', 'motion', 'physics', 'scene', 'workings', 'wave']) require(path.join(LIB, 'src', part));
 require(path.join(LIB, 'characters/cast.js'));
 const PF = globalThis.PhyFriends;
 
@@ -64,11 +64,12 @@ for (const id of present) {
   for (const pose of poses) {
     const label = `${id} ${JSON.stringify(pose)}`;
     try {
-      const { items, ground } = PF.figure(id, pose);
+      const { items, ground, box: round } = PF.figure(id, pose);
       check(items.length > 5 && items.every(({ d }) => !/NaN|undefined|Infinity/.test(d)), `${label}: a broken path`);
       const [l, t, r, b] = box(items);
       check(l > -152 && r < 152 && t > -172, `${label}: leaves its frame (${[l, t, r, b].map(Math.round)})`);
       check(Math.abs(b - ground) < 9, `${label}: stands at ${Math.round(b)}, not on its ground at ${ground}`);
+      if (!pose.feel) check(round[0] < l + 6 && round[2] > r - 6, `${label}: is wider than its box (${[l, r].map(Math.round)} in ${[round[0], round[2]].map(Math.round)})`); // The mark of a feeling is outside it.
     } catch (e) { check(false, `${label}: ${e.message}`); }
   }
 
@@ -109,6 +110,29 @@ for (const id of present) {
       check(l !== null && r !== null && r < l, `${id}: the eyes change sides at ${yaw} degrees`);
     }
   }
+}
+
+// A friend with a weight: thrown about, spun, let fall and rolled, it stays whole and on the ground, comes to rest, and
+// goes the same way however often it is drawn.
+for (const id of present) {
+  const handle = (fps, look = () => {}) => {
+    const body = new PF.physics.Body(id), plan = [[0.25, () => body.grab({ x: 0, up: 420 })], [0.75, () => { body.hand.x = 300; }], [1, () => { body.hand.x = -300; }], [1.75, () => body.drop()], [3, () => body.flick(1400)], [6, () => body.leap(250)], [7.5, () => body.roll(-1)]];
+    for (let i = 0; i < 13 * fps; i++) { while (plan.length && plan[0][0] <= i / fps) plan.shift()[1](); body.step(1 / fps); look(body, i); }
+    return body;
+  };
+  let from = 0;
+  const end = handle(60, (body, i) => {
+    if (i === 449) from = body.x;
+    if (i % 5) return;
+    const { items, ground } = PF.figure(id, body.pose), label = `${id} ${body.mode} after ${(i / 60).toFixed(2)} s`;
+    check(!items.some(({ d }) => /NaN|undefined|Infinity/.test(d)), `${label}: a broken path`);
+    check(!body.pose.feel, `${label}: feels ${body.pose.feel}, which nobody gave it`);
+    const over = body.up + ground - box(items)[3]; // It rolls on its solids, and its fur gives.
+    check(body.mode === 'stands' ? Math.abs(over) < 9 : body.mode === 'rolls' ? Math.abs(over) < 11 : over > -9, `${label}: ${Math.round(over)} units off the ground`);
+  });
+  check(end.still, `${id}: is not at rest five seconds after a roll`);
+  check(Math.abs(from - end.x - end.wheel.far) < 3, `${id}: rolled ${Math.round(from - end.x)} units on an outline ${Math.round(end.wheel.far)} round`);
+  check(Math.abs(handle(24).x - end.x) < 0.5, `${id}: goes elsewhere at 24 frames a second than at 60`);
 }
 
 // The sculpting fields: every one of them, on friends that belong to nobody, from any side and with any feeling.
@@ -195,6 +219,87 @@ if (!named.length || named.includes(PF.cast.host)) {
 // A prop has no body, and grows no fur.
 require(path.join(LIB, 'props.js'));
 for (const [id, spec] of Object.entries(PF.specs)) if (spec.body === null) check(PF.figure(id).items.length === PF.figure({ ...spec, fur: false }).items.length, `${id}: a prop with fur`);
+
+// A block's arm reaches the point it is given if it can, and never grows into a trunk; its joints turn what is hung on
+// them; and its marks show on the face they are on and on no other.
+if (PF.specs.claude) {
+  const spec = PF.specs.claude, hand = (to, more) => { const { at, frame } = PF.figure('claude', { yaw: 35, ...more, arms: { L: to } }); return frame.of(at.handL); };
+  check(hand([125, 25, 35]).every((v, i) => Math.abs(v - [125, 25, 35][i]) < 1), 'claude: its hand is not where it was put');
+  check(hand(30)[1] < hand(0)[1] - 15 && Math.abs(hand({ to: 30, k: 0.5 })[1] - hand(15)[1]) < 1e-6, 'claude: an arm does not rise by its degrees, or by a share of them');
+  const { at: [x, y], size: [w] } = spec.boxes.find(({ arm }) => arm), far = Math.hypot(...PF.space.add(hand([400, 0, 0]), [Math.abs(x) - w / 2, y, 0], -1));
+  check(far < w * 1.6, `claude: an arm of ${w} stretches to ${Math.round(far)}`);
+  const eyes = (pose) => PF.figure('claude', pose).items.filter(({ fill }) => fill === spec.palette.iris).map(({ d }) => box([{ d }])).map(([, t, , b]) => b - t);
+  check(eyes({ wink: 0.5 })[1] < eyes({})[1] - 5 && eyes({ wink: -0.5 })[0] < eyes({})[0] - 5 && eyes({ wink: -0.5 })[1] === eyes({})[1], 'claude: a wink is of the wrong eye');
+}
+{
+  const ink = '#33313a', lid = { at: [0, 70, -30], size: [80, 54, 4], joint: 'lid', pivot: [0, 97, -30], marks: [{ line: [[-20, 0], [20, 0]], fill: 'ink' }, { side: -1, shape: 'oval', size: [20, 20], fill: 'ink' }] };
+  const prop = { kind: 'block', ground: 103, palette: { fur: '#a9a5a0', ink }, boxes: [{ at: [0, 100, 0], size: [80, 6, 60], axis: 1 }, lid] };
+  const top = (open) => box(PF.figure(prop, { joints: { lid: { pitch: open } } }).items)[1], marks = (yaw) => PF.figure(prop, { yaw }).items.filter(({ fill, line }) => (fill || line) === ink);
+  check(Math.abs(top(0) - top(90)) > 30, 'a block: its joint does not turn');
+  check(marks(0).length === 1 && !marks(0)[0].fill && marks(180).length === 1 && marks(180)[0].fill === ink && !marks(90).length, 'a block: a mark shows on the wrong face');
+  const { at, items } = PF.figure(prop, { yaw: 30 });
+  check(at.lid && at.crown && items.every(({ d }) => !/NaN|undefined/.test(d)), 'a block without a face is not whole');
+}
+
+// Whole poses keyed: they pass through their keys, and one without a turn or a strength of its own is at rest. A leap
+// begins and ends at rest, and feelings and blinks come and go.
+{
+  const { poses, blend, moods, blinks, arc, leap, hang } = PF.motion, at = poses([0, { head: { yaw: 10 } }], [1, { stand: 1, feel: 'happy' }]);
+  check(at(0).head.yaw === 10 && at(1).stand === 1 && at(1).feel === 'happy' && Math.abs(at(0.5).stand - 0.5) < 0.01, 'poses: the keys are not passed through');
+  const turn = poses([0, {}], [1, { q: PF.space.quat.from({ yaw: 90 }), strength: 0.5 }])(0.5);
+  check(Math.abs(Math.hypot(...turn.q) - 1) < 1e-9 && turn.strength > 0.6, 'poses: a pose with no turn or strength of its own is not taken as at rest');
+  check(Math.abs(blend({ arms: { L: 10 } }, { arms: { L: 40 } }, 0.5).arms.L.to - 25) < 1e-9, 'blend: the angles of a block\'s arms do not mix');
+  const jump = leap(1, 2, { stand: 1, crouch: 7 });
+  check(!Object.keys(jump(0.5)).length && jump(1.5).crouch === 7 && !Object.keys(jump(2.5)).length, 'leap: not at rest at its ends, or not in its shape between them');
+  check(arc(0.5, 1, 2, 80) === 0 && arc(1.5, 1, 2, 80) === 80 && arc(2.5, 1, 2, 80) === 0, 'arc: not on the ground before and after');
+  const felt = moods(1.08, [[0, 'happy'], [1, 'dizzy']], -1), shares = Object.fromEntries(felt.feel);
+  check(Math.abs(shares.happy + shares.dizzy - 1) < 1e-9 && shares.dizzy > 0.4 && felt.mark.side === -1 && !moods(-1, [[0, 'happy']]).mark.k, 'moods: one feeling does not cross the next');
+  check(blinks(1) === 0 && blinks(1.075, 0.2, 1) === 1 && blinks(1.5, 0.2, 1) === 0, 'blinks: the eyes do not shut and open');
+  check(hang(0.2, { squirm: 1, beat: 4 }).legs.L[2] !== hang(0.2, { squirm: 1 }).legs.L[2], 'hang: the feet have one beat only');
+}
+
+// A tail gives way to the ground, and a place in the picture and in the friend's own space are one another's inverse.
+{
+  const spec = { palette: { fur: '#8b97a8', iris: '#c98a1f', blush: '#f0b9b3' } }, low = (tail) => Math.max(...PF.figure(spec, { stand: 1, tail }).parts.tail.tube.spine.map(([, y]) => y));
+  check(low({ roll: 80 }) > PF.GROUND.stand + 10 && low({ roll: 80, floor: 0 }) <= PF.GROUND.stand, 'a tail goes through the floor');
+  const { frame, solids, box: [l, t, r, b] } = PF.figure(spec, { yaw: 30, lean: { roll: 12 }, crouch: 9 });
+  check(frame.of(frame.at([10, 20, 30])).every((v, i) => Math.abs(v - [10, 20, 30][i]) < 1e-9), 'frame: `of` does not undo `at`');
+  check(solids.length > 100 && solids.every(([x, y, w]) => x - w > l - 9 && x + w < r + 9 && y - w > t - 9 && y + w < b + 9), 'the solids of a friend are not within its box');
+}
+
+// A scene, on as much of a document as it needs: the camera, who covers whom, what a friend is held by, and lines on the sheet.
+{
+  const node = () => {
+    const own = {}, n = {
+      children: [], get childElementCount() { return n.children.length; }, get firstElementChild() { return n.children[0]; }, get lastElementChild() { return n.children[n.children.length - 1]; },
+      set innerHTML(text) { n.children = (text.match(/<[a-z]+/gi) || []).map(node); }, appendChild: (c) => { c.up = n; n.children.push(c); return c; },
+      insertBefore: (c, at) => { n.children.splice(n.children.indexOf(c), 1); n.children.splice(n.children.indexOf(at), 0, c); }, remove: () => n.up.children.splice(n.up.children.indexOf(n), 1),
+      getAttribute: (k) => own[k] ?? null, setAttribute: (k, v) => { own[k] = String(v); }, removeAttribute: (k) => { delete own[k]; },
+    };
+    return n;
+  };
+  globalThis.document = { createElementNS: node };
+  const scene = Object.assign(Object.create(PF.Scene.prototype), { width: 1000, height: 600, rule: 500, unit: 0.8, focus: 1200, actors: {}, camera: {}, set: node(), id: 'test' });
+  const friend = { palette: { fur: '#8b97a8', iris: '#c98a1f', blush: '#f0b9b3' } }, placed = (name) => scene.actors[name].getAttribute('transform').match(/-?[\d.]+/g).map(Number);
+  const near = (p, q) => p.every((v, i) => Math.abs(v - q[i]) < 0.02);
+  check(near(Object.values(scene.at({ x: 100, up: 50 })), [580, 460, 0.8]), 'scene: a point is not where it was without a camera');
+  scene.camera = { x: 100, up: 50, zoom: 2 };
+  check(near(Object.values(scene.at({ x: 100, up: 50 })), [500, 500, 1.6]) && near(Object.values(scene.at({ x: 110, up: 50 })), [516, 500, 1.6]), 'scene: the camera does not look at its point');
+  scene.camera = {};
+  const { at, ground, frame } = PF.figure(friend), hold = frame.at([10, 20, 30]), line = [{ line: '#33313a', width: 3, d: 'M0 0L10 10' }];
+  scene.draw({ a: { friend, x: 0 }, b: { friend, x: 0, pin: 'crown', over: -5 }, c: { friend, x: 0, pin: [10, 20, 30], z: -900 }, line: { items: line, z: -950 } });
+  check(['line', 'c', 'b', 'a'].every((name, i) => scene.set.children[i] === scene.actors[name]), 'scene: the wrong friend is in front');
+  check(near(placed('a'), [500, 500 - ground * 0.8, 0.8, 0.8]) && near([500 - at.crown[0] * 0.8, 500 - at.crown[1] * 0.8], placed('b')), 'scene: a friend does not stand on its feet, or hang from its crown');
+  const [x, y, k] = placed('c'), there = scene.at({ x: 0, z: -900 });
+  check(near([x + hold[0] * k, y + hold[1] * k], [there.x, there.y]), 'scene: a friend is not held by a point of its own');
+  check(scene.actors.line.lastElementChild.children[0].getAttribute('d') === line[0].d && scene.actors.line.getAttribute('transform') === null, 'scene: a line is not drawn where it says');
+  const { figure } = scene.actors.a;
+  scene.draw({ a: { friend, x: 40, pose: {} } });
+  check(scene.actors.a.figure === figure && scene.set.children.length === 1, 'scene: a friend that only moves is drawn again, or one that left is still there');
+  scene.draw({ a: { friend, x: 40, pose: { squash: 0.1 } } });
+  check(near(placed('a'), [532, 500 - ground * 0.72, 0.84, 0.72]), 'scene: a friend that is squashed leaves the ground');
+  delete globalThis.document;
+}
 
 // A foot on the ground stays where it was put: what the gait takes a planted foot back is what the friend goes forward.
 {

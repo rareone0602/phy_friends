@@ -182,7 +182,8 @@ every other one. phy, the host, knows everyone; any other two are strangers
 until phy says their owners know each other
 (`lib/fwiends/characters/cast.js`). `PhyFriends.cast.know` and
 `PhyFriends.cast.mayTouch` answer for a pair; keeping the rules is the
-choreographer's work.
+choreographer's work, and `python3 tools/render.py gaps` measures the paper between
+strangers in every frame of a film.
 
 | | strangers | know each other |
 |---|---|---|

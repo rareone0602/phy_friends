@@ -12,6 +12,8 @@
     python3 tools/render.py signature            lib/style/site/signature.svg, phy for a page without the library
     python3 tools/render.py previews             preview.png and phy-preview.png, the link previews of index.html and phy.html
     python3 tools/render.py film anim            demos/stress_test.html as out/opus56/anim.mp4 and anim_sheet.png
+    python3 tools/render.py film <name> <page>   any other film; one whose strangers come within 40 units is refused
+    python3 tools/render.py gaps <page>          that check alone, in every frame and without the pictures
     python3 tools/render.py manifest             out/opus56/artifacts.sha256
     python3 tools/render.py --test               every check (tools/test.js, then the pages in Chrome)
 
@@ -302,35 +304,109 @@ def previews():
             save(ROOT / f'{name}.png', data.getvalue())
 
 
-def shoot_film(page, part, workers):
-    """Every `workers`-th frame of a film from `part` on, in a Chrome of its own."""
+# The least distance now between the outlines of two friends whose owners do not know each other, in head units, and who they
+# are. Outlines are read off the drawing every 4 units and at every corner; what lies wider apart than `far` is only known to be at least that.
+GAP = """(far) => {
+  const { cast } = PhyFriends, apart = (a, b) => Math.hypot(Math.max(a.l - b.r, b.l - a.r, 0), Math.max(a.t - b.b, b.t - a.b, 0));
+  const around = (all) => ({ l: Math.min(...all.map((p) => p.l)), r: Math.max(...all.map((p) => p.r)), t: Math.min(...all.map((p) => p.t)), b: Math.max(...all.map((p) => p.b)) });
+  const seen = Object.entries(film.scene.actors).map(([name, group]) => ({ group, id: cast.friends[group.friend] ? group.friend : name })).filter(({ id }) => cast.friends[id]).map(({ group, id }) => {
+    const { a: k, d: tall, e, f } = group.transform.baseVal.consolidate().matrix;
+    const parts = [...group.lastElementChild.children].filter((path) => !path.hasAttribute('clip-path')).map((path) => {
+      const box = path.getBBox(), half = path.getAttribute('stroke-width') / 2;
+      return { path, half, k, tall, e, f, l: e + k * (box.x - half), r: e + k * (box.x + box.width + half), t: f + tall * (box.y - half), b: f + tall * (box.y + box.height + half) };
+    });
+    return { id, k, parts, ...around(parts) };
+  });
+  const probe = document.createElementNS('http://www.w3.org/2000/svg', 'path'); // One loop at a time: finding a point takes as long as its path is.
+  const points = (part) => part.points ||= part.path.getAttribute('d').split(/(?=M)/).flatMap((loop) => {
+    probe.setAttribute('d', loop);
+    const along = Array.from({ length: Math.ceil(probe.getTotalLength() / 4) + 1 }, (_, i) => probe.getPointAtLength(4 * i)).map(({ x, y }) => [x, y]);
+    const corners = [...loop.matchAll(/[MLQA][^A-Za-z]*?(-?[\\d.]+)[ ,](-?[\\d.]+)(?=[A-Za-z]|$)/g)].map(([, x, y]) => [Number(x), Number(y)]);
+    return [...along, ...corners].map(([x, y]) => [part.e + part.k * x, part.f + part.tall * y]);
+  });
+  let least = { gap: far, pair: null };
+  seen.forEach((a, i) => seen.slice(i + 1).filter((b) => a.id !== b.id && !cast.know(a.id, b.id)).forEach((b) => {
+    const k = Math.max(a.k, b.k); // The parts whose boxes lie nearest come first, so most of the others need no outline.
+    if (apart(a, b) / k >= least.gap) return;
+    const pairs = a.parts.flatMap((p) => b.parts.map((q) => [apart(p, q) / k, p, q])).filter(([gap]) => gap < least.gap).sort(([one], [other]) => one - other);
+    for (const [box, p, q] of pairs) {
+      if (box >= least.gap) break;
+      for (const [x, y] of points(p)) for (const [u, v] of points(q)) {
+        const gap = (Math.hypot(x - u, y - v) - p.half * p.k - q.half * q.k) / k;
+        if (gap < least.gap) least = { gap, pair: `${a.id} and ${b.id}` };
+      }
+    }
+  }));
+  return least;
+}"""
+ROOM = 40  # Head units of paper that strangers keep between them (FWIENDS.md).
+
+
+def shoot_film(page, part, workers, pictures=True):
+    """Every `workers`-th frame of a film from `part` on, in a Chrome of its own: its pictures, and the gap between strangers."""
     with HeadlessChrome(1280, 720) as chrome:
         errors = chrome.visit(page, 'film')
         if errors:
-            return {}, None, errors
-        about = chrome.evaluate('film.ready.then(() => ({ n: Math.round(film.duration * film.fps), fps: film.fps, size: film.size, keys: film.keys }))')
+            return {}, {}, None, errors
+        about = chrome.evaluate('film.ready.then(() => ({ n: Math.round(film.duration * film.fps), fps: film.fps, size: film.size, keys: film.keys, part: film.part || "beat", scene: Boolean(film.scene) }))')
         chrome.set_viewport(*about['size'])
-        shots = {}
+        shots, gaps = {}, {}
         for i in range(part, about['n'], workers):
-            chrome.evaluate(f'film.seek({i / about["fps"]}); new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
-            shots[i] = chrome.screenshot()
-        return shots, about, chrome.take_errors()
+            chrome.evaluate(f'film.seek({i / about["fps"]})')
+            if about['scene']:
+                gaps[i] = chrome.evaluate(f'({GAP})(200)')
+            if pictures:
+                chrome.evaluate('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
+                shots[i] = chrome.screenshot()
+        return shots, gaps, about, chrome.take_errors()
 
 
-def film(name, page='demos/stress_test.html', workers=8):
-    """Shoots a page that offers `film` = { duration, fps, size, keys, ready, seek(t) }, and a sheet of its key frames."""
+def in_parts(page, workers=4, pictures=True):
+    """Goes through a film in several Chromes at once, and stops at what the page reports."""
     from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(workers) as pool:
+        parts = list(pool.map(shoot_film, [page] * workers, range(workers), [workers] * workers, [pictures] * workers))
+    errors = sorted({e for *_, found in parts for e in found})
+    if errors:
+        raise SystemExit(f'{page}: ' + '\n'.join(errors[:8]))
+    return parts
+
+
+def strangers(page, parts):
+    """Prints the least room that the strangers of a film keep, and each stretch in which it is too little. Returns whether it never is."""
+    about, gaps = parts[0][2], {i: gap for _, found, _, _ in parts for i, gap in found.items()}
+    if not about['scene']:
+        print(f'{page}: its film offers no scene, so the room between strangers was not measured')
+        return True
+    if len(gaps) != about['n']:
+        raise SystemExit(f'{page}: only {len(gaps)} of {about["n"]} frames were measured')
+    at = min(gaps, key=lambda i: gaps[i]['gap'])
+    print(f'{page}: strangers keep {gaps[at]["gap"]:.1f} units or more in all {len(gaps)} frames' + (f' ({gaps[at]["pair"]}, {at / about["fps"]:.2f} s)' if gaps[at]['pair'] else ''))
+    runs = []
+    for i in sorted(i for i in gaps if gaps[i]['gap'] < ROOM):
+        if runs and runs[-1][-1] == i - 1 and gaps[i]['pair'] == gaps[i - 1]['pair']:
+            runs[-1].append(i)
+        else:
+            runs.append([i])
+    for run in runs:
+        print(f'  under {ROOM}: {gaps[run[0]]["pair"]}, {run[0] / about["fps"]:.2f} to {run[-1] / about["fps"]:.2f} s, {min(gaps[i]["gap"] for i in run):.1f} at the least')
+    return not runs
+
+
+def film(name, page='demos/stress_test.html', workers=4):
+    """Shoots a page that offers `film` = { duration, fps, size, keys, part, ready, seek(t), scene }, and a sheet of its key frames.
+    `keys` are [seconds, label] and `part` is what a label counts, "beat" unless given. One that offers its `scene` is refused
+    if its strangers come too close."""
     from PIL import Image, ImageDraw, ImageFont
 
-    with ProcessPoolExecutor(workers) as pool:
-        parts = list(pool.map(shoot_film, [page] * workers, range(workers), [workers] * workers))
-    about, errors = parts[0][1], [e for _, _, found in parts for e in found]
-    if errors:
-        raise SystemExit(f'{page}: ' + '\n'.join(sorted(set(errors))[:8]))
-    shots = {i: data for part, _, _ in parts for i, data in part.items()}
+    parts = in_parts(page, workers)
+    if not strangers(page, parts):
+        raise SystemExit(f'{page}: strangers keep {ROOM} units of paper between them (FWIENDS.md), so nothing was written')
+    about, shots = parts[0][2], {i: data for part, *_ in parts for i, data in part.items()}
     OUT.mkdir(parents=True, exist_ok=True)
     encode = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'png', '-framerate', str(about['fps']), '-i', '-',
-                               '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(OUT / f'{name}.mp4')], stdin=subprocess.PIPE)
+                               '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709',
+                               '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-movflags', '+faststart', str(OUT / f'{name}.mp4')], stdin=subprocess.PIPE)
     for i in range(about['n']):
         encode.stdin.write(shots[i])
     encode.stdin.close()
@@ -343,7 +419,7 @@ def film(name, page='demos/stress_test.html', workers=8):
     for k, (t, label) in enumerate(about['keys']):
         x, y = k % columns * width, k // columns * (height + foot)
         sheet.paste(Image.open(io.BytesIO(shots[min(about['n'] - 1, round(t * about['fps']))])).convert('RGB').resize((width, height), Image.LANCZOS), (x, y))
-        pen.text((x + 12, y + height + 4), f'{t:.2f} s   beat {label}', fill='#4a4550', font=face)
+        pen.text((x + 12, y + height + 4), f'{t:.2f} s   {about["part"]} {label}', fill='#4a4550', font=face)
     data = io.BytesIO()
     sheet.save(data, 'PNG')
     save(OUT / f'{name}_sheet.png', data.getvalue())
@@ -374,7 +450,7 @@ def test():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', nargs='?', choices=['portrait', 'strip', 'close', 'sheets', 'pages', 'site', 'signature', 'previews', 'film', 'manifest'])
+    parser.add_argument('command', nargs='?', choices=['portrait', 'strip', 'close', 'sheets', 'pages', 'site', 'signature', 'previews', 'film', 'gaps', 'manifest'])
     parser.add_argument('ids', nargs='*')
     parser.add_argument('--transparent', action='store_true')
     parser.add_argument('--test', action='store_true')
@@ -401,6 +477,8 @@ def main():
         return int(bool(problems))
     elif args.command == 'film':
         film(*args.ids)
+    elif args.command == 'gaps':
+        return int(not all([strangers(page, in_parts(page, pictures=False)) for page in args.ids]))
     elif args.command == 'manifest':
         manifest()
     else:
