@@ -13,7 +13,7 @@ import socket
 import subprocess
 import sys
 
-# The inks, written by `python3 tools/dark_sheet.py` from the kit's and the figures' (lib/style): edit those and run it.
+# The inks, copied by hand from the kit's and the figures' (lib/style).
 INKS = {
     "dark": {
         "ink": "#fbf9f3", "ink2": "#b4b1a9", "ink3": "#86837a", "red": "#fe9c8c", "rule": "#45505a",

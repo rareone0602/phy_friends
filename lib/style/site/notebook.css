@@ -4,7 +4,7 @@
    text sits on the rules. A page that declares both color schemes turns to the dark sheet (at
    the end) where the reader's system asks for dark. See README.md. */
 
-/* The face, served from fonts/ (a Latin subset made by tools/font_subset.py) with the
+/* The face, served from fonts/ (a Latin subset) with the
    three axes that the dial uses at their full ranges. The URL is relative to this file. A
    page preloads the file so that it starts early (rel="preload", as="font", type="font/woff2"
    and crossorigin, which a font request needs even from the same origin). Opened from disk, a
@@ -32,11 +32,11 @@
 }
 /* The print (STYLE.md §3, print and pencil): New Computer Modern Book, roman only, for the record of a work that is a
    typeset document or stands for one. It is served from fonts/ as PhyPrint, the name its licence asks a changed copy to
-   take (a Latin subset made by tools/font_subset.py; fonts/MANIFEST-PhyPrint.txt says what was changed). It is scaled
+   take (a Latin subset; fonts/MANIFEST-PhyPrint.txt says what was changed). It is scaled
    by 112.5% (size-adjust), so that its x-height (0.431em) meets the hand's (0.485em) at the same font-size, and the
    subset's ascent and descent are the hand's divided by that scale, and it says to use them (USE_TYPO_METRICS, which
    Firefox needs), so that a line of print, or a word of it among the hand's, sits on its rule by the same --sit and
-   makes no line taller, at the rule's own line-height (tools/print_checks.py measures it in Chrome and Firefox).
+   makes no line taller, at the rule's own line-height, in Chrome and Firefox.
    Every weight maps to its one face, so that a browser never thickens it, and it has no italics. A page whose record
    shows on its first screen preloads this file as it does the hand's. */
 @font-face {
@@ -69,7 +69,7 @@
   --green: #7c930c;         /* phy's eye color, one house shade step deeper to hold 3:1: for a work with no color of its own. */
   --band: 4;                /* Blank header band, in rules; the title sits on the first rule. */
   /* One typeface on one dial (STYLE.md §3). --informal sets how informal the work is:
-     0 for a paper's diagram, 50 for a site, 100 for a hobby project. Chinese, which neither Latin face has, falls
+     0 for a paper's diagram, 50 for a tool, 100 for a hobby project. Chinese, which neither Latin face has, falls
      through to Iansui, which a Chinese page serves itself (README: Chinese), then to the systems' Traditional faces. */
   --face: 'Shantell Sans', 'Shantell Sans stand-in', 'Iansui', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei',
     ui-rounded, system-ui, sans-serif;
@@ -129,7 +129,7 @@ body > header + main { padding-top: 0; }
 main:has(+ footer) { padding-bottom: 0; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 a:hover { color: var(--ink); }
-a:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: 3px; border-radius: 3px; }
+:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: 3px; border-radius: 3px; }
 ::selection { background: var(--rule); }
 
 .graphite-filter { position: absolute; }  /* The empty svg that graphite.js writes the filter in, out of the flow. */
@@ -183,7 +183,7 @@ footer a:hover { color: var(--ink); }
    as the site's pages and films do, turns to it where the reader's system asks for dark: the paper and the ink swap,
    and every other ink keeps its contrast with the sheet. What must stay on paper is laid on the page as notebook
    paper (papers.css), and any print stays on paper. */
-/* The dark sheet's inks, written by `python3 tools/dark_sheet.py` from the paper's above: edit those and run it. */
+/* The dark sheet's inks, kept by hand: each keeps the hue and the contrast of the paper's above, so one that changes there changes here. */
 @media screen and (prefers-color-scheme: dark) {
   :root:has(meta[name="color-scheme"][content~="dark"]) { --paper: #3d3c39; --rule: #45505a; --margin: #8b5751; --ink: #fbf9f3; --ink-2: #b4b1a9; --ink-3: #86837a; --red: #fe9c8c; --blue-pencil: #66afe8; --green: #8ca02b; }
 }

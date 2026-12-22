@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>phy goes up</title>
+<link rel="stylesheet" href="../lib/style/site/phy.css">
+<style>
+#sheet { aspect-ratio: 16 / 9; width: 100%; background:
+  repeating-linear-gradient(transparent 0 calc(var(--L) - 1px), var(--rule) calc(var(--L) - 1px) var(--L)), var(--paper); }
+#sheet svg { display: block; width: 100%; height: 100%; }
+body.film, body.film main { margin: 0; padding: 0; max-width: none; } body.film main p { display: none; }
+body.film #sheet { position: fixed; inset: 0; }
+</style>
+<script src="../lib/fwiends/load.js" data-only="phy,terry,yuda,yuanyuan"></script>
+</head>
+<body>
+<main><div id="sheet"></div><p><button type="button" id="play">play</button> <span class="small" id="credits"></span></p></main>
+<script>
+/*
+ * Eight seconds for Yuda, YuanYuan, Terry and phy.
+ *
+ *   1  0.0 to 2.0  Yuda sits, stands, skips, crouches and leaps
+ *   2  2.0 to 4.5  Yuda turns a slanted somersault, YuanYuan answers with a barrel roll; both land dizzy
+ *   3  4.3 to 8.0  phy and Terry run round one another and greet with a five through the air; a balloon carries
+ *                  phy off, who is curious, startled, shy and then laughs, while the others look on
+ *
+ * Yuda, YuanYuan and Terry are strangers, so each keeps to a place of its own and only phy crosses anyone. Nobody
+ * touches: no two owners have opted in (characters/cast.js), so the five stops short and a balloon does the lifting.
+ */
+const { quat, clamp, mix, smooth, RAD } = PhyFriends.space;
+const { track, turns, during, blend, layer, gait, follow, gaze, swing, hang } = PhyFriends.motion;
+const DURATION = 8, FPS = 30, GRAB = 6.32; // When phy has hold of the string.
+
+PhyFriends.define('balloon', { // A prop is a friend with no body and no face.
+  palette: { fur: '#e58a72', string: '#6b6470' }, body: null, eyes: null, blush: null,
+  head: { r: [47, 55, 47], cheeks: 0, muzzle: 0 },
+  extras: [
+    { on: 'head', at: [0, 47, 0], r: [8, 6, 8], fill: 'fur', key: 90 },
+    { on: 'head', name: 'string', path: [[0, 50, 0], [4, 90, 0], [-3, 130, 0], [0, 165, 0]], r: [1.5, 1.5], fill: 'string', key: 80 },
+  ],
+});
+
+/** One feeling after another, from [time, name] pairs: each crosses the last, and its mark shows for a moment. */
+const moods = (t, list, side = 1) => {
+  const at = list.map(([from, name], i) => [name, smooth(from, from + 0.16, t) * (list[i + 1] ? 1 - smooth(list[i + 1][0], list[i + 1][0] + 0.16, t) : 1)]);
+  const last = list.filter(([from]) => t >= from).pop();
+  return { feel: at, mark: { side, k: last ? during(t, last[0] + 0.04, last[0] + 0.85, 0.14) : 0 } };
+};
+const blinks = (t, ...times) => Math.max(...times.map((at) => during(t, at, at + 0.15, 0.07)));
+const LATE = 0.11; // Seconds by which a look follows what it follows.
+
+// ---- Yuda and YuanYuan: a leap each
+
+const TUCK = { legs: { L: [-2, -30, 26, 10], R: [2, -26, 22, 10] }, arms: { L: [20, 100, 46], R: [20, 100, 46] }, head: { pitch: -14 } };
+const READY = { crouch: 25, lean: { pitch: -20 }, arms: { L: [54, 96, -36], R: [54, 96, -36] }, head: { pitch: 20 } };
+const LAUNCH = { crouch: -9, lean: { pitch: 6 }, arms: { L: [70, 22, 34], R: [70, 22, 34] }, legs: { L: [0, 8, -10, -30], R: [0, 8, -4, -30] }, head: { pitch: 8 } };
+const LANDING = { crouch: 27, lean: { pitch: -14 }, arms: { L: [84, 86, 10], R: [84, 80, 10] }, head: { pitch: 6 } };
+
+/** Everything the body does in a leap that takes off at `a` and lands at `b`. */
+const leap = (t, a, b) => {
+  const stages = [[a - 0.42, {}], [a - 0.12, READY], [a + 0.03, LAUNCH], [a + 0.24, TUCK], [b - 0.2, TUCK], [b - 0.03, { arms: { L: [80, 70, 10], R: [80, 70, 10] }, legs: { L: [0, 4, 8], R: [0, 4, -2] } }], [b + 0.1, LANDING], [b + 0.42, {}]];
+  const i = stages.findIndex(([at]) => at > t);
+  return i < 0 ? {} : i === 0 ? stages[0][1] : blend(stages[i - 1][1], stages[i][1], smooth(stages[i - 1][0], stages[i][0], t));
+};
+const arc = (t, a, b, height) => { const u = clamp((t - a) / (b - a), 0, 1); return 4 * u * (1 - u) * height; };
+const reel = (t, a, b) => { // Coming round after it: a circle that dies away.
+  const k = during(t, a, b, 0.2) * Math.exp(-(t - a) * 0.7), w = (t - a) * 9.5;
+  return { head: { roll: 15 * k * Math.sin(w), yaw: 15 * k * Math.cos(w), pitch: 6 * k * Math.cos(w) }, lean: { roll: 7 * k * Math.sin(w - 0.7), pitch: 5 * k * Math.cos(w - 0.7) } };
+};
+const yuda = {
+  up: 1.98, down: 2.94,
+  x: track([0, -572], [0.6, -572], [0.78, -550], [1.52, -412, 'line'], [1.72, -398, 'out'], [1.98, -394], [2.94, -352, 'line'], [8, -352]),
+  turn: turns([0, { yaw: 14 }], [0.42, { yaw: 20 }], [0.66, { yaw: 76 }], [2.03, { yaw: 76 }], [2.86, null, 'soft', [[1, 0.12, 0.3], -360]], [3.35, { yaw: 24 }], [8, { yaw: 30 }]),
+  way: (t) => ({ x: yuda.x(t), up: arc(t, yuda.up, yuda.down, 205) + yuda.steps(t).up, z: 0, q: yuda.turn(t) }),
+  steps: (t) => gait(yuda.x(t) + 572, { stride: 112, down: 0.36, bounce: 30, lift: 22, share: during(t, 0.62, 1.66, 0.14) }),
+  pose(t) {
+    const steps = this.steps(t), running = t > 0.6 && t < 1.7, late = t - LATE;
+    const look = gaze(this.way(t), t < 6.35 ? yuanyuan.way(late) : balloon(late), 30);
+    const heed = t < 6.1 ? smooth(3.75, 4, t) : track([6.1, 1], [6.34, 0.1], [6.5, 0.1], [6.62, 1.3, 'out'], [6.85, 1])(t); // Looks away, and back too far.
+    return layer(
+      { stand: track([0.1, 0], [0.42, 1])(t), crouch: 14 * during(t, 0.08, 0.5, 0.2), lean: { pitch: -12 * during(t, 0.1, 0.45) } },
+      running ? { ...steps, up: 0 } : {}, leap(t, this.up, this.down), reel(t, 3, 3.9), follow(yuda.way, t),
+      { q: this.turn(t), head: { yaw: look.yaw * heed, pitch: look.pitch * heed }, blink: blinks(t, 0.22, 3.86, 6.42), crouch: -5 * during(t, 6.52, 6.8), ...(t > 6.9 && cheer(t, 6.95, 0.8)) },
+      moods(t, [[3, 'dizzy'], [3.78, 'plain'], [4.35, 'happy'], [4.9, 'plain'], [6.52, 'surprised'], [7.35, 'happy']], -1),
+    );
+  },
+};
+const cheer = (t, from, late) => { const k = smooth(from, from + 0.2, t); return { arms: { L: { to: [94, 26 + 9 * Math.sin(t * 15 + late), 12], k }, R: { to: [94, 26 - 9 * Math.sin(t * 15 + late), 12], k } } }; };
+
+const yuanyuan = {
+  up: 3.2, down: 4.06,
+  turn: turns([0, { yaw: -26 }], [2.9, { yaw: -26 }], [3.24, { yaw: -18 }], [4, null, 'soft', [[0.25, 0.3, 1], 360]], [4.4, { yaw: -20 }], [8, { yaw: -26 }]),
+  way: (t) => ({ x: 474, up: arc(t, yuanyuan.up, yuanyuan.down, 175), z: 0, q: yuanyuan.turn(t) }),
+  pose(t) {
+    const late = t - LATE, look = gaze(this.way(t), late < 3 ? yuda.way(late) : late < 5.9 ? phy.way(late) : balloon(late), -24);
+    return layer(
+      { stand: track([2.5, 0], [2.82, 1])(t), crouch: 12 * during(t, 2.48, 2.86, 0.18) }, leap(t, this.up, this.down), reel(t, 4.1, 4.9), follow(yuanyuan.way, t),
+      { q: this.turn(t), blink: blinks(t, 1.1, 2.62, 4.88, 6.05), head: ((k) => ({ yaw: look.yaw * k, pitch: look.pitch * k }))((1 - during(t, 2.95, 4.95, 0.2)) * smooth(0, 0.3, t)) },
+      t > 7 ? cheer(t, 7.05, 2) : {},
+      moods(t, [[2.12, 'surprised'], [2.75, 'plain'], [4.1, 'dizzy'], [4.82, 'plain'], [6.05, 'curious'], [6.6, 'surprised'], [7.25, 'happy']]),
+    );
+  },
+};
+
+// ---- phy and Terry: round one another
+
+const RING = { x: 22, rx: 122, rz: 88, from: 4.42, to: 5.82 };
+const ring = (start, t) => {
+  const a = (start + 2 * smooth(RING.from, RING.to, t)) * Math.PI, base = Math.atan2(-RING.rx * Math.sin(a), RING.rz * Math.cos(a)) / RAD;
+  return { x: RING.x + RING.rx * Math.cos(a), z: RING.rz * Math.sin(a), heading: base + 360 * Math.round((360 * start - a / RAD - base) / 360) };
+};
+const GONE = [0]; // The ground covered along the ring, by hundredths of the way.
+for (let i = 1; i <= 100; i++) { const [a, b] = [i - 1, i].map((k) => ring(1, mix(RING.from, RING.to, k / 100))); GONE.push(GONE[i - 1] + Math.hypot(b.x - a.x, b.z - a.z)); }
+const gone = (t) => { const u = clamp((t - RING.from) / (RING.to - RING.from), 0, 1) * 100, i = Math.min(99, Math.floor(u)); return mix(GONE[i], GONE[i + 1], u - i); };
+const facing = (t, start, before, after) => mix(mix(before, ring(start, t).heading, smooth(4.22, 4.62, t)), after, smooth(5.62, 5.95, t));
+const running = (t, late) => gait(gone(t) + late, { stride: 138, down: 0.4, bounce: 22, lift: 20, share: during(t, 4.4, 5.84, 0.16) });
+const five = (t) => during(t, 5.8, 6.16, 0.12);
+
+const terry = {
+  yaw: (t) => facing(t, 0, -26, -405),
+  way: (t) => ({ ...ring(0, t), up: running(t, 30).up + arc(t, 6.42, 6.72, 34), q: quat.from({ yaw: terry.yaw(t) }) }),
+  pose(t) {
+    const late = t - LATE, yaw = this.yaw(t), look = gaze(this.way(t), late < 3 ? yuda.way(late) : late < 4.2 ? yuanyuan.way(late) : late < 6.3 ? phy.way(late) : balloon(late), yaw);
+    const steps = running(t, 30), start = during(t, 6.42, 6.78, 0.1);
+    return layer(
+      { stand: track([4, 0], [4.32, 1])(t), crouch: 12 * during(t, 3.98, 4.38, 0.18) + 10 * during(t, 6.28, 6.44, 0.07) + 14 * during(t, 6.7, 6.95, 0.1) },
+      t > 4.35 && t < 5.9 ? { ...steps, up: 0 } : {}, follow(terry.way, t, { give: 1.15 }),
+      { yaw, head: look, blink: blinks(t, 0.7, 3.5, 5.98) },
+      five(t) > 0 ? { arms: { R: { to: [92, 34, 34], k: five(t) } } } : {}, start > 0 ? { arms: { L: { to: [82, 52, 14], k: start }, R: { to: [82, 52, 14], k: start } }, legs: { L: [8 * start, 0, 0, -20 * start], R: [8 * start, 0, 0, -20 * start] } } : {},
+      moods(t, [[2.05, 'surprised'], [2.75, 'plain'], [5.86, 'happy'], [6.34, 'surprised'], [7.3, 'fond']]).feel[4][1] > 0.02
+        ? moods(t, [[6.34, 'surprised'], [7.3, 'happy']]) : moods(t, [[2.05, 'surprised'], [2.75, 'plain'], [5.86, 'happy'], [6.3, 'plain']]),
+    );
+  },
+};
+
+const sway = (t) => swing(t - GRAB, { by: 13, every: 1.45, fades: 2.6 });
+const phy = {
+  yaw: (t) => mix(facing(t, 1, track([0, -24], [2.7, -24], [3.3, 24])(t), -315), -354, smooth(6.04, 6.3, t)),
+  way: (t) => ({ ...ring(1, t), up: running(t, 0).up, q: quat.from({ yaw: phy.yaw(t) }) }),
+  pose(t) {
+    const late = t - LATE, yaw = this.yaw(t), aloft = smooth(GRAB, GRAB + 0.16, t), steps = running(t, 0);
+    const target = late < 2.95 ? yuda.way(late) : late < 4.2 ? yuanyuan.way(late) : late < 5.95 ? terry.way(late) : { ...balloon(late), up: balloon(late).up + 210 };
+    const look = gaze(this.way(t), target, yaw), up = 1 - smooth(6.7, 6.95, t), rate = (sway(t + 0.03) - sway(t - 0.03)) / 0.06;
+    const reach = smooth(6.08, GRAB - 0.03, t), squirm = during(t, 6.75, 7.5, 0.2) + 0.25 * smooth(7.5, 7.7, t);
+    return layer(
+      { stand: track([4.05, 0], [4.36, 1])(t), crouch: 12 * during(t, 4.02, 4.42, 0.18) },
+      t > 4.35 && t < 5.9 ? { ...steps, up: 0 } : {},
+      aloft > 0 ? blend({}, hang(t, { rate, squirm }), aloft) : follow(phy.way, t),
+      { yaw, roll: aloft * (-13 + sway(t)), head: { yaw: look.yaw * up, pitch: look.pitch * up, roll: aloft * (9 - 0.35 * sway(t)) }, ears: aloft > 0 ? { L: [9 * aloft - rate * 0.06, -6 * aloft], R: [9 * aloft + rate * 0.06, -6 * aloft] } : undefined },
+      { arms: {
+        L: aloft > 0 ? { to: mixPoint([92, 34, 34], [44, 88 + 7 * Math.sin(t * 19) * squirm, 34], smooth(GRAB, 6.5, t)), k: 1 } : five(t) > 0 ? { to: [92, 34, 34], k: five(t) } : steps.arms.L,
+        R: reach > 0 ? { to: [98, -14, 22], k: reach } : steps.arms.R,
+      }, blink: blinks(t, 1.35, 3.1, 5.3, 6.86) },
+      moods(t, [[2.05, 'surprised'], [2.75, 'plain'], [5.98, 'curious'], [6.34, 'surprised'], [6.88, 'shy'], [7.42, 'laugh']]),
+    );
+  },
+};
+const mixPoint = (a, b, k) => a.map((v, i) => mix(v, b[i], k));
+
+/** The end of the balloon's string: it comes down to phy's hand, and from then on it is phy who follows it. */
+const held = (() => { const at = phy.way(GRAB), hand = PhyFriends.figure('phy', phy.pose.call({ ...phy, pose: null }, GRAB)); return { x: at.x + hand.at.handR[0], up: hand.ground - hand.at.handR[1] }; });
+let hold = null;
+function balloon(t) {
+  hold ||= { x: -140, up: 200 };
+  const near = smooth(4.9, GRAB - 0.05, t), rise = Math.max(0, t - GRAB);
+  return { x: hold.x - 60 * (1 - near) - 62 * smooth(0, 1.2, rise) + 10 * Math.sin(rise * 1.9), up: hold.up + 700 * (1 - near) + 150 * smooth(0, 1.9, rise), z: 0 };
+}
+
+const scene = new PhyFriends.Scene(document.getElementById('sheet'), { width: 1280, height: 720, rule: 607, unit: 0.92, label: 'Yuda somersaults, YuanYuan rolls, phy and Terry run round one another, and a balloon carries phy off' });
+hold = held();
+function seek(t) {
+  const flying = t >= GRAB, end = balloon(t);
+  scene.draw({
+    yuda: { ...yuda.way(t), pose: yuda.pose(t) },
+    yuanyuan: { ...yuanyuan.way(t), pose: yuanyuan.pose(t) },
+    terry: { ...terry.way(t), pose: terry.pose(t) },
+    balloon: { x: end.x, up: end.up, z: -0.5, pin: 'string', pose: { roll: 0.4 * sway(t - 0.1) } },
+    phy: flying ? { ...end, pin: 'handR', pose: phy.pose(t) } : { ...phy.way(t), pose: phy.pose(t) },
+  });
+}
+
+const film = {
+  duration: DURATION, fps: FPS, seek, size: [1280, 720], ready: document.fonts.ready,
+  keys: [
+    [0.1, '1 Yuda sits'], [0.3, '1 stands'], [0.9, '1 skips'], [1.2, '1 skips'], [1.86, '1 crouches'], [2.03, '1 leaps'],
+    [2.3, '2 somersault, 90'], [2.45, '2 upside down'], [2.6, '2 somersault, 270'], [3.03, '2 lands'], [3.3, '2 dizzy'], [3.5, '2 YuanYuan rolls'], [3.65, '2 upside down'],
+    [4.3, '2 YuanYuan dizzy'], [4.95, '3 phy behind Terry'], [5.3, '3 phy in front'], [6.03, '3 five through the air'], [6.6, '3 lifted off'], [7.1, '3 squirms, shy'], [7.9, '3 laughs'],
+  ],
+};
+document.getElementById('credits').innerHTML = ['yuda', 'yuanyuan', 'terry', 'phy'].map((id) => PhyFriends.cast.friends[id]).map(({ name, credit }) => `${name} belongs to <a href="${credit.href}">${credit.handle}</a>`).join(', ');
+if (/film/.test(location.search)) document.body.className = 'film';
+seek(0);
+document.getElementById('play').onclick = () => {
+  const from = performance.now();
+  const tick = (now) => { const t = (now - from) / 1000; seek(Math.min(t, DURATION - 0.01)); if (t < DURATION) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+};
+</script>
+</body>
+</html>

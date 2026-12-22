@@ -61,7 +61,7 @@ FACE_LICENCES = {
     'PhyPrint-Latin.woff2': ('GUST-FONT-LICENSE.txt', (
         'PhyPrint is a changed copy of NewCM10-Book.otf, version 7.1.1, of New Computer Modern, (C) 2019-2020 Antonis '
         'Tsolomitis, released under the GUST Font License below, that is, under the LaTeX Project Public License, '
-        'version 1.3c or later. tools/font_subset.py in https://github.com/rareone0602/phy_friends renamed it, as '
+        'version 1.3c or later. https://github.com/rareone0602/phy_friends renamed it, as '
         'that licence asks of a changed font, kept a Latin subset of its glyphs and set its metrics to the hand\'s; '
         'MANIFEST-PhyPrint.txt, beside it in lib/style/site/fonts/ there, lists every change. Its authors give no '
         'support for this copy. The complete, unchanged font is at https://ctan.org/pkg/newcomputermodern.')),

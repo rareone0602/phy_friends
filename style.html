@@ -75,15 +75,6 @@
   /* Compositions, two to a row and large enough to be read as pictures. */
   .doc .set.compose { --rules: 5; grid-template-columns: repeat(3, 1fr); }
   .doc .set.looks { --rules: 5; }
-  /* The paper under a prop, cut to its outline, shows only where the page's own paper cannot: on a dark sheet. */
-  .prop-cut { display: none; }
-  .prop-cut * { fill: #fbf9f3; stroke: #fbf9f3; stroke-width: 5; stroke-linejoin: round; }
-  @media screen and (prefers-color-scheme: dark) {
-    :root:has(meta[name="color-scheme"][content~="dark"]) .prop-cut { display: inline; }
-  }
-  :is([data-paper=graphite], [data-paper=cyanotype]) :is(.prop-cut, .pf-cutout) { display: inline !important; }
-  [data-paper]:not([data-paper=graphite], [data-paper=cyanotype]) :is(.prop-cut, .pf-cutout) { display: none !important; }
-
   /* §1: the five principles (one point; quiet ground, one loud thing; one hand, as exact as the reader's task; same
      hand, new idea; it travels alone), the four duties, the sort by what the reader does and the signature. What a tool offers is crossed out over the
      pencil's way of doing the same job. */
@@ -144,7 +135,7 @@
   .cases .btn { margin-top: var(--L); }
   .cases .note { font-size: 18px; }
   .cases h3 { font-size: 26px; }
-  .said-as { display: grid; grid-template-columns: repeat(auto-fill, minmax(17em, 1fr)); gap: var(--L) 1.6em; }
+  .said-as { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17em, 100%), 1fr)); gap: var(--L) 1.6em; }
   .said-as > div > * + * { margin-top: 0; }
   .said-as .what { display: block; font-size: 15px; line-height: var(--L); color: var(--ink-2); }
 
@@ -168,7 +159,11 @@
   .papers p { font-size: 15px; }
   .papers [data-paper=score] p { margin-top: var(--L); }  /* Words go on every other rule, between the staves. */
   .papers [data-paper=tracing] { position: absolute; inset: -6px -6px -6px 52%; padding-left: 10px; color: var(--blue-pencil); }
-  .built { width: calc(var(--L) * 5); height: calc(var(--L) * 5); position: relative; top: calc(-1 * var(--lift)); }
+  .built { width: calc(var(--L) * 5); height: calc(var(--L) * 5); position: relative; top: calc(-1 * var(--lift)); cursor: grab; -webkit-user-select: none; user-select: none; }
+  .built:active { cursor: grabbing; }
+  .built .tracing { position: absolute; inset: 0; pointer-events: none; }
+  .portrait[role="button"] { cursor: grab; }
+  .portrait:active { cursor: grabbing; }
   .built svg { display: block; width: 100%; height: 100%; overflow: visible; position: relative; z-index: 1; }  /* Over the tracing paper. */
   .doc table.dial td { vertical-align: top; }
   .doc table.sort td { white-space: nowrap; }  /* Each cell is one line, so that the table keeps to the rules on a phone. */  /* Cells of the hand and of running words, aligned by baseline, would make a row taller than a rule. */
@@ -243,6 +238,7 @@
 
   /* §4: frames composed and lit, a hi frame by frame, and a track measured into phrases. */
   .thumbs .pic { overflow: hidden; }
+  .thumbs:not(.compose) .pic { max-width: 240px; }
   .thumbs .pic[data-paper] { padding: 0; }
   .thumbs .pic > svg { left: auto; }
   .thumbs .glow { position: absolute; inset: 0; background: radial-gradient(circle at 42% 48%, rgba(255, 240, 190, .9), rgba(255, 240, 190, 0) 38%); mix-blend-mode: screen; z-index: 2; }
@@ -261,9 +257,6 @@
   .knows .who { font: 300 22px/var(--L) var(--face); color: var(--ink-2); margin: 0; }
 
   /* The fwiends: phy built up, their colours and shades on their own paper, standing up, turning round and feeling. */
-  .factory .pf-construction * { fill: none; stroke: var(--ink-2); stroke-width: 1.2px; vector-effect: non-scaling-stroke; }
-  .factory .pf-construction .pf-faint { stroke-opacity: .6; stroke-dasharray: 3 4; }
-  .factory .faded > :not(.pf-construction) { opacity: .26; }
   .palette-sheet { height: calc(var(--L) * 4); padding: 0 12px 0 calc(var(--L) * .75 + 10px); top: calc(-1 * var(--lift)); }
   .doc .palette-sheet ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); column-gap: 1.2em; position: relative; top: var(--lift); }
   .palette-sheet li { font-size: 15px; color: var(--ink-2); white-space: nowrap; }
@@ -290,8 +283,19 @@
     .doc ul.instead { grid-template-columns: repeat(2, 1fr); }
     .sample { padding-left: 1em; }
     .sample .sample-title { font-size: 31px; }
-    .doc .set.compose { --rules: 6; grid-template-columns: 1fr; }
+    .doc .set.compose { --rules: 7; grid-template-columns: 1fr 1fr; }
+    .palette-sheet { height: calc(var(--L) * 6); }
+    .doc .palette-sheet ul { grid-template-columns: 1fr 1fr; column-gap: .6em; }
     .doc .set.looks { --rules: 7; }
+  }
+  @media (max-width: 480px) { .doc .set.compose { --rules: 8; grid-template-columns: 1fr; } }
+  @media (max-width: 359px) {
+    .doc .set.compose { --rules: 6; }
+    .palette-sheet svg { width: 26px; }
+    .doc ul.instead { column-gap: .5em; }
+    .instead .ringed { margin: 0 .8em 0 .6em; }
+    .sheet svg { left: 3%; }
+    .sheet :is(.name, .sub) { left: 51%; white-space: nowrap; }
   }
   @media (prefers-reduced-motion: reduce) { .edits del, .edits .do { transition: none; } }
 </style>
@@ -306,7 +310,7 @@
   <div class="titleline signed">
     <h1>style guide</h1>
     <div class="portrait" role="button" tabindex="0" aria-label="say hi to phy" aria-describedby="looks-phy"></div>
-    <p id="looks-phy" hidden>a tuxedo eevee</p>
+    <p id="looks-phy" hidden>a tuxedo eevee, with cookies-and-cream crumbs on their ruff and tail</p>
   </div>
   <p class="announcer" role="status"></p>
   <p class="intro">how phy makes things, drawn rather than told.</p>
@@ -518,7 +522,7 @@
     <figure class="sheets-figure">
       <div class="sheets" role="img" aria-label="phy on paper, and on the dark sheet: the paper and the ink swap, and phy keeps their own colours on a sheet of paper cut to their outline">
         <div class="sheet" data-paper="notebook"><div class="ground"></div><p class="name">paper</p><p class="sub">ink in graphite</p></div>
-        <div class="sheet" data-paper="graphite"><div class="ground"></div><p class="name">graphite</p><p class="sub">ink in white pencil</p></div>
+        <div class="sheet" data-paper="graphite"><div class="ground"></div><p class="name">graphite</p><p class="sub">ink in paper white</p></div>
       </div>
       <figcaption>nothing is inverted: a character keeps its own paper</figcaption>
     </figure>
@@ -538,20 +542,20 @@
     <p class="note">a light sheet turns dark with the page; a dark or toned one is a piece's look, never a working page's</p>
 
     <h3>blue pencil</h3>
-    <div class="built" id="built"></div>
-    <div class="actions"><button class="btn quiet" type="button" id="workings">how phy is drawn</button></div>
-    <p class="note">a page's workings, shown only when asked</p>
+    <div class="built" id="built" role="button" tabindex="0" aria-label="say hi to phy"></div>
+    <div class="actions"><button class="btn quiet" type="button" id="workings" aria-pressed="false">how phy is drawn</button></div>
+    <p class="note">a page's workings, shown only when asked, and phy can be dragged round under them</p>
 
     <h3>the dial</h3>
     <div class="row">
       <label for="informal">turn it: this page's hand follows, and its case stays at 50</label>
-      <select class="field" id="informal"><option value="0">0, a paper's diagram</option><option value="50" selected>50, a site</option><option value="100">100, a hobby project</option></select>
+      <select class="field" id="informal"><option value="0">0, a paper's diagram</option><option value="50" selected>50, a tool</option><option value="100">100, a hobby project</option></select>
     </div>
     <table class="dial">
       <thead><tr><th></th><th>written</th><th>set</th></tr></thead>
       <tbody>
         <tr style="--informal: 0"><td class="label">0, a diagram</td><td class="w">notes<small>at 50</small></td><td>phy sketches</td></tr>
-        <tr style="--informal: 50"><td class="label">50, a site</td><td class="w">notes</td><td>phy sketches</td></tr>
+        <tr style="--informal: 50"><td class="label">50, a tool</td><td class="w">notes</td><td>phy sketches</td></tr>
         <tr style="--informal: 100"><td class="label">100, a hobby</td><td class="w">notes</td><td>phy sketches</td></tr>
       </tbody>
     </table>
@@ -713,7 +717,7 @@
     </div>
     <h3>motion, calm: a hi, then still</h3>
     <div class="set motion" id="motion" style="--cell: 4.8em"></div>
-    <p class="note">phy breathes and blinks; a hi is two hops, then phy is still again</p>
+    <p class="note">phy only blinks; a hi is one hop, then phy is still again</p>
     <h3>cut to the music</h3>
     <svg class="beats" id="beats" viewBox="0 0 640 128" preserveAspectRatio="xMinYMax meet" role="img"></svg>
     <p class="note">say hi, cut to Komiku's track (CC0), measured once into phrases and its strongest hits, against which every cue is written, never by ear</p>
@@ -768,12 +772,12 @@
         <input type="range" id="rise-to" min="0" max="1" step="0.01" value="0">
       </div>
     </div>
-    <h3>turning: four drawn, the rest worked out</h3>
+    <h3>turning: soft solids, seen from any side</h3>
     <div class="set turns" id="turns"></div>
     <div class="set turns" id="watching" role="img" aria-label="phy glances right, then turns their head to follow, paws still"></div>
-    <p class="note">the eyes go first, then the head. the paws stay put</p>
+    <p class="note">the eyes go first, then the head. the paws stay put, and nothing is ever mirrored</p>
     <div id="rolling" hidden>
-      <div class="roll-strip" role="img" aria-label="phy rolls along one rule, from feet to ears and back to feet"></div>
+      <div class="roll-strip" role="img" aria-label="phy rolls along one rule, over on to their ears and back to their feet"></div>
       <p class="note">a roll follows the outline, right down to the tips of the ears</p>
     </div>
     <h3>feelings, from the pose</h3>
@@ -805,11 +809,11 @@
     </div>
     <ul class="duties">
       <li class="rule"><strong>The owners' say.</strong> People and their characters appear only as their owners give them: name, species, colours, pronoun and a credit. An owner's wish beats a house rule.</li>
-      <li class="rule"><strong>Consent is per medium.</strong> An owner who agreed to the gallery has not agreed to films or games; until they do, the work says "draft" in a corner.</li>
+      <li class="rule"><strong>Consent is for the page, or for video.</strong> The page's covers its waves, toys and games. A video is published elsewhere, so until an owner agrees to one, it stays a draft.</li>
       <li class="rule"><strong>Share-alike music</strong> passes its licence to the film, and the other fwiends are not phy's to license: it goes only where phy alone is on screen.</li>
       <li class="rule"><strong>Nobody is hurt,</strong> frightened for a laugh or beaten by another fwiend; a game is won against the clock.</li>
     </ul>
-    <p class="full">In full: <a href="https://github.com/rareone0602/phy_friends/blob/main/FWIENDS.md">FWIENDS.md</a>, and the code, <a href="lib/fwiends/README.md">its README</a>.</p>
+    <p class="full">In full: <a href="https://github.com/rareone0602/phy_friends/blob/main/FWIENDS.md">FWIENDS.md</a>, and the code, <a href="lib/fwiends/ARCHITECTURE.md">how it is built</a>.</p>
   </article>
 </main>
 
@@ -820,85 +824,65 @@
   </ul>
 </footer>
 
-<script src="lib/fwiends/src/phyfriends.js"></script>
-<script src="lib/fwiends/characters/phy/phy.js"></script>
-<script src="lib/fwiends/src/turnaround.js"></script>
-<script src="lib/fwiends/src/anim.js"></script>
-<script src="lib/fwiends/src/orient.js"></script>
-<script src="lib/fwiends/src/orient-motions.js"></script>
-<script src="lib/fwiends/src/emotion.js"></script>
-<script src="lib/fwiends/src/attention.js"></script>
-<script src="lib/fwiends/src/live.js"></script>
-<script src="lib/fwiends/src/workings.js"></script>
-<script src="lib/fwiends/film/props.js"></script>
-<script src="lib/fwiends/props/balloon.js"></script>
-<script src="lib/fwiends/props/cake.js"></script>
-<script src="lib/fwiends/props/candle.js"></script>
-<script src="lib/fwiends/props/gramophone.js"></script>
+<script src="lib/fwiends/load.js" data-only="phy"></script>
+<script src="lib/fwiends/props.js"></script>
 <script>
-  // The drawings: phy alone, alive beside the title and drawn by the library wherever a rule needs a picture, so that
-  // every picture is the factory's own and changes as phy's spec does. For screenshots, ?px=..&py=.. (CSS pixels)
-  // fixes a simulated pointer.
+  // The drawings: phy alone, alive beside the title and drawn by the library (lib/fwiends) wherever a rule needs a
+  // picture, so that every picture is the library's own and changes as phy's spec does.
   const $ = selector => document.querySelector(selector);
-  const params = new URLSearchParams(location.search);
-  const moving = !PhyFriends.live.still.matches;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, night = matchMedia('(prefers-color-scheme: dark)');
   const announcer = $('.announcer');
+  PhyFriends.live($('.portrait'), 'phy', { reach: 4000, announcer, view: [-131, -125, 262, 262] });
 
-  // The portrait, which watches the cursor and answers a hi, as the friends on the gallery do.
-  const portrait = $('.portrait');
-  const stage = PhyFriends.live.stage({ root: document.body, announcer,
-    pointer: params.has('px') ? { x: +params.get('px'), y: +params.get('py') } : null });
-  stage.add(portrait, 'phy', { label: 'phy', bg: 'page' });
+  // Views, in the friends' own units: seated and standing with a little ground under the feet, and seated with the feet
+  // on the bottom edge, which is a signature's baseline.
+  const SEATED = [-147, -149, 294, 294], TALL = [-176, -174, 352, 372], SIGNED = [-147, -158, 294, 294];
 
-  const ground = PhyFriends.groundOf('phy');
-  const view = { w: 300, h: 300, x: 150, y: 300 - ground - 12, scale: 1.02, rotate: 0 };
-  const tall = { w: 360, h: 380, x: 180, y: 380 - ground - 12, scale: 1.02, rotate: 0 };
-  const draw = (box, options = {}) => {
-    box.insertAdjacentHTML('beforeend', PhyFriends.render('phy', { view, bg: 'page', ...options }));
-    const svg = box.lastElementChild;
-    svg.setAttribute('aria-hidden', 'true');
-    return svg;
+  // A picture is a drawing or a scene of the library's. On a dark sheet it is cut out of paper, so each is told which sheet
+  // it lies on: the one it is laid on, or else the page's.
+  const pictures = [];
+  const onDark = element => {
+    const sheet = element.closest('[data-paper]');
+    return sheet ? /graphite|cyanotype/.test(sheet.dataset.paper) : night.matches;
   };
-  // The signatures: phy seated, the feet on the bottom of the box, which is the words' baseline.
-  const seated = { w: 300, h: 300, x: 150, y: 300 - ground, scale: 1.02, rotate: 0 };
-  for (const sitter of document.querySelectorAll('.signature .sitter'))
-    sitter.insertAdjacentHTML('beforeend', PhyFriends.render('phy', { view: seated, bg: 'page' }));
+  const resheet = () => { for (const picture of pictures) picture.sheet(onDark(picture.svg)); };
+  night.addEventListener('change', resheet);
+  addEventListener('resize', resheet);
+  function place(box, picture) {
+    box.append(picture.svg);
+    pictures.push(picture);
+    picture.sheet(onDark(box));
+    return picture;
+  }
+  function draw(box, { friend = 'phy', view = SEATED, pose = {}, traced = false } = {}) {
+    const picture = place(box, new PhyFriends.Drawing(document.createElement('div'), friend, { view }));
+    if (traced) picture.trace(true);
+    picture.draw(pose);
+    return picture;
+  }
+  for (const sitter of document.querySelectorAll('.signature .sitter')) draw(sitter, { view: SIGNED });
   draw($('#subject'));
   draw($('#subject-small'));
   for (const sheet of document.querySelectorAll('.sheet')) draw(sheet);
 
-  // A frame of a picture, 360 by 240: the world's own shapes at the back, then the props, then phy, each layer in
-  // the frame's own units, so that phy and a prop share one scale wherever they stand. A prop is the factory's, in
-  // its pencil, with paper cut to its outline under it for a dark sheet; phy stands with their feet on `ground`.
+  // A frame of a picture, 360 by 240: the world's own shapes at the back, then phy and the props as actors of one scene,
+  // all standing on `rule`. phy is drawn at `unit`, and a prop at its own size beside that.
   const W = 360, H = 240;
-  const layer = (box, svg) => {
-    box.insertAdjacentHTML('beforeend', svg);
-    const element = box.lastElementChild;
-    element.removeAttribute('width');
-    element.removeAttribute('height');
-    element.setAttribute('preserveAspectRatio', 'xMidYMid slice');
-    element.setAttribute('aria-hidden', 'true');
-  };
-  function frame(id, { world = '', props = [], phy = null }) {
+  function frame(id, { world = '', rule, unit, actors }) {
     const box = document.getElementById(id);
-    if (world) layer(box, `<svg viewBox="0 0 ${W} ${H}">${world}</svg>`);
-    for (const { name, x, ground: y, scale, state = [] } of props) {
-      const prop = PhyFriends.props.drawing(name, { scale, state });
-      const placed = `<g transform="translate(${x - prop.w / 2} ${y - prop.h})">${prop.svg}</g>`;
-      layer(box, PhyFriends.pencil.svg(placed, { w: W, h: H }).replace('</defs>', `</defs><g class="prop-cut">${placed}</g>`));
-    }
-    if (phy) {
-      const camera = { w: W, h: H, x: phy.x, y: phy.ground - ground * phy.scale, scale: phy.scale, rotate: 0 };
-      layer(box, PhyFriends.render('phy', { view: camera, bg: 'page', pose: phy.pose || {} }));
-    }
+    if (world) box.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${world}</svg>`);
+    const scene = place(box, new PhyFriends.Scene(document.createElement('div'), { width: W, height: H, rule, unit }));
+    scene.svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    scene.draw(Object.fromEntries(Object.entries(actors).map(([name, { x, up = 0, scale = unit, pose }]) =>
+      [name, { x: (x - W / 2) / unit, up: up / unit, size: scale / unit, pose }])));
   }
   const glowOf = (cx, cy, rx, ry, opacity) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#fbf9f3" fill-opacity="${opacity}" filter="url(#graphite)"/>`;
 
   // Same hand, new idea: one birthday card, three ideas, the first the last card's.
-  frame('n-last', { props: [{ name: 'cake', x: 228, ground: 214, scale: 0.62 }], phy: { x: 130, ground: 214, scale: 0.42 } });
-  frame('n-balloon', { props: [{ name: 'balloon', x: 236, ground: 226, scale: 0.92 }], phy: { x: 118, ground: 226, scale: 0.24, pose: { lookX: 0.5, lookY: -0.6, turnX: 0.25 } } });
-  frame('n-candle', { world: glowOf(222, 214, 96, 15, 0.4), props: [{ name: 'candle', x: 236, ground: 214, scale: 1.3, state: ['lit'] }],
-    phy: { x: 128, ground: 216, scale: 0.4, pose: { lookX: 0.6, turnX: 0.2, lid: 0.15 } } });
+  frame('n-last', { rule: 214, unit: 0.42, actors: { phy: { x: 130 }, cake: { x: 228, scale: 0.62 } } });
+  frame('n-balloon', { rule: 226, unit: 0.24, actors: { balloon: { x: 236, scale: 0.92 }, phy: { x: 118, pose: { yaw: 12, head: { yaw: 14, pitch: 12 }, look: [0.6, -0.8] } } } });
+  frame('n-candle', { world: glowOf(222, 214, 96, 15, 0.4), rule: 215, unit: 0.4,
+    actors: { candle: { x: 236, scale: 1.3 }, phy: { x: 128, pose: { yaw: 10, head: { yaw: 14 }, look: [0.8, 0], blink: 0.15 } } } });
 
   // It travels alone: one slide whole, cropped to a square, and shrunk into someone else's page. Its point, the
   // label on the one coloured bar and phy's name all sit in the left 180 units, which the square keeps.
@@ -918,16 +902,21 @@
     + `<rect x="131.5" y="43.5" width="173" height="98" fill="none" stroke="var(--ink-3)"/><svg x="132" y="44" width="172" height="97" viewBox="0 0 320 180">${slide}</svg></svg>`;
 
   // A frame, composed: what the eye meets first, and why.
-  const scaled = { props: [{ name: 'gramophone', x: 238, ground: 228, scale: 0.8 }], phy: { x: 70, ground: 228, scale: 0.26, pose: { lookX: 0.7, lookY: -0.4, turnX: 0.3 } } };
-  frame('c-scale', scaled);
-  frame('c-empty', { props: [{ name: 'balloon', x: 300, ground: 92, scale: 0.2 }], phy: { x: 62, ground: 230, scale: 0.24, pose: { lookX: 0.7, lookY: -0.8, turnX: 0.3, turnY: -0.2 } } });
-  frame('c-crop', { phy: { x: 84, ground: 330, scale: 1.45, pose: { lookX: 0.7, turnX: 0.3, lookY: -0.1 } } });
+  frame('c-scale', { rule: 228, unit: 0.26, actors: { gramophone: { x: 238, scale: 0.8 }, phy: { x: 70, pose: { yaw: 14, head: { yaw: 16, pitch: 10 }, look: [0.8, -0.5] } } } });
+  frame('c-empty', { rule: 230, unit: 0.24, actors: { balloon: { x: 300, up: 138, scale: 0.2 }, phy: { x: 62, pose: { yaw: 14, head: { yaw: 16, pitch: 16 }, look: [0.8, -0.9] } } } });
+  frame('c-crop', { rule: 330, unit: 1.45, actors: { phy: { x: 84, pose: { yaw: 8, head: { yaw: 12 }, look: [0.9, -0.1] } } } });
 
-  // Blue pencil: a second phy, alive so that the construction is drawn through its own camera, takes the workings,
-  // laid on tracing paper, on request.
-  const sitter = stage.add($('#built'), 'phy', { label: 'phy', bg: 'page', interactive: false });
-  stage.start();
-  PhyFriends.workings.attach({ button: $('#workings'), stage, friends: [sitter], tracing: $('#built') });
+  // Blue pencil: a second phy, alive, whose construction turns with it, laid on tracing paper on request.
+  const sitter = PhyFriends.live($('#built'), 'phy', { announcer, view: SEATED }), workings = $('#workings');
+  const tracing = Object.assign(document.createElement('div'), { className: 'tracing' });
+  tracing.dataset.paper = 'tracing';
+  const trace = on => {
+    workings.setAttribute('aria-pressed', on);
+    if (on) $('#built').prepend(tracing); else tracing.remove();
+    sitter.trace(on);
+  };
+  workings.addEventListener('click', () => trace(workings.getAttribute('aria-pressed') !== 'true'));
+  addEventListener('keydown', event => { if (event.key === 'Escape') trace(false); });
 
   // The dial: the select sets --informal on the root, which notebook.css turns into every letter's informality and
   // bounce. It starts at the page's own value, so that a reload returns the page to it.
@@ -939,7 +928,7 @@
   const thumb = (id, x, y, size, extra = '') => {
     const box = document.getElementById(id);
     box.insertAdjacentHTML('beforeend', extra);
-    const svg = draw(box);
+    const { svg } = draw(box);
     Object.assign(svg.style, { left: `${x}%`, bottom: `${y}%`, height: `${size}%` });
     return svg;
   };
@@ -947,23 +936,24 @@
   const pool = '<svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 2%; bottom: 0; width: 96%; height: 34%"><path d="M14 40c10-22 70-32 120-28s64 18 58 30-60 18-110 14S6 54 14 40Z" fill="#fbf9f3" fill-opacity=".6" filter="url(#graphite)"/></svg>';
   thumb('t-pool', 18, 4, 72, pool);
 
-  // Motion: the hi that every page gives, frame by frame, then as reduced motion gives it, the smile alone.
-  const A = PhyFriends.anim, E = PhyFriends.emotion;
+  // Motion: the hi that every page gives (lib/fwiends/src/live.js), frame by frame, then as reduced motion gives it, the
+  // smile alone.
   const cell = (set, label, rules = 4) => {
     const box = document.createElement('div');
     box.innerHTML = `<div class="pic" style="--rules: ${rules}"></div><span class="what">${label}</span>`;
     $(set).append(box);
     return box.firstElementChild;
   };
-  const hi = E.greeting('phy');
-  for (const [t, label] of [[0, '0 s'], [0.28, '0.3 s, up'], [0.55, '0.55 s, down'], [0.83, '0.8 s, up'], [hi.duration, `${hi.duration} s, still`]]) {
-    draw(cell('#motion', label), { pose: A.sample(hi, t) });
+  const { greeting, HI } = PhyFriends.live, seconds = HI.hop / 1000;
+  for (const [t, label] of [[0, ''], [0.28, ', up'], [0.55, ', down'], [0.75, ', pleased'], [1, ', still']]) {
+    draw(cell('#motion', `${+(t * seconds).toFixed(1)} s${label}`), { pose: greeting('hop', t) });
   }
-  draw(cell('#motion', 'kept still: the smile'), { pose: E.smile('phy') });
+  draw(cell('#motion', 'kept still: the smile'), { pose: { feel: 'pleased' } });
+  for (const svg of document.querySelectorAll('#motion svg')) svg.setAttribute('preserveAspectRatio', 'xMidYMax meet');
 
   // Cut to the music: the phrases of the first 36 bars of say hi's track, and the bars of the strongest hits of its
-  // music map in them, for the cues that want to land on them. They are the film's beat map's (demo/say-hi/beats.js),
-  // written out here because nothing outside demo/ uses a one-off. A narrow column takes the first three phrases, so
+  // music map in them, for the cues that want to land on them. They come from the film's beat map, and are
+  // written out here because nothing outside demos/ uses a one-off. A narrow column takes the first three phrases, so
   // that the words keep their size.
   const PHRASES = [
     { name: 'intro', bars: [1, 4] }, { name: 'theme A', bars: [5, 12] }, { name: 'theme B', bars: [13, 20] },
@@ -997,51 +987,49 @@
   matchMedia('(max-width: 720px)').addEventListener('change', ruler);
 
   // The fwiends: phy's construction, flat and in pencil, and a prop by the same rules; their colours, each with its
-  // one shade, read from the spec; standing up by degrees; a whole turn, the house's four quarters named and the
-  // angles between worked out (turnaround.js); and a few feelings, each a still of its face, with what changes.
-  const built = draw($('#construction'));
-  built.classList.add('faded');
-  const drawing = built.querySelector('[id$="-drawing"]');
-  built.insertAdjacentHTML('beforeend', `<g class="pf-construction" transform="${drawing.getAttribute('transform')}">${PhyFriends.workings.construction('phy')}</g>`);
-  draw($('#flat'), { pencil: false });
+  // one shade, read from the spec; standing up by degrees; a whole turn; a roll; and a few feelings, each a still of
+  // its face, with what changes.
+  draw($('#construction'), { traced: true });
+  draw($('#flat')).svg.querySelector('g[filter]').removeAttribute('filter');
   draw($('#pencilled'));
-  const cake = PhyFriends.props.drawing('cake', { state: ['lit'] });
-  layer($('#prop'), PhyFriends.pencil.svg(cake.svg, { w: cake.w, h: cake.h }).replace('</defs>', `</defs><g class="prop-cut">${cake.svg}</g>`));
-  $('#prop').lastElementChild.setAttribute('preserveAspectRatio', 'xMinYMax meet');
-  Object.assign($('#prop').lastElementChild.style, { height: '62%' });
-  const palette = PhyFriends.palette('phy'), seen = new Set();
+  const cake = draw($('#prop'), { friend: 'cake', view: [-56, -100, 112, 104] }).svg;
+  cake.setAttribute('preserveAspectRatio', 'xMinYMax meet');
+  cake.style.height = '62%';
   const stroke = color => `<svg viewBox="0 0 40 14" aria-hidden="true"><path d="M3 8.5c9-4.5 23-6 34-3" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round"/></svg>`;
   $('#phy-green').innerHTML = stroke('currentColor');  // The kit's --green, phy's eye color a house step deeper (STYLE.md §1).
-  // A colour that is itself a shade (the body, in the fur's) shows only as that shade, since there are no second steps.
-  const entries = Object.entries(palette).filter(([name, color]) => name !== 'bg' && typeof color === 'string' && color.startsWith('#'));
-  const shades = new Set(entries.filter(([name]) => name.endsWith('Shade')).map(([, color]) => color));
-  for (const [name, color] of entries) {
-    if (name.endsWith('Shade') || shades.has(color) || seen.has(color)) continue;
-    seen.add(color);
-    const shade = entries.find(([other, value]) => value === color && palette[`${other}Shade`]);
-    $('#palette').insertAdjacentHTML('beforeend', `<li>${stroke(color)}${shade ? stroke(palette[`${shade[0]}Shade`]) : ''}${name}</li>`);
+  // A colour's shade is shown where phy wears it, seen from the front, the side or behind.
+  const worn = new Set([0, 90, 180].flatMap(yaw => PhyFriends.figure('phy', { yaw }).items.map(({ fill, line }) => fill || line)));
+  for (const [name, color] of Object.entries(PhyFriends.specs.phy.palette)) {
+    const shade = PhyFriends.shadeOf(color);
+    $('#palette').insertAdjacentHTML('beforeend', `<li>${stroke(color)}${worn.has(shade) ? stroke(shade) : ''}${name}</li>`);
   }
-  const riser = PhyFriends.mount($('#riser'), 'phy', { view: tall, bg: 'page' });
-  riser.svg.setAttribute('aria-hidden', 'true');
-  $('#rise-to').addEventListener('input', event => riser.setPose({ stance: 'sit', rise: +event.target.value }));
+  // The feet stay on one line while phy stands up, so the view comes down with them.
+  const riser = draw($('#riser'), { view: TALL });
+  const rise = stand => {
+    const { ground } = PhyFriends.figure('phy', { stand });
+    riser.svg.setAttribute('viewBox', [TALL[0], ground + 12 - TALL[3], TALL[2], TALL[3]].join(' '));
+    riser.draw({ stand });
+  };
+  rise(0);
+  $('#rise-to').addEventListener('input', event => rise(+event.target.value));
   const quarters = { 0: 'facing you', 90: 'side-on', 180: 'away', 270: 'the other side' };
-  for (let yaw = 0; yaw < 360; yaw += 30) draw(cell('#turns', quarters[yaw] || ''), { view: tall, pose: { yaw, stance: 'stand' } });
-  const arc = PhyFriends.turnaround.LOOK;
-  for (const headYaw of [0, arc.yaw / 2, arc.yaw])
-    draw(cell('#watching', ''), { pose: { headYaw, lookX: 1, headPitch: headYaw / 3, lookY: 0.3 } });
-  // The four instants share a camera. Each drawing takes both its height and its distance from the roll.
-  const roll = PhyFriends.orientMotions.make.rolyPoly('phy');
-  const strip = { w: 1200, h: 352, x: 134, y: 352 - ground, scale: 1, rotate: 0 };
-  for (const t of [0.4, 1.085, 1.45, 2.31]) {
-    const svg = draw($('.roll-strip'), { view: strip, pose: A.sample(roll, t) });
-    svg.setAttribute('preserveAspectRatio', 'xMidYMax meet');
-  }
-  $('#rolling').hidden = false;
-  // A feeling lifts the ears and swings the tail, so its camera leaves room for both.
-  const feelings = { w: 340, h: 330, x: 160, y: 180, scale: 1.02, rotate: 0 };
-  for (const [feeling, change] of [['happy', 'eyes in arcs, ears up'], ['surprised', 'eyes wide, head back'], ['curious', 'head tipped, one ear turned'],
-    ['cross', 'lids low at the middle, a frown'], ['sad', 'lids high at the middle, ears down'], ['sleepy', 'lids half shut, ears low']]) {
-    draw(cell('#feelings', `${feeling}: ${change}`, 5), { view: feelings, pose: A.sample(E.face(feeling)) });
+  for (let yaw = 0; yaw < 360; yaw += 30) draw(cell('#turns', quarters[yaw] || ''), { view: TALL, pose: { yaw, stand: 1 } });
+  for (const yaw of [0, 13, 26]) draw(cell('#watching', ''), { pose: { head: { yaw, pitch: -yaw / 5 }, look: [1, 0.3] } });
+  // Four moments of a roll, on one rule. Each is set down on whatever part of its outline is lowest.
+  const TUCK = { crouch: 10, blink: 1, tail: { roll: -20 } };
+  $('#rolling').hidden = false;  // An outline has no size while it is hidden.
+  const roll = place($('.roll-strip'), new PhyFriends.Scene(document.createElement('div'), { width: 1280, height: 352, rule: 348 }));
+  roll.svg.setAttribute('preserveAspectRatio', 'xMidYMax meet');
+  const moments = Object.entries({ start: [-490, { roll: 14, ...TUCK }], over: [-205, { roll: 112, ...TUCK }], ears: [190, { roll: 205, ...TUCK }], up: [495, { roll: 352, feel: 'dizzy' }] });
+  const set = up => roll.draw(Object.fromEntries(moments.map(([name, [x, pose]]) => [name, { friend: 'phy', x, pose, up: up(name) }])));
+  set(() => 0);
+  const lowest = Object.fromEntries(moments.map(([name]) => { const box = roll.actors[name].lastElementChild.getBBox(); return [name, box.y + box.height - 133]; }));
+  set(name => lowest[name]);
+  // A feeling lifts the ears and shows a mark, so its view leaves room for both.
+  const FEELING = [-170, -190, 340, 330];
+  for (const [feel, change] of [['happy', 'eyes in arcs, arms up'], ['surprised', 'eyes wide, ears up'], ['curious', 'head tipped, eyes wide'],
+    ['shy', 'paws to the cheeks, eyes aside'], ['sad', 'lids half down, ears low'], ['sleepy', 'eyes shut, head down']]) {
+    draw(cell('#feelings', `${feel}: ${change}`, 5), { view: FEELING, pose: { feel } });
   }
 
   // A correction strikes its first line out and then writes the next, once, as it comes into view.
@@ -1051,7 +1039,7 @@
     }, { rootMargin: margin });
     for (const element of elements) seen.observe(element);
   };
-  if (moving && 'IntersectionObserver' in window) {
+  if (!still && 'IntersectionObserver' in window) {
     const edits = document.querySelectorAll('.edits');
     edits.forEach(list => list.classList.add('pending'));
     once(edits, list => list.classList.remove('pending'));
@@ -1078,7 +1066,7 @@
     }
     return svg;
   }
-  if (moving && 'IntersectionObserver' in window) {
+  if (!still && 'IntersectionObserver' in window) {
     glyphs.forEach(glyph => inline(glyph, true));
     once([$('.marks-sheet')], () => glyphs.forEach((glyph, i) => {
       for (const path of glyph.querySelectorAll('path')) {

@@ -25,11 +25,10 @@ case (`STYLE.md` §3).
 
 Each comes from one of phy's characters: the character's colour taken down in
 the house shade step (`FWIENDS.md`) until it holds `3:1` on the paper, and
-where two still sat too close, one took another step. `python3
-tools/palette.py` derives them again and prints the tests. On the dark sheet
+where two still sat too close, one took another step. On the dark sheet
 each keeps its hue and takes the lightness at which it has the same contrast
-with the sheet as with the paper, as the inks do; `python3
-tools/dark_sheet.py` writes that column, and both sets into the dotfiles.
+with the sheet as with the paper, as the inks do. The table is kept by hand,
+and so are the copies of both sets in the dotfiles.
 
 | series | colour | shade | on the dark sheet |
 |---|---|---|---|
