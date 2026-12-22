@@ -7,6 +7,7 @@
     python3 tools/render.py close phy            out/scratch/close/<id>.png: seated and standing, large, to work from
     python3 tools/render.py sheets               the whole cast: gallery (light, dark), turnaround, feelings
     python3 tools/render.py gallery              open gallery.html as a reader would and report its errors
+    python3 tools/render.py film anim            demos/stress_test.html as out/opus56/anim.mp4 and anim_sheet.png
     python3 tools/render.py manifest             out/opus56/artifacts.sha256
     python3 tools/render.py --test               every check (tools/test.js, then the pages in Chrome)
 
@@ -138,6 +139,50 @@ def gallery(only=''):
     return problems
 
 
+def film(name, page='demos/stress_test.html', workers=6):
+    """Shoots a page that offers `film` = { duration, fps, size, keys, ready, seek(t) }, and a sheet of its key frames."""
+    from concurrent.futures import ThreadPoolExecutor
+    from PIL import Image, ImageDraw, ImageFont
+
+    def shoot(part):
+        with HeadlessChrome(1280, 720) as chrome:
+            errors = chrome.visit(page, 'film')
+            if errors:
+                raise SystemExit(f'{page}: ' + '\n'.join(errors))
+            shots, about = {}, chrome.evaluate('film.ready.then(() => ({ n: Math.round(film.duration * film.fps), fps: film.fps, size: film.size, keys: film.keys }))')
+            chrome.set_viewport(*about['size'])
+            for i in range(part, about['n'], workers):
+                chrome.evaluate(f'film.seek({i / about["fps"]}); new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
+                shots[i] = chrome.screenshot()
+            return shots, about, chrome.take_errors()
+
+    with ThreadPoolExecutor(workers) as pool:
+        parts = list(pool.map(shoot, range(workers)))
+    about, errors = parts[0][1], [e for _, _, found in parts for e in found]
+    if errors:
+        raise SystemExit(f'{page}: ' + '\n'.join(errors))
+    shots = {i: data for part, _, _ in parts for i, data in part.items()}
+    OUT.mkdir(parents=True, exist_ok=True)
+    encode = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'png', '-framerate', str(about['fps']), '-i', '-',
+                               '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(OUT / f'{name}.mp4')], stdin=subprocess.PIPE)
+    for i in range(about['n']):
+        encode.stdin.write(shots[i])
+    encode.stdin.close()
+    if encode.wait():
+        raise SystemExit('ffmpeg failed')
+    print((OUT / f'{name}.mp4').relative_to(ROOT))
+    width, height, columns, foot = 640, round(640 * about['size'][1] / about['size'][0]), 4, 34
+    sheet = Image.new('RGB', (width * columns, (height + foot) * -(-len(about['keys']) // columns)), '#fbf9f3')
+    pen, face = ImageDraw.Draw(sheet), ImageFont.load_default(20)
+    for k, (t, label) in enumerate(about['keys']):
+        x, y = k % columns * width, k // columns * (height + foot)
+        sheet.paste(Image.open(io.BytesIO(shots[min(about['n'] - 1, round(t * about['fps']))])).convert('RGB').resize((width, height), Image.LANCZOS), (x, y))
+        pen.text((x + 12, y + height + 4), f'{t:.2f} s   beat {label}', fill='#4a4550', font=face)
+    data = io.BytesIO()
+    sheet.save(data, 'PNG')
+    save(OUT / f'{name}_sheet.png', data.getvalue())
+
+
 def manifest():
     files = sorted(p for p in OUT.rglob('*') if p.is_file() and p.name != 'artifacts.sha256' and p.parent.name != 'checks')
     lines = [f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(OUT)}\n' for p in files]
@@ -155,7 +200,7 @@ def test():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', nargs='?', choices=['portrait', 'strip', 'close', 'sheets', 'gallery', 'manifest'])
+    parser.add_argument('command', nargs='?', choices=['portrait', 'strip', 'close', 'sheets', 'gallery', 'film', 'manifest'])
     parser.add_argument('ids', nargs='*')
     parser.add_argument('--transparent', action='store_true')
     parser.add_argument('--test', action='store_true')
@@ -174,6 +219,8 @@ def main():
         problems = gallery()
         print('\n'.join(problems) or '0 errors')
         return int(bool(problems))
+    elif args.command == 'film':
+        film(*args.ids)
     elif args.command == 'manifest':
         manifest()
     else:
