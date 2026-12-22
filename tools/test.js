@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..'), LIB = path.join(ROOT, 'lib/fwiends');
-for (const part of ['color', 'space', 'contour', 'ball', 'fur', 'tube', 'sheet', 'face', 'figure', 'block', 'cast', 'paint', 'motion', 'scene']) require(path.join(LIB, 'src', part));
+for (const part of ['color', 'space', 'contour', 'ball', 'fur', 'tube', 'sheet', 'face', 'figure', 'block', 'cast', 'paint', 'motion', 'scene', 'workings']) require(path.join(LIB, 'src', part));
 require(path.join(LIB, 'characters/cast.js'));
 const PF = globalThis.PhyFriends;
 
@@ -50,7 +50,7 @@ for (const id of present) {
   const colors = Object.entries(spec.palette), house = spec.kind !== 'block';
   check((spec.fur === false) === (id === 'terry'), `${id}: every friend has fur but Terry, who is a plush toy`);
   const lines = source.split('\n').length;
-  check(lines <= 200, `${id}: ${lines} lines; a spec is about 100`);
+  check(lines <= 200, `${id}: ${lines} lines; a spec is about 75`);
   check(colors.length <= 14, `${id}: ${colors.length} colors in the palette`);
   for (const [name, hex] of colors) {
     check(/^#[0-9a-f]{6}$/.test(hex), `${id}: ${name} is not a lower-case hex color: ${hex}`);
@@ -111,6 +111,10 @@ for (const id of present) {
     }
   }
 }
+
+// A prop has no body, and grows no fur.
+require(path.join(LIB, 'props.js'));
+for (const [id, spec] of Object.entries(PF.specs)) if (spec.body === null) check(PF.figure(id).items.length === PF.figure({ ...spec, fur: false }).items.length, `${id}: a prop with fur`);
 
 // A foot on the ground stays where it was put: what the gait takes a planted foot back is what the friend goes forward.
 {
