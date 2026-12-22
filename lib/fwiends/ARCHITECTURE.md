@@ -48,7 +48,7 @@ sign of x themselves.
 
 | | seated | standing |
 |---|---|---|
-| head | center (0, -15, 0), radii 86 x 67 x 74: x -86 to 86, y -82 to 52 | the same |
+| head | center (0, -15, 0), radii 88 x 68 x 74: x -88 to 88, y -83 to 53 | the same |
 | eyes | (33, 2), 13 x 32 | |
 | cheeks, blush | (54, 25) | |
 | ears | root near (48, -56), tip near (70, -145) | |
@@ -68,15 +68,17 @@ Every friend has fur but Terry, a plush toy, whose spec says `fur: false`, and C
 a prop, which has no body, has none. Fur is the house's build and its coat, and a spec needs no line for either
 unless its owner's art differs ("Sculpting"):
 
-- **The build** (`FURRY` in `figure.js`): a wide head with a flat chin; a rice ball of a body, narrow under
-  the chin (`taper`) and broad at the base (`flat`); big ears with straight sides, the straighter the smaller
-  their `round`; a tail as thick as 16 starts at the side of the rump and stands as far out as the frame
-  allows. Sitting, a foreleg whose hand is less than 30 from the middle comes straight down under the chest,
-  whatever its `elbow`. `fur: false` has the plush build instead: a round head and body and soft hems.
-- **The coat** (`COAT`): rows of locks on the head from the cheek round to the nape, on the hair, the ruff and
-  the bare body, and along the last half of a tail. A lock is a flame with a sharp tip that stands on its
-  solid in head space. At the outline it is a point; coming round to face us it sinks into the coat; so no turn
-  has a rule of its own, and nothing pops. None grows on the front of the face, so the muzzle is smooth in profile.
+- **The build** (`FURRY` in `figure.js`): a wide, plump head with full cheeks, a broad soft chin and a short
+  snout, as phy and Yuda have; a rice ball of a body, narrow under the chin (`taper`) and broad at the base
+  (`flat`); big ears with straight sides, the straighter the smaller their `round`; a tail as thick as 16
+  starts at the side of the rump and stands as far out as the frame allows. Sitting, a foreleg whose hand is
+  less than 30 from the middle comes straight down under the chest, whatever its `elbow`. `fur: false` has the
+  plush build instead: a round head and body and soft hems.
+- **The coat** (`COAT`): two rows of broad locks on the head, from the lower cheek round to the nape, which
+  leave the crown and the temples smooth; rows of smaller ones on the hair, the ruff and the bare body, and
+  along the last half of a tail. A lock is a flame with a sharp tip that stands on its solid in head space. At
+  the outline it is a point; coming round to face us it sinks into the coat; so no turn has a rule of its own,
+  and nothing pops. None grows on the front of the face, so the muzzle is smooth in profile.
 - **Its color** is that of what it grows from: the last mark over its root, so a mask that reaches the cheek
   has tufts of its own color with the fur's behind them. Under hair, and within 13 of a tuft or a horn of the
   spec's own, the coat leaves room. A garment has no fur, nor has the body under one.
@@ -106,7 +108,7 @@ never write a shade, or a color outside the palette, by hand. Bodies wear
 own color**, the library leaves an edge of shade on the one beneath. So use
 the same name for the same color, and expect separation for free.
 
-**head** `{ r: [86, 67, 74], cheeks: 0.04, muzzle: 0.06, flat: 0.5, fill: 'fur' }`, and `cheekY jaw taper` ("Sculpting").
+**head** `{ r: [88, 68, 74], cheeks: 0.08, flat: 0.48, muzzle: {...}, fill: 'fur' }`, and `cheekY jaw taper` ("Sculpting").
 
 **eyes** `{ at: [33, 2], size: [13, 32], fill: 'iris', low, split: 0.06, stroke, R: {...}, L: {...} }`.
 `low` colors the lower part (a two-colored eye), from `split` of the height
@@ -230,7 +232,7 @@ People read a face before anything else, so each friend has its own (`FWIENDS.md
 the house's value. All of them hold from any side and with every feeling, and none
 needs another number for a turned view. Heights on the head (`cheekY`, `muzzle.y`)
 are shares of its radius: -1 is the crown, 0 the middle, 1 the chin. The middle is
-at y = -15, so 0.42 is y = 13.
+at y = -15, so 0.42 is y = 14.
 
 **The cast keeps the house's features:** pill eyes, no nose, no mouth at rest, and
 a `brow` only where the owner's art draws one. The eyes' `shape tilt lid shine`,
@@ -246,14 +248,14 @@ head: { r: [84, 68, 74], cheeks: 0.05, cheekY: 0.2, jaw: 0.34, taper: 0.1, flat:
 
 | field | house | |
 |---|---|---|
-| `cheeks` | 0.04 | how much wider the head is at the cheeks; 0.12 is chubby |
+| `cheeks` | 0.08 | how much wider the head is at the cheeks; 0.12 is chubby |
 | `cheekY` | 0.42 | where that is; 0.1 to 0.2 is a high cheekbone, 0.6 a jowl. The jaw starts from it |
 | `jaw` | 0 | narrows the face from the cheeks to the chin, and draws it in by half as much from the side. 0.15 to 0.45 is a fox, a wolf or a deer; -0.1 to -0.25 fills it out, for a round cat or a hound |
 | `taper` | 0 | narrows the crown; less than 0 widens it |
-| `flat` | 0.5 | squares the chin; 0 is round. A pointed chin wants a high `jaw` and a low `flat` |
-| `muzzle` | 0.06 | a number is how far it stands out, as a share of the depth `r[2]`; an object is a whole snout |
+| `flat` | 0.48 | squares the chin; 0 is round. A pointed chin wants a high `jaw` and a low `flat` |
+| `muzzle` | `{ out: 0.16, w: 0.33, h: 0.25, y: 0.45, blunt: 0.35 }` | a number is how far it stands out, as a share of the depth `r[2]`; an object is a whole snout |
 
-A snout is `{ out: 0.06, w: 0.32, h: 0.26, y: 0.36, blunt: 0 }`: `out` as above, `w`
+A snout that leaves a field out has `{ out: 0.06, w: 0.32, h: 0.26, y: 0.36, blunt: 0 }`: `out` as above, `w`
 and `h` half its width and height as shares of the head's radii, `y` its height, and
 `blunt` from a cone (0) to a box (1). A cat has about `{ out: 0.09, w: 0.26, h: 0.2 }`,
 a deer `{ out: 0.36, w: 0.26, y: 0.58 }`, a dragon `{ out: 0.4, w: 0.5, h: 0.36, blunt: 0.8 }`.
@@ -295,9 +297,9 @@ stays for a feeling that has none. Put `at` a few units under the nose.
 - `{ len, r, n, from, down, back }`: the house's rows, tuned. `len` and `r` (half the
   width) are **multiples** of the house's: 0.55 is a short-haired cat, 1.3 a shaggy fox.
   The others take the place of the house's: `n` locks a side in each row, `from` the
-  degrees round from the face where they start (64, or 82 under hair; 78 to 90 keeps the
-  whole face crisp), `down` how far they hang, `back` how far they sweep back;
-- rows of its own, as `COAT` in `figure.js` has them: `[{ y: 18, n: 5, len: 19, r: 11, from: 70, down: 0.35 }, ...]`
+  degrees round from the face where they start (98 and 88, or 82 under hair; less than 78
+  brings them on to the face), `down` how far they hang, `back` how far they sweep back;
+- rows of its own, as `COAT` in `figure.js` has them: `[{ y: 4, n: 3, len: 20, r: 17, from: 98, down: 0.45 }, ...]`
   (not for a tail).
 
 **tail.plume** is the same for one tail, and wins over `fur.tail`: `false`, or
