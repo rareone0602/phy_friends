@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>stage</title>
+<link rel="stylesheet" href="../lib/style/site/phy.css">
+<style>
+/* The stage tools/render.py draws its stills and sheets on. */
+body { background: none; min-height: 0; }
+body::before, body::after { display: none; }
+html, body.bare { background: transparent; }
+body.plain { background: var(--paper); }
+.sheet { width: max-content; padding: var(--L) 40px; display: grid; background:
+  repeating-linear-gradient(transparent 0 calc(var(--L) - 1px), var(--rule) calc(var(--L) - 1px) var(--L)), var(--paper); }
+.sheet p { margin: 0; text-align: center; height: var(--L); position: relative; top: var(--sit); white-space: nowrap; }
+.sheet h2 { font: 300 40px/calc(var(--L) * 2) var(--face); margin: 0; height: calc(var(--L) * 2); position: relative; top: var(--sit); }
+.block { display: grid; }
+.cell { display: grid; justify-items: center; }
+svg { display: block; }
+</style>
+<script src="../lib/fwiends/load.js"></script>
+</head>
+<body>
+<script>
+/* Each function fills the body and returns its size in CSS pixels. Every picture is drawn by PhyFriends.still. */
+const L = 32;
+let serial = 0;
+const dark = () => matchMedia('(prefers-color-scheme: dark)').matches;
+const draw = (id, pose, width, view) => PhyFriends.still(id, pose, { width, view, dark: dark(), id: `s${serial++}` });
+const nameOf = (id) => PhyFriends.cast.friends[id].name;
+const show = (html, className = '') => {
+  document.body.className = className;
+  document.body.innerHTML = html;
+  const box = document.body.firstElementChild.getBoundingClientRect();
+  return document.fonts.ready.then(() => [Math.ceil(box.width), Math.ceil(box.height)]);
+};
+const LOOKS = [['seated', {}], ['standing', { stand: 1 }], ['45', { yaw: 45 }], ['90', { yaw: 90 }], ['135', { yaw: 135 }], ['180', { yaw: 180 }], ['happy', { feel: 'happy' }], ['shy', { feel: 'shy' }]];
+const TURNS = [0, 45, 90, 135, 180].map((yaw) => [`${yaw}°`, { yaw }]);
+const MOODS = [['standing', { stand: 1 }], ...['happy', 'surprised', 'sleepy', 'shy', 'laugh', 'fond'].map((feel) => [feel, { feel }])];
+const FULL = [-152, -166, 304, 304];  // Seated friends, square: one frame for every portrait.
+const TALL = [-152, -172, 304, 366];
+
+const stage = {
+  portrait: (id, width, paper) => show(`<div style="width:${width}px">${draw(id, {}, width, FULL)}</div>`, paper ? 'plain' : 'bare'),
+  strip: (id) => show(`<div style="display:flex;width:max-content">${LOOKS.map(([, pose]) => draw(id, pose, 260, TALL)).join('')}</div>`, 'plain'),
+  close: (id) => show(`<div style="display:flex;width:max-content">${[{}, { stand: 1 }].map((pose) => draw(id, pose, 640, TALL)).join('')}</div>`, 'plain'),
+  gallery: (ids) => show(`<div class="sheet" style="grid-template-columns:repeat(7,auto);column-gap:8px">${ids.map((id) => `<div class="cell">${draw(id, {}, 224, FULL)}<p class="hand">${nameOf(id)}</p></div>`).join('')}</div>`),
+  table: (ids, looks) => {
+    const half = Math.ceil(ids.length / 2);
+    const [width, view, rows] = looks === 'turns' ? [128, FULL, 4] : [128, TALL, 5];
+    const columns = looks === 'turns' ? TURNS : MOODS;
+    const block = (list) => `<div class="block" style="grid-template-columns:120px repeat(${columns.length},${width + 6}px)">`
+      + `<p></p>${columns.map(([name]) => `<p>${name}</p>`).join('')}`
+      + list.map((id) => `<p style="align-self:center;top:0" class="hand">${nameOf(id)}</p>`
+        + columns.map(([, pose]) => `<div class="cell" style="height:${rows * L + L / 2}px;align-items:end">${draw(id, PhyFriends.specs[id].kind === 'block' && pose.stand ? {} : pose, width, view)}</div>`).join('')).join('') + '</div>';
+    return show(`<div class="sheet" style="grid-template-columns:auto auto;column-gap:48px">${block(ids.slice(0, half))}${block(ids.slice(half))}</div>`);
+  },
+};
+</script>
+</body>
+</html>
