@@ -4,7 +4,7 @@ phy's personal style, and the fwiends drawn in it. The repository is in two
 parts. The **library**, `lib/`, is what other work uses: a tiny factory for
 characters in coloured pencil (`lib/fwiends/`), phy's style as a CSS kit and
 as styles for figures (`lib/style/`), and phy's dotfiles in the same inks
-(`lib/dotfiles/`). The **pages** use it: the site at the root, and an animation
+(`lib/dotfiles/`). The **pages** use it: the site at the root, and the animations
 in `demos/`. The repository and the code are named `phy_friends`.
 
 ## Layout
@@ -39,7 +39,7 @@ step, as the kit's README says.
 | `lib/style/figures/` | the house style for charts, slides and a paper's diagram (its README lists the data colours and the rules): matplotlib styles; `phy-diagram.sty`, for a paper's TikZ diagram (`diagram.tex` is an example); and `fonts/`, the house face, Shantell Sans, and its Chinese partner, Iansui, each with its licence |
 | `lib/style/CASEBOOK.md` | phy's finished pieces, one line each: what it is, its idea in one sentence and a link, so that the next piece can do something else |
 | `lib/dotfiles/` | phy's setup, one set of files for every machine (its README says how to set one up): `vimrc`; Claude Code's recommended settings, its status line, its instructions and the `phy-style` skill (`claude/`); and `install.sh`, which links all but the settings from a clone of their own, so that a `git pull` updates them |
-| `demos/stress_test.html` | an eight-second scene that asks the library for its hardest movements; `ANIMATION_GAPS.md` says what it could not do and what was done about it |
+| `demos/` | four films for the five-friend cast (`Howdi`, `Yuda`, `YuanYuan`, `Terry`, `phy`, plus `Claude` in the short film): `short_film.html`, `acrobatics.html`, `physics_film.html`, and `stress_test.html` (`ANIMATION_GAPS.md` says what the library could not do and what was done about it) |
 | `tools/render.py` | the command line: draws the friends, shoots the site's pages and films, and runs every check (headless Chrome, Pillow, and ffmpeg for a film) |
 | `tools/test.js` | the checks that need no browser: the specs, the one shade, the frame, turns without a jump, the strip of paper between neighbours in the gallery's wave, and no CJK text where `STYLE.md` §2 does not allow it |
 | `tools/stage.html` | the page on which `render.py` draws its stills and sheets |
