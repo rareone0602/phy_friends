@@ -48,11 +48,11 @@ sign of x themselves.
 
 | | seated | standing |
 |---|---|---|
-| head | center (0, -15, 0), radii 88 x 68 x 74: x -88 to 88, y -83 to 53 | the same |
+| head | center (0, -16, 0), radii 87 x 67 x 71: x -90 to 90, y -83 to 51 | the same |
 | eyes | (33, 2), 13 x 32 | |
 | cheeks, blush | (54, 25) | |
 | ears | root near (48, -56), tip near (70, -145) | |
-| body | center (0, 84, -4), radii 62 x 50 x 42: y 34 to 134 | y 42 to 142 |
+| body | center (0, 82, -4), radii 69 x 51 x 44: y 31 to 133 | y 42 to 142 |
 | hand, foot | (16, 117, 42), (47, 118, 38) | (46, 108), (22, 175) |
 | hip, where the tail starts | (0, 112, -34), a plume about (24, 112, -20) | (0, 116, -28) |
 | ground | 133 | 186 |
@@ -68,12 +68,12 @@ Every friend has fur but Terry, a plush toy, whose spec says `fur: false`, and C
 a prop, which has no body, has none. Fur is the house's build and its coat, and a spec needs no line for either
 unless its owner's art differs ("Sculpting"):
 
-- **The build** (`FURRY` in `figure.js`): a wide, plump head with full cheeks, a broad soft chin and a short
-  snout, as Yuda has; a rice ball of a body, narrow under the chin (`taper`) and broad at the base
-  (`flat`); big ears with straight sides, the straighter the smaller their `round`; a tail as thick as 16
-  starts at the side of the rump and stands as far out as the frame allows. Sitting, a foreleg whose hand is
-  less than 30 from the middle comes straight down under the chest, whatever its `elbow`. `fur: false` has the
-  plush build instead: a round head and body and soft hems.
+- **The build** (`FURRY` in `figure.js`): a wide, plump head of two parts, a round cranium over the cheeks and a
+  soft muzzle ("A head of two parts"); big ears with straight sides, the straighter the smaller their `round`; a
+  tail as thick as 16 starts at the side of the rump and stands as far out as the frame allows. Sitting, a foreleg
+  whose hand is less than 30 from the middle comes straight down under the chest, whatever its `elbow`.
+  `fur: false` has the plush build instead: a round head and soft hems. The rice ball of a body, narrow under the
+  chin (`taper`) and broad at the base (`flat`), is the same for both.
 - **The coat** (`COAT`): two rows of broad locks on the head, from the lower cheek round to the nape, which
   leave the crown and the temples smooth; rows of smaller ones on the hair, the ruff and the bare body, and
   along the last half of a tail. A lock is a flame with a sharp tip that stands on its solid in head space. At
@@ -108,7 +108,7 @@ never write a shade, or a color outside the palette, by hand. Bodies wear
 own color**, the library leaves an edge of shade on the one beneath. So use
 the same name for the same color, and expect separation for free.
 
-**head** `{ r: [88, 68, 74], cheeks: 0.08, flat: 0.48, muzzle: {...}, fill: 'fur' }`, and `cheekY jaw taper` ("Sculpting").
+**head** `{ c: [0, -16, 0], r: [87, 67, 71], cheeks: 0.04, lower: {...}, fill: 'fur' }`, and `cheekY jaw taper flat muzzle` ("Sculpting").
 
 **eyes** `{ at: [33, 2], size: [13, 32], fill: 'iris', low, split: 0.06, stroke, R: {...}, L: {...} }`.
 `low` colors the lower part (a two-colored eye), from `split` of the height
@@ -128,7 +128,7 @@ only a demo uses, are under "Sculpting".
   or `points: [[x, y, corner?], ...]`, a closed spline (1 marks a sharp corner);
   or `half: [...]`, the right half from top to bottom, mirrored: **a face mask
   is a `half`.** `shape: 'line'` (open `points`, `width`) and `shape: 'ring'`
-  (`size`, `width`) are strokes: a scar, a mark, glasses (with `lift: 3`). They
+  (`size`, `width`) are strokes: a scar, a mark, glasses (a ring with a `lift` is flat, as a lens is). They
   work on a ball (head, body, hand, foot), not on cloth, hair or a tube: use a
   thin `pill` there.
 - Coordinates are what is seen from the front. Past the outline they go on
@@ -232,7 +232,7 @@ People read a face before anything else, so each friend has its own (`FWIENDS.md
 the house's value. All of them hold from any side and with every feeling, and none
 needs another number for a turned view. Heights on the head (`cheekY`, `muzzle.y`)
 are shares of its radius: -1 is the crown, 0 the middle, 1 the chin. The middle is
-at y = -15, so 0.42 is y = 14.
+at y = -16, so 0.42 is y = 12.
 
 **The cast keeps the house's features:** pill eyes, no nose, no mouth at rest, and
 a `brow` only where the owner's art draws one. The eyes' `shape tilt lid shine`,
@@ -248,12 +248,12 @@ head: { r: [84, 68, 74], cheeks: 0.05, cheekY: 0.2, jaw: 0.34, taper: 0.1, flat:
 
 | field | house | |
 |---|---|---|
-| `cheeks` | 0.08 | how much wider the head is at the cheeks; 0.12 is chubby |
+| `cheeks` | 0.04 | how much wider the head is at the cheeks; 0.12 is chubby |
 | `cheekY` | 0.42 | where that is; 0.1 to 0.2 is a high cheekbone, 0.6 a jowl. The jaw starts from it |
 | `jaw` | 0 | narrows the face from the cheeks to the chin, and draws it in by half as much from the side. 0.15 to 0.45 is a fox, a wolf or a deer; -0.1 to -0.25 fills it out, for a round cat or a hound |
 | `taper` | 0 | narrows the crown; less than 0 widens it |
-| `flat` | 0.48 | squares the chin; 0 is round. A pointed chin wants a high `jaw` and a low `flat` |
-| `muzzle` | `{ out: 0.16, w: 0.33, h: 0.25, y: 0.45, blunt: 0.35 }` | a number is how far it stands out, as a share of the depth `r[2]`; an object is a whole snout |
+| `flat` | 0 | squares the chin; 0 is round. A pointed chin wants a high `jaw` and a low `flat` |
+| `muzzle` | 0 | a number is how far it stands out, as a share of the depth `r[2]`; an object is a whole snout. It takes the place of the house's `lower` |
 
 A snout that leaves a field out has `{ out: 0.06, w: 0.32, h: 0.26, y: 0.36, blunt: 0 }`: `out` as above, `w`
 and `h` half its width and height as shares of the head's radii, `y` its height, and
@@ -265,22 +265,23 @@ Past an `out` of about 0.5 it hides the far eye early in a turn.
 **A head of two parts**
 
 ```js
-head: { r: [73, 68, 68], muzzle: 0, lower: { out: 1.12, w: 0.95, h: 0.38, y: 0.6, k: 0.06, tuck: 0.2 } }
+head: { lower: { out: 1.1, w: 0.9, h: 0.36, y: 0.56, k: 0.12, tuck: 0.1, chin: 2 } }   // the house's
 ```
 
 `lower` is a second ellipsoid, for the muzzle and the cheeks together, grown into the first. The outline bends in where
-they meet, at the height of a nose, side on and half round; no nose is drawn. Without `lower` a head is one solid.
+they meet, at the height of a nose, side on and half round; no nose is drawn. From the front the head keeps its own
+round outline. A spec that gives a `lower` gives the whole of it; `lower: null` makes the head one solid.
 
-| field | default | |
+| field | left out | |
 |---|---|---|
-| `out`, `w`, `h` | 1.15, 0.9, 0.38 | its radii forwards, sideways and up, as shares of the head's. `w` over 1 makes cheeks wider than the cranium |
-| `y` | 0.6 | the height of its middle. Keep `y + h` at 1 or less; the bend is at about `y - 0.6 * h` |
-| `blunt` | 0 | from an ellipsoid (0) to a box (1) |
+| `out`, `w`, `h` | 1.12, 0.7, 0.3 | its radii forwards, sideways and up, as shares of the head's. `w` over 1 makes cheeks wider than the cranium |
+| `y` | 0.5 | the height of its middle. The bend is at about `y - 0.8 * h` |
+| `chin` | 1.6 | how full it is from its middle down to the chin of the head, which it always reaches: 2 is round, less is drawn in |
 | `k` | 0.1 | how softly the two meet at the bend: 0.05 is crisp, 0.25 a plush toy |
-| `tuck` | 0.1 | how far the cranium draws in above the bend, and by half as much at the sides |
+| `tuck` | 0.06 | how far the cranium draws in above the bend |
 
-It takes the place of the snout, so set `muzzle` to 0 or to a small one on top of it. Put the eyes above the bend, and
-give the lower part its own color with a mask that starts there. The far blush fades as it nears the tip of the muzzle.
+Put the eyes above the bend, and give the lower part its own color with a mask that starts there. The far blush narrows
+away as it nears the tip of the muzzle.
 
 **Eyes**
 
@@ -332,7 +333,7 @@ up to a quarter wider at the root.
 
 **The body and its limbs**
 
-- `body.taper` (0.5 seated, 0.4 standing) and `body.flat` (1 and 0.8): how narrow under the
+- `body.taper` (0.65 seated, 0.4 standing) and `body.flat` (0.8): how narrow under the
   chin, how broad at the base. One value serves both; `build` scales the whole.
 - `arms.paw: [12.8, 10.8, 13.2]`, the radii of a paw. Seated its middle is at y = 117, so
   one deeper than 16 goes through the ground.

@@ -132,7 +132,7 @@ if (!named.length || named.includes(PF.cast.host)) {
   };
   const stepped = {
     palette, marks: [mask], tail: { plume: false },
-    head: { r: [76, 69, 73], cheeks: 0.02, muzzle: 0, lower: { out: 1.1, w: 1.05, h: 0.34, y: 0.62, blunt: 0.4, k: 0.05, tuck: 0.32 } },
+    head: { r: [76, 69, 73], cheeks: 0.02, muzzle: 0, lower: { out: 1.1, w: 1.05, h: 0.34, y: 0.62, k: 0.05, tuck: 0.32, chin: 1.4 } },
     eyes: { at: [29, -6] },
   };
   for (const [name, spec] of Object.entries({ snouted, jowly, stepped })) {
@@ -175,6 +175,9 @@ if (!named.length || named.includes(PF.cast.host)) {
     return Math.max(...rim.map((x, i) => Math.min(Math.max(...rim.slice(0, i + 1)), Math.max(...rim.slice(i))) - x));
   };
   for (const [yaw, deep] of [[40, 4], [72, 8], [90, 8]]) check(bend(yaw, stepped.head.lower) > deep && bend(yaw, null) < 0.5, `a head of two parts bends in by ${bend(yaw, stepped.head.lower).toFixed(1)} at ${yaw} degrees`);
+  // It is the house's head, and a snout of a spec's own takes the place of the lower part.
+  const lower = (head) => PF.figure({ palette, head }).parts.head.ball.lower;
+  check(lower() && lower({ r: [73, 58, 62] }) && !lower({ muzzle: 0.2 }) && !lower({ lower: null }), 'the house head is not of two parts, or a snout does not replace the lower one');
   // Its far cheek leaves no blush at the tip of the lower part, where it would pass for a nose.
   const blushes = (yaw) => PF.figure(stepped, { yaw }).items.filter(({ fill }) => fill === palette.blush).length;
   check(blushes(0) === 2 && blushes(50) === 1 && blushes(-90) === 1, 'the far blush stands at the tip of a lower part');
