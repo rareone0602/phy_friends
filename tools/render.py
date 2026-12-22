@@ -29,13 +29,13 @@ OUT = ROOT / 'out' / 'opus56'
 CHARACTERS = ROOT / 'lib' / 'fwiends' / 'characters'
 
 
-def specs(names=()):
-    """The friends to draw: those named, or every one that has a spec, in the cast's order."""
+def specs(names=(), everyone=False):
+    """The friends to draw: those named, or every one that has a spec (or `everyone`), in the cast's order."""
     if names:
         return list(names)
     script = f'globalThis.PhyFriends = {{ cast: {{ define: (c) => console.log(JSON.stringify(Object.keys(c.friends))) }} }}; require({json.dumps(str(CHARACTERS / "cast.js"))})'
     order = json.loads(subprocess.check_output(['node', '-e', script]))
-    return [i for i in order if (CHARACTERS / i / f'{i}.js').is_file()]
+    return [i for i in order if everyone or (CHARACTERS / i / f'{i}.js').is_file()]
 
 
 class Stage:
@@ -139,28 +139,31 @@ def gallery(only=''):
     return problems
 
 
-def film(name, page='demos/stress_test.html', workers=6):
+def shoot_film(page, part, workers):
+    """Every `workers`-th frame of a film from `part` on, in a Chrome of its own."""
+    with HeadlessChrome(1280, 720) as chrome:
+        errors = chrome.visit(page, 'film')
+        if errors:
+            return {}, None, errors
+        about = chrome.evaluate('film.ready.then(() => ({ n: Math.round(film.duration * film.fps), fps: film.fps, size: film.size, keys: film.keys }))')
+        chrome.set_viewport(*about['size'])
+        shots = {}
+        for i in range(part, about['n'], workers):
+            chrome.evaluate(f'film.seek({i / about["fps"]}); new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
+            shots[i] = chrome.screenshot()
+        return shots, about, chrome.take_errors()
+
+
+def film(name, page='demos/stress_test.html', workers=8):
     """Shoots a page that offers `film` = { duration, fps, size, keys, ready, seek(t) }, and a sheet of its key frames."""
-    from concurrent.futures import ThreadPoolExecutor
+    from concurrent.futures import ProcessPoolExecutor
     from PIL import Image, ImageDraw, ImageFont
 
-    def shoot(part):
-        with HeadlessChrome(1280, 720) as chrome:
-            errors = chrome.visit(page, 'film')
-            if errors:
-                raise SystemExit(f'{page}: ' + '\n'.join(errors))
-            shots, about = {}, chrome.evaluate('film.ready.then(() => ({ n: Math.round(film.duration * film.fps), fps: film.fps, size: film.size, keys: film.keys }))')
-            chrome.set_viewport(*about['size'])
-            for i in range(part, about['n'], workers):
-                chrome.evaluate(f'film.seek({i / about["fps"]}); new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
-                shots[i] = chrome.screenshot()
-            return shots, about, chrome.take_errors()
-
-    with ThreadPoolExecutor(workers) as pool:
-        parts = list(pool.map(shoot, range(workers)))
+    with ProcessPoolExecutor(workers) as pool:
+        parts = list(pool.map(shoot_film, [page] * workers, range(workers), [workers] * workers))
     about, errors = parts[0][1], [e for _, _, found in parts for e in found]
     if errors:
-        raise SystemExit(f'{page}: ' + '\n'.join(errors))
+        raise SystemExit(f'{page}: ' + '\n'.join(sorted(set(errors))[:8]))
     shots = {i: data for part, _, _ in parts for i, data in part.items()}
     OUT.mkdir(parents=True, exist_ok=True)
     encode = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'png', '-framerate', str(about['fps']), '-i', '-',
@@ -190,7 +193,16 @@ def manifest():
 
 
 def test():
-    failed = subprocess.call(['node', str(ROOT / 'tools' / 'test.js')])
+    script, ids = str(ROOT / 'tools' / 'test.js'), specs(everyone=True)
+    failed, checks = 0, 0
+    for run in [subprocess.Popen(['node', script, *ids[k::8]], stdout=subprocess.PIPE, text=True) for k in range(8)]:
+        said = run.communicate()[0]
+        checks += int(said.split()[0]) if not run.returncode else 0
+        failed |= run.returncode
+        if run.returncode:
+            print(said, end='')
+    if not failed:
+        print(f'{checks} checks passed for {len(ids)} friends')
     if (ROOT / 'gallery.html').is_file():
         problems = gallery()
         print('\n'.join(problems) or 'gallery.html: 0 errors in light, dark, phone and reduced motion')

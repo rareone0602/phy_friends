@@ -13,13 +13,13 @@ spec + pose ── figure() ──> [{ fill, d }, ...] back to front ── pain
 ## Modules
 
 All are classic scripts that add to one global, `PhyFriends`; `load.js` loads
-them in this order, and a page needs only its tag. Everything up to `cast.js`
-runs in Node.
+them in this order, and a page needs only its tag. Everything up to `cast.js`,
+and `motion.js`, runs in Node.
 
 | `src/` | holds |
 |---|---|
 | `color.js` | OKLCH, `shadeOf` (the one shade), and the palette lookup |
-| `space.js` | vectors, rotations, frames |
+| `space.js` | vectors, rotations, quaternions, frames |
 | `contour.js` | outlines: the named shapes, splines, hulls, path data |
 | `ball.js` | ellipsoids, the regions on them (marks, wraps) and their clipping at the horizon |
 | `tube.js` | limbs, tails, horns, tufts: a spine with radii; colored zones; marks on the side |
@@ -29,6 +29,8 @@ runs in Node.
 | `block.js` | Claude, the one figure that is not a house figure |
 | `cast.js` | consent and who knows whom, over `characters/cast.js` |
 | `paint.js` | the pencil filter, the paper cutout, stills and living drawings |
+| `motion.js` | what lies between one pose and the next: keys, tumbles, gaits, what trails behind |
+| `scene.js` | several friends on one sheet, each at its depth |
 | `live.js` | looking, blinking, hi, turning by hand |
 
 ## Head space
@@ -182,6 +184,60 @@ behind and to the viewer's right. `null` for none.
 
 `step` raises an extra over its neighbors, and `key` places one outright (the body is
 0, the neck 30, the head 100 to 116).
+
+## A pose
+
+`PhyFriends.figure(id, pose)` returns `{ items, ground, at }`. A pose is a plain
+object and every field is optional; `L` is the friend's own left, and the numbers
+of both sides are given as for `L`.
+
+| field | |
+|---|---|
+| `yaw pitch roll`, or `q` | how the whole friend is turned about its middle, (0, 60, 0); `q` is a quaternion from `space.quat`, for a tumble |
+| `stand` | 0 sits, 1 stands |
+| `crouch`, `lean: { yaw, pitch, roll }` | the trunk sinks by so many units (less than 0 stretches) and leans from the hips. The feet stay where they are and the knees bend |
+| `head: { yaw, pitch, roll }`, `look: [x, y]` | on the neck, and the eyes |
+| `arms: { L, R }` | a named place (`up half cheeks chest`) or a point `[x, y, z]`, or `{ to, k }` for part of the way. The elbow follows |
+| `legs: { L, R }` | the foot, moved `[out, down, forward, toes up]` from where it stands. The knee follows |
+| `ears` | degrees of droop, or `{ L: [droop, back], R }` |
+| `tail` | degrees of wag, or `{ yaw, pitch, roll }`; it bends along its length |
+| `feel`, `strength` | a name, or `[[name, strength], ...]` for feelings that cross |
+| `mark: { k, side }` | how much of the feeling's pencil mark shows, and on which side |
+| `blink breath blush mouth` | |
+
+A limb asked to reach further than it is long stretches, as a plush one does.
+`at` says where things are in the picture: `handL handR footL footR head crown
+scruff seat`, and the loose end of every named tube among the extras.
+
+**What covers what** follows from which side of the neck we are on. The head and
+all that is on it lie over the trunk, and from further below than 20 degrees
+under it; each limb, the tail and each extra lies before or behind the trunk by
+its own depth in the picture. No order is written down for a view, so a friend
+may be turned any way at all. A wrap seen from below is a ring, with the trunk
+coming out of it.
+
+## Motion and scenes
+
+Everything in `PhyFriends.motion` is a function of time that keeps nothing, so a
+film can be shot in any order.
+
+| | |
+|---|---|
+| `track([t, value, ease], ...)` | numbers or lists; eases are `soft line in out over` |
+| `turns([t, angles, ease, spin], ...)` | orientations; a `spin` of `[axis, degrees]` goes round an axis of the friend's own, further than a whole turn if need be |
+| `blend(a, b, k)`, `layer(a, b, ...)` | poses crossed, and poses laid over one another |
+| `gait(gone, { stride, down, bounce, share })` | legs, arms, trunk and rise by the distance gone, with planted feet that do not slide; `down` under a half leaves the ground |
+| `follow(state, t)`, `trail(speed, spin)` | ears and tail held back by the air |
+| `gaze(from, to, yaw)` | the turn of the head to look at somebody |
+| `swing(t)`, `hang(t, { rate, squirm })` | a pendulum, and a friend limp in the air |
+
+`new PhyFriends.Scene(host, { width, height, rule, unit })` draws a frame with
+`draw({ name: { friend, pose, x, up, z, pin } })`. What is nearer is larger,
+lower and in front. `pin: 'handR'` puts that place of the friend at `x, up`, and
+the rest hangs from it. A prop is a friend with `body: null, eyes: null, blush:
+null`: a balloon is a head with a string. `demos/stress_test.html` uses all of
+it, and `tools/render.py film <name>` shoots any page that offers
+`film = { duration, fps, size, keys, ready, seek(t) }`.
 
 ## Working on a friend
 

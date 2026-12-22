@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..'), LIB = path.join(ROOT, 'lib/fwiends');
-for (const part of ['color', 'space', 'contour', 'ball', 'tube', 'sheet', 'face', 'figure', 'block', 'cast', 'paint']) require(path.join(LIB, 'src', part));
+for (const part of ['color', 'space', 'contour', 'ball', 'tube', 'sheet', 'face', 'figure', 'block', 'cast', 'paint', 'motion', 'scene']) require(path.join(LIB, 'src', part));
 require(path.join(LIB, 'characters/cast.js'));
 const PF = globalThis.PhyFriends;
 
@@ -24,10 +24,10 @@ const present = ids.filter((id) => PF.specs[id]);
 
 const numbers = (d) => (d.match(/-?\d+(\.\d+)?/g) || []).map(Number);
 /** The box of the drawn points of a figure. Arc radii are skipped by reading only the ends of each command. */
-const box = (items) => {
+const box = (items, all = false) => {
   let [l, t, r, b] = [1e9, 1e9, -1e9, -1e9];
   for (const { d, clip } of items) {
-    if (clip) continue;
+    if (clip && !all) continue;
     for (const [, command, rest] of d.matchAll(/([MLQA])([^MLQAaZ]*)/g)) {
       const v = numbers(rest);
       for (let i = command === 'A' ? 5 : 0; i + 1 < v.length; i += 2) {
@@ -37,10 +37,11 @@ const box = (items) => {
   }
   return [l, t, r, b];
 };
+const left = (spec) => spec.eyes?.L?.fill || spec.eyes?.fill || 'iris';
 const middle = (items, fill) => {
   const own = items.filter((item) => item.fill === fill);
   if (!own.length) return null;
-  const [l, , r] = box([own[own.length - 1]]);
+  const [l, , r] = box([own[own.length - 1]], true);
   return (l + r) / 2;
 };
 
@@ -79,14 +80,43 @@ for (const id of present) {
     last = now;
   }
 
+  // So is a tumble, by its own axis or any other, and no way round leaves a broken path. A named end of a turn is the
+  // picture itself: the same orientation written as angles or as a quaternion draws the same.
+  if (house) {
+    const { quat } = PF.space;
+    for (const axis of [[1, 0, 0], [0.4, 0.3, 1]]) {
+      last = null;
+      for (let deg = 0; deg <= 360; deg += 2) {
+        const { items } = PF.figure(id, { stand: 1, q: quat.mul(quat.from({ yaw: 40 }), quat.about(axis, deg)) }), now = box(items);
+        check(!items.some(({ d }) => /NaN|undefined|Infinity/.test(d)), `${id}: a broken path ${deg} degrees round ${axis}`);
+        if (last) check(now.every((v, i) => Math.abs(v - last[i]) < 14), `${id}: jumps ${deg} degrees round ${axis} (${last.map(Math.round)} to ${now.map(Math.round)})`);
+        last = now;
+      }
+    }
+    const angles = { yaw: 50, pitch: -35, roll: 20 }, drawn = (pose) => PF.figure(id, pose).items.map(({ d }) => d).join();
+    check(drawn(angles) === drawn({ q: quat.from(angles) }), `${id}: angles and their quaternion draw differently`);
+    // From above the head hides the feet, and from below the feet are in front of it.
+    const order = (pitch) => { const { items } = PF.figure(id, { stand: 1, pitch }), ink = PF.inks(spec.palette), eye = items.findIndex(({ fill }) => fill === ink(left(spec))); return [eye, items.length]; };
+    check(order(50)[0] < order(50)[1] - 6, `${id}: from below, the face is painted over the body`);
+  }
+
   // A turn is never a mirror image: two-colored eyes keep their sides through every angle that shows both.
-  const [left, right] = [spec.eyes?.L?.fill || spec.eyes?.fill || 'iris', spec.eyes?.R?.fill || spec.eyes?.fill || 'iris'];
-  if (house && left !== right) {
+  const [one, other] = [left(spec), spec.eyes?.R?.fill || spec.eyes?.fill || 'iris'];
+  if (house && one !== other) {
     for (const yaw of [-45, -30, 0, 30, 45]) {
       const { items } = PF.figure(id, { yaw }), ink = PF.inks(spec.palette);
-      const [l, r] = [middle(items, ink(left)), middle(items, ink(right))];
+      const [l, r] = [middle(items, ink(one)), middle(items, ink(other))];
       check(l !== null && r !== null && r < l, `${id}: the eyes change sides at ${yaw} degrees`);
     }
+  }
+}
+
+// A foot on the ground stays where it was put: what the gait takes a planted foot back is what the friend goes forward.
+{
+  const { gait } = PF.motion;
+  for (const down of [0.36, 0.55]) for (let gone = 0; gone < 100; gone += 1) {
+    const [a, b] = [gait(gone, { stride: 100, down }).legs, gait(gone + 1, { stride: 100, down }).legs];
+    for (const side of ['L', 'R']) if (a[side][1] === 0 && b[side][1] === 0) check(Math.abs(b[side][2] - a[side][2] + 1) < 1e-6, `gait: a planted foot slides at ${gone}`);
   }
 }
 

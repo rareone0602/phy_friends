@@ -110,3 +110,45 @@ behind and in front of each other cleanly.
 | 6.40 to 8.00 | `!!` stays for as long as the feeling does, and Alfie's falls on phy's ear. | a mark has one place, to the viewer's right, and no life of its own |
 | 7.45 to 8.00 | phy's laughing eyes are plum lines on dark fur and all but disappear. | the line of a closed eye does not look at what it is drawn on |
 | all of beat 3 | The dark patch under Terry's ear reads as a bruise on the cheek. | the ears are in the wrong place (Part C) |
+
+## 3. Engine Upgrades & Remaining Gaps
+
+Written after reading the older library on `main` (`orient.js`,
+`orient-motions.js`, `anim.js`, `emotion.js`, `lift.js`, `carry.js`,
+`attention.js`, `turnaround.js`, `live.js`). phy then chose the cast of the second
+version: Yuda, YuanYuan, Terry and phy. Yuda, YuanYuan and Terry are strangers to
+one another, so each keeps to a place of its own and only phy crosses anyone.
+
+The library went from 1,611 lines to 1,994 in 14 modules; `main` has 10,232.
+
+| gaps | what `main` does | what this library does now |
+|---|---|---|
+| 1, 2 | quaternions, read back into three angles with rules for the poles | `pose.q` goes straight into the matrix, so there are no angles to read back and no poles. The lag of the head is measured from the direction of view |
+| 3, 4 | order by quarter turns, with exceptions by angle | one rule: which side of the neck we are on. Limbs, tail and extras go by their own depth. A wrap seen from below is a ring |
+| 5, 6, 7 | angles for two joints of each limb, a `crouch` | `arms` and `legs` name where the hand or foot *is*, and the joint between follows. `crouch` and `lean` move the trunk over planted feet |
+| 8 | a walk cycle against the clock | `gait` runs on the distance gone; a planted foot moves back exactly as far as the friend moves forward (tested) |
+| 9, 10, 11 | springs integrated step by step | `follow` reads the speed and the spin a moment ago and bends the ears two ways and the tail along its length. No state, so any frame can be drawn first |
+| 12, 13 | 24 feelings with reactions, held loops and marks | `curious` and `dizzy` (spiral eyes), and feelings that cross: sizes mix, and eyes close on their way to a line. A mark has a side and a life of its own |
+| 14 | `attention.js`, for the page's pointer | `gaze(from, to)` between any two friends |
+| 15 | clips, tracks, stacks | `track`, `turns`, `blend`, `layer`: 60 lines |
+| 16, 18, 19 | `film/scene.js`, prop specs | `Scene`: one sheet and one pencil for everybody, depth, pins. Props stay friends without a face |
+| 17 | `lift.js` knows the scruff | `figure().at` names the hands, feet, crown, scruff and loose ends, and a scene can pin any of them |
+
+From the first render: a lens now shows past the horizon until it is really behind
+the head; an eye going round the side foreshortens on both axes and is cut at the
+edge of the face; a landing bends the knees and leaves the head its shape. Dragging
+a friend on a page turns it any way round; it spins on, comes back to face the
+reader, and is dizzy after most of two turns.
+
+**Still open**
+
+- The head changes places with the trunk at one angle, 20 degrees from below. In a
+  slow tilt that is a small pop at the chin.
+- Whole friends sort by depth, never part by part, so nobody can hold a string
+  *between* the fingers or be hugged.
+- Limbs have no hands that close, and a foot is one ball. The tail bends but does
+  not whip: it has no wave running along it.
+- `follow` answers the last fifth of a second. It cannot ring on after a stop, as
+  a spring would; a scene adds that with `swing`.
+- `main` has much this branch has not: reactions that play by themselves, stroking,
+  dozing, being carried about a page, and its other fifteen feelings.
