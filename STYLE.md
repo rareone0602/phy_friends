@@ -1,7 +1,7 @@
 # phy's style guide
 
-phy's work is known by its hand and its voice, never by a look: the hand,
-the voice and a quiet ground repeat, and the idea never does. This is the
+phy's work is known by its hand, its voice and what the pencil picks out. The
+ground stays quiet, and each piece makes its own point. This is the
 house style for everything phy makes, from pages, slides and posters to
 READMEs, hobby projects and code. Five principles make a work phy's and four
 duties bind it (§1), the words have rules of their own (§2), and the rest is
@@ -54,7 +54,10 @@ in any medium.
    screenshotted, reposted or redrawn in someone else's talk, a piece still
    makes its point, still says whose it is, and still credits whoever else is
    in it. So what a piece needs is in the piece: a label on the line rather
-   than in a legend, a name written rather than linked.
+   than in a legend, a name written rather than linked. Keep the evidence
+   exact. Put what phy makes of it beside it, in the hand where the medium
+   allows, and keep any qualification that changes its meaning in the same
+   crop.
 
 **Four duties** bind every piece, however free:
 - **The owners' say.** Other people and their characters appear only with

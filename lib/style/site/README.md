@@ -68,6 +68,8 @@ instead, in step with the kit (see [Keeping step](#keeping-step)).
   page's own document, so `graphite.js`, loaded first in the body, writes it
   there; give `filter: url(#graphite)` to whatever it goes over. Without
   JavaScript the lines are drawn without their grain.
+- **A strict CSP** needs `data:` in `img-src`, for the paper's tooth and the
+  pencil marks, which are SVGs in the CSS; `graphite.js` uses no inline styles.
 
 ## Keeping step
 
@@ -256,7 +258,12 @@ pyftsubset lib/style/figures/fonts/Iansui-Regular.ttf --text-file=page.html \
   the hand's, sits on its rule by the same `--sit`.
 - **Weight.** Iansui has one weight. Declared across `300 800`, it is never
   given a synthesised bold: Chinese is stressed by ink or size, and, like the
-  hand, has no italics.
+  hand, has no italics. On a Chinese page the Latin beside it stays light too,
+  or a bold word of Latin would shout over the Chinese next to it:
+  `:lang(zh) :is(h1, h2, h3, th, strong, b) { font-weight: 300; }`.
+- **Breaks.** On a narrow phone a balanced intro or note can break in the
+  middle of a word: `word-break: keep-all; overflow-wrap: anywhere;` breaks it
+  at its punctuation instead.
 - Run the subset again whenever the page's words change; a character left
   out falls back to the system's face.
 
@@ -326,8 +333,9 @@ The parts:
   its white on the dark sheet; a character or a chart is drawn on paper or on
   nothing. The caption is a note on the next rule.
 - **Tables.** The head is in the hand in `--ink-2`, with the rule under it gone
-  over in pencil, and a cell that wraps takes whole rules. On a phone, a table
-  too wide for its column scrolls by itself.
+  over in pencil, and a cell that wraps takes whole rules. Small text in a cell
+  needs `line-height: 1`, as code has, or it pushes its row off the rules. On a
+  phone, a table too wide for its column scrolls by itself.
 - **Buttons:** the primary button is the word in the pencil box; hovering goes
   over the box again, and pressing moves it down `1px`. Every other button is
   quiet: the word alone, underlined like a link.

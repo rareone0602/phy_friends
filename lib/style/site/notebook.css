@@ -132,6 +132,8 @@ a:hover { color: var(--ink); }
 a:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: 3px; border-radius: 3px; }
 ::selection { background: var(--rule); }
 
+.graphite-filter { position: absolute; }  /* The empty svg that graphite.js writes the filter in, out of the flow. */
+
 /* The hand-lettered title, textured by the #graphite filter that graphite.js writes into the page. */
 h1 {
   font: 300 64px/calc(var(--L) * 3) var(--face); margin: 0; height: calc(var(--L) * 3);
