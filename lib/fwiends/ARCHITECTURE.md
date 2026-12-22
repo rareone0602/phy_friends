@@ -94,7 +94,9 @@ and happy eyes, where the iris would not show against the face.
   or `points: [[x, y, corner?], ...]`, a closed spline (1 marks a sharp corner);
   or `half: [...]`, the right half from top to bottom, mirrored: **a face mask
   is a `half`.** `shape: 'line'` (open `points`, `width`) and `shape: 'ring'`
-  (`size`, `width`) are strokes: a scar, a mark, glasses (with `lift: 3`).
+  (`size`, `width`) are strokes: a scar, a mark, glasses (with `lift: 3`). They
+  work on a ball (head, body, hand, foot), not on cloth, hair or a tube: use a
+  thin `pill` there.
 - Coordinates are what is seen from the front. Past the outline they go on
   round the side, so a mask drawn to x = 95 wraps round the cheek, and one
   that should cover the chin runs to y = 80.
@@ -106,7 +108,9 @@ and happy eyes, where the iris would not show against the face.
   its bare name (`hand foot arm leg ear`), or the `name` of an extra. On a tube (`arm leg tail`, a
   horn) a mark has `t`, its place along the tube (0 to 1), and `turn`, degrees
   round it, in place of `at`; its `size` is [round the tube, along it]. On
-  `hand` and `foot`, `at` is near the ball's center in the table above.
+  `hand` and `foot`, `at` is near the ball's center in the table above, and
+  `when: 'sit'` or `'stand'` keeps a mark to one of the two (a sole, claws).
+- `lift` raises a mark off its part: over a zone that has `grow`, give it as much.
 
 **ears** stand on the head from `at` to `tip`:
 
@@ -118,7 +122,8 @@ ears: { at: [48, -58], tip: [66, -146], w: 40, face: 18, cup: 0.5, round: 0.35, 
 ```
 
 `w` is the width at the root; `round` 0 is a triangle and 1 an oval; `waist`
-narrows the root (a deer's leaf); `face` is how far outward it opens. `back`
+narrows the root (a deer's leaf); `face` is how far outward it opens. `fluff`
+ends in three points of fur; `teeth: 0` cuts it straight. `back`
 is the color of the back where it differs. `zones` are bands and tips by
 height. `fold` folds the top over: put it in `L` or `R` for one folded ear.
 `kind: 'pad'` (with `w`, `thick`) is a stuffed hanging ear. Ears lie behind the
@@ -138,7 +143,8 @@ tip). `sym` mirrors the tips given for lon >= 0. The gap round the back fills
 itself with locks at `back`. Fringe tips sit at y -30 to -5 and stay off the
 eyes unless the owner's do not; side locks reach y 25 to 45. `proud` is the
 hair's thickness and `flare` lifts the tips. For a spiky crown add **horns** of
-the hair's color; the library joins them to it.
+the hair's color; the library joins them to it. A lock laid on fur or hair of its
+own color shows its edge only towards its tip.
 
 **horns** and **tufts** are tubes on the head: `{ path: [[x, y, z], ...], r: [10, 7, 1.5], fill, pair, zones }`,
 rooted a few units inside it. Tufts are fur (cheeks, a cowlick, under the

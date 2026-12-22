@@ -17,7 +17,7 @@ body.plain { background: var(--paper); }
 .sheet h2 { font: 300 40px/calc(var(--L) * 2) var(--face); margin: 0; height: calc(var(--L) * 2); position: relative; top: var(--sit); }
 .block { display: grid; }
 .cell { display: grid; justify-items: center; }
-svg { display: block; }
+svg { display: block; overflow: visible; }
 </style>
 <script src="../lib/fwiends/load.js"></script>
 </head>
@@ -38,11 +38,12 @@ const show = (html, className = '') => {
 const LOOKS = [['seated', {}], ['standing', { stand: 1 }], ['45', { yaw: 45 }], ['90', { yaw: 90 }], ['135', { yaw: 135 }], ['180', { yaw: 180 }], ['happy', { feel: 'happy' }], ['shy', { feel: 'shy' }]];
 const TURNS = [0, 45, 90, 135, 180].map((yaw) => [`${yaw}°`, { yaw }]);
 const MOODS = [['standing', { stand: 1 }], ...['happy', 'surprised', 'sleepy', 'shy', 'laugh', 'fond'].map((feel) => [feel, { feel }])];
-const FULL = [-152, -166, 304, 304];  // Seated friends, square: one frame for every portrait.
+const PORTRAIT = [-160, -173, 320, 320]; // Seated friends, square, with a margin for the paper round them.
+const FULL = [-152, -166, 304, 304];
 const TALL = [-152, -172, 304, 366];
 
 const stage = {
-  portrait: (id, width, paper) => show(`<div style="width:${width}px">${draw(id, {}, width, FULL)}</div>`, paper ? 'plain' : 'bare'),
+  portrait: (id, width, paper) => show(`<div style="width:${width}px">${draw(id, {}, width, PORTRAIT)}</div>`, paper ? 'plain' : 'bare'),
   strip: (id) => show(`<div style="display:flex;width:max-content">${LOOKS.map(([, pose]) => draw(id, pose, 260, TALL)).join('')}</div>`, 'plain'),
   close: (id) => show(`<div style="display:flex;width:max-content">${[{}, { stand: 1 }].map((pose) => draw(id, pose, 640, TALL)).join('')}</div>`, 'plain'),
   gallery: (ids) => show(`<div class="sheet" style="grid-template-columns:repeat(7,auto);column-gap:8px">${ids.map((id) => `<div class="cell">${draw(id, {}, 224, FULL)}<p class="hand">${nameOf(id)}</p></div>`).join('')}</div>`),
