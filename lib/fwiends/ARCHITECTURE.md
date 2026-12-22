@@ -128,8 +128,12 @@ narrows the root (a deer's leaf); `face` is how far outward it opens. `fluff`
 ends in three points of fur; `teeth: 0` cuts it straight. `back`
 is the color of the back where it differs. `zones` are bands and tips by
 height. `fold` folds the top over: put it in `L` or `R` for one folded ear.
-`kind: 'pad'` (with `w`, `thick`) is a stuffed hanging ear. Ears lie behind the
-head and hair from the front and over the head from behind.
+Ears lie behind the head and hair from the front and over the head from behind.
+`kind: 'lobe'` is a plush ear that grows out of the back of the head and folds
+forward over its side: three balls, each `{ at, r }`, the `base` at the back
+(z < 0), the `lobe` over it and the dark `hollow` between them. What shows of
+each is worked out from where it meets the head (`Ball.showing`), and `over`
+lets it lie that many units further forward than it does.
 
 **hair** is a cap round the whole head, ending in a hem of locks:
 
@@ -174,7 +178,11 @@ take the last zone's color unless told.
 
 **tail** `{ kind: 'bushy', fill, zones, tufts: [{ t, to: [x, y, z], r, fill }] }`. Kinds: `bushy slim curl dragon puff`;
 or give `path` (offsets from the hip) and `r` (radii along it). It goes out
-behind and to the viewer's right. `null` for none.
+behind and to the viewer's right. `coil` is a line along it, for the turns of a
+curled one. `null` for none.
+
+**sit** and **standing** move a joint of the skeleton for a friend built another
+way: any of `elbow hand hip knee ankle: [x, y, z]` and `foot: { c, r }`.
 
 **extras**: `{ on: 'head' | 'body', name, pair, fill, ... }` and one of
 - a ball, `at: [x, y, z]`, `r: [rx, ry, rz]`, `tilt` (a hat's crown, a pompom, a headphone);
