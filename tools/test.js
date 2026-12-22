@@ -23,17 +23,22 @@ for (const id of ids) {
 const present = ids.filter((id) => PF.specs[id]);
 
 const numbers = (d) => (d.match(/-?\d+(\.\d+)?/g) || []).map(Number);
-/** The box of the drawn points of a figure. Arc radii are skipped by reading only the ends of each command. */
+/** The points of path data, as [command, x, y]: the end of each command and the corners of its curves, those that T leaves to be reflected among them. */
+const pointsOf = (d) => {
+  const out = [];
+  for (const [, command, rest] of d.matchAll(/([MLQTA])([^MLQTAaZ]*)/g)) {
+    const v = numbers(rest), [corner, end] = out.slice(-2);
+    if (command === 'T') out.push([command, 2 * end[1] - corner[1], 2 * end[2] - corner[2]]);
+    for (let i = command === 'A' ? 5 : 0; i + 1 < v.length; i += 2) out.push([command, v[i], v[i + 1]]);
+  }
+  return out;
+};
+/** The box of the drawn points of a figure. */
 const box = (items, all = false) => {
   let [l, t, r, b] = [1e9, 1e9, -1e9, -1e9];
   for (const { d, clip } of items) {
     if (clip && !all) continue;
-    for (const [, command, rest] of d.matchAll(/([MLQA])([^MLQAaZ]*)/g)) {
-      const v = numbers(rest);
-      for (let i = command === 'A' ? 5 : 0; i + 1 < v.length; i += 2) {
-        l = Math.min(l, v[i]); r = Math.max(r, v[i]); t = Math.min(t, v[i + 1]); b = Math.max(b, v[i + 1]);
-      }
-    }
+    for (const [, x, y] of pointsOf(d)) { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
   }
   return [l, t, r, b];
 };
@@ -95,6 +100,11 @@ for (const id of present) {
     }
     const angles = { yaw: 50, pitch: -35, roll: 20 }, drawn = (pose) => PF.figure(id, pose).items.map(({ d }) => d).join();
     check(drawn(angles) === drawn({ q: quat.from(angles) }), `${id}: angles and their quaternion draw differently`);
+    // A page reads all of this in every frame: a shape or an edge written many times over shows here first.
+    for (const pose of [{}, { stand: 1, yaw: 50 }, { yaw: -90 }]) {
+      const { items } = PF.figure(id, pose), clips = new Set(items.map(({ clip }) => clip || '')), long = [...items.map(({ d }) => d), ...clips].reduce((sum, d) => sum + d.length, 0);
+      check(long < 220e3, `${id}: ${Math.round(long / 1e3)} KB of path data for one drawing`);
+    }
     // From above the head hides the feet, and from below the feet are in front of it.
     const order = (pitch) => { const { items } = PF.figure(id, { stand: 1, pitch }), ink = PF.inks(spec.palette), eye = items.findIndex(({ fill }) => fill === ink(left(spec))); return [eye, items.length]; };
     check(order(50)[0] < order(50)[1] - 6, `${id}: from below, the face is painted over the body`);
@@ -216,16 +226,13 @@ for (const [id, spec] of Object.entries(PF.specs)) if (spec.body === null) check
     for (const { d, clip } of PF.figure(id, rest).items) {
       if (clip) continue;
       let last = null;
-      for (const [, command, tail] of d.matchAll(/([MLQA])([^MLQAaZ]*)/g)) {
-        const v = numbers(tail);
-        for (let i = command === 'A' ? 5 : 0; i + 1 < v.length; i += 2) {
-          const [x, y] = [v[i], v[i + 1] - rise], from = last && command !== 'M' ? last : [x, y], n = Math.max(1, Math.ceil(Math.abs(y - from[1]) / BAND));
-          for (let k = 1; k <= n; k++) {
-            const at = from[0] + ((x - from[0]) * k) / n, band = Math.round((from[1] + ((y - from[1]) * k) / n) / BAND);
-            left[band] = Math.min(left[band] ?? 1e9, at); right[band] = Math.max(right[band] ?? -1e9, at);
-          }
-          last = [x, y];
+      for (const [command, x, high] of pointsOf(d)) {
+        const y = high - rise, from = last && command !== 'M' ? last : [x, y], n = Math.max(1, Math.ceil(Math.abs(y - from[1]) / BAND));
+        for (let k = 1; k <= n; k++) {
+          const at = from[0] + ((x - from[0]) * k) / n, band = Math.round((from[1] + ((y - from[1]) * k) / n) / BAND);
+          left[band] = Math.min(left[band] ?? 1e9, at); right[band] = Math.max(right[band] ?? -1e9, at);
         }
+        last = [x, y];
       }
     }
     return { left, right };

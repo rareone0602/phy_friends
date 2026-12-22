@@ -402,6 +402,31 @@ null`: a balloon is a head with a string. `demos/stress_test.html` uses all of
 it, and `tools/render.py film <name>` shoots any page that offers
 `film = { duration, fps, size, keys, ready, seek(t) }`.
 
+## What keeps it quick
+
+A figure is worked out anew for every pose, and then the browser has to read all of
+its path data. So little is written, and what does not change is not done twice:
+
+- **Outlines are thin.** `closedPath` drops the points that the line would pass
+  through anyway, and writes only the points between corners (`T`). A tube is one
+  line round all its capsules, not a shape for each.
+- **Edges of shade are short.** Every outline also comes in stretches, `{ d, box }`,
+  and an edge takes only those that come near the shape it falls on. All that fall
+  on one shape are one path. Shapes that are neighbors in a part, of one color and
+  wound alike, are one path too.
+- **What is laid out on a ball stays.** Marks, wraps and coats are kept with the
+  friend for as long as the ball's shape is the same, and only turned (`ballOf`).
+- **The horizon of a sculpted head** is looked for at every fourth angle first, with
+  its heights read from a table, and into one scratch vector.
+- **The grain is a picture.** A living drawing starts with the noise itself and
+  changes to a picture of it, made once for each size (`Pencil`). A still keeps the
+  noise, so that its SVG stands alone.
+- **Elements are used again.** `repaint` sets only the attributes that have changed,
+  and shapes cut by the same path share a clip. In a `Scene`, a friend that has not
+  moved by a twentieth of a degree is not drawn.
+
+`tools/test.js` fails a friend whose drawing grows past its budget of path data.
+
 ## On a page
 
 `PhyFriends.live(host, id, { reach, announcer, view })` brings a friend to life in
@@ -412,7 +437,7 @@ smile at an element pointed at or focused, `greet()` says hi, and `trace(on)`
 lays its construction over it. `PhyFriends.live.keepStill(checkbox)` makes a
 checkbox the reader's own "keep still". Each friend has a layer of its own, and
 the others share 7 ms of each frame, so that the one in hand stays smooth. A
-friend out of sight is not drawn.
+friend out of sight does nothing at all until it comes back.
 
 A friend may take part in something the page has going on. With `act`, a function
 that returns a pose, it does as that says and is not turned by hand; the pose may
