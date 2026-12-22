@@ -69,7 +69,7 @@ a prop, which has no body, has none. Fur is the house's build and its coat, and 
 unless its owner's art differs ("Sculpting"):
 
 - **The build** (`FURRY` in `figure.js`): a wide, plump head with full cheeks, a broad soft chin and a short
-  snout, as phy and Yuda have; a rice ball of a body, narrow under the chin (`taper`) and broad at the base
+  snout, as Yuda has; a rice ball of a body, narrow under the chin (`taper`) and broad at the base
   (`flat`); big ears with straight sides, the straighter the smaller their `round`; a tail as thick as 16
   starts at the side of the rump and stands as far out as the frame allows. Sitting, a foreleg whose hand is
   less than 30 from the middle comes straight down under the chest, whatever its `elbow`. `fur: false` has the
