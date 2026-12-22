@@ -119,7 +119,8 @@ Written after reading the older library on `main` (`orient.js`,
 version: Yuda, YuanYuan, Terry and phy. Yuda, YuanYuan and Terry are strangers to
 one another, so each keeps to a place of its own and only phy crosses anyone.
 
-The library went from 1,611 lines to 1,994 in 14 modules; `main` has 10,232.
+The library went from 1,611 lines to 1,994 in 14 modules, and to 2,041 with what the
+characters then needed (below); `main` has 10,232.
 
 | gaps | what `main` does | what this library does now |
 |---|---|---|
@@ -140,7 +141,18 @@ edge of the face; a landing bends the knees and leaves the head its shape. Dragg
 a friend on a page turns it any way round; it spins on, comes back to face the
 reader, and is dizzy after most of two turns.
 
+Refining the characters added four things. `Ball.showing` works out what shows of a
+ball sunk into another, for every view: Terry's ears grow out of the back of his head
+on it, so their edge slides round in a turn and nothing jumps. A spec can move a joint
+of the skeleton (`sit`, `standing`). A head's outline now runs the same way round as
+its tufts', which had cut a line through the far eye. Claude's boxes have bowed edges,
+depth, and arms that rise.
+
 **Still open**
+
+- Marks lie on balls and tubes, not on ears: a stripe down the back of an ear has to be
+  a zone.
+- Wings are flat plates, so side on they are a sliver.
 
 - The head changes places with the trunk at one angle, 20 degrees from below. In a
   slow tilt that is a small pop at the chin.
