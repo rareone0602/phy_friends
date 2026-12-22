@@ -1,6 +1,6 @@
 # The fwiends' library
 
-A friend is a spec: a palette and a few dozen numbers in **head space**. The
+A friend is a spec: a palette and shape parameters in **head space**. The
 library gives it one skeleton, one pencil and one rule for shade, and draws it
 from any angle. Everything is a soft solid in three dimensions, and every
 marking lives on the surface of one, so a turn is a projection: nothing is
@@ -25,7 +25,7 @@ and `motion.js`, runs in Node.
 | `fur.js` | locks of fur: the rows of a coat on a ball or a wrap, and the plume of a tail |
 | `tube.js` | limbs, tails, horns, tufts: a spine with radii; colored zones; marks on the side |
 | `sheet.js` | ears (cups open to the front) and flat plates |
-| `face.js` | eyes, mouth, and the table of feelings |
+| `face.js` | eyes, nose, mouth, and the table of feelings |
 | `figure.js` | the skeleton, seated and standing; the parts; what covers what; the edges of shade |
 | `block.js` | Claude, the one figure that is not a house figure |
 | `cast.js` | consent and who knows whom, over `characters/cast.js` |
@@ -64,7 +64,8 @@ room at the sides.
 ## Fur
 
 Every friend has fur but Terry, a plush toy, whose spec says `fur: false`, and Claude, a block;
-a prop, which has no body, has none. Fur is the house's build and its coat, and a spec needs no line for either:
+a prop, which has no body, has none. Fur is the house's build and its coat, and a spec needs no line for either
+unless its owner's art differs ("Sculpting"):
 
 - **The build** (`FURRY` in `figure.js`): a wide head with a flat chin; a rice ball of a body, narrow under
   the chin (`taper`) and broad at the base (`flat`); big ears with straight sides, the straighter the smaller
@@ -89,6 +90,7 @@ PhyFriends.define('id', {
   palette: { fur, iris, blush, ... },  // 6 to 14 colors; any color is then used by name
   head, eyes, blush, mouth,            // the head and the face
   marks: [...], ears, hair, tufts, horns,
+  nose, fur,                           // only where its owner's art asks: see "Sculpting"
   neck, body, coat, arms, legs, tail,
   extras: [...],                       // hats, wings, bows, pendants
 });
@@ -103,14 +105,15 @@ never write a shade, or a color outside the palette, by hand. Bodies wear
 own color**, the library leaves an edge of shade on the one beneath. So use
 the same name for the same color, and expect separation for free.
 
-**head** `{ r: [86, 67, 74], cheeks: 0.04, muzzle: 0.06, flat: 0.5, fill: 'fur' }`.
+**head** `{ r: [86, 67, 74], cheeks: 0.04, muzzle: 0.06, flat: 0.5, fill: 'fur' }`, and `cheekY jaw taper` ("Sculpting").
 
 **eyes** `{ at: [33, 2], size: [13, 32], fill: 'iris', low, split: 0.06, stroke, R: {...}, L: {...} }`.
 `low` colors the lower part (a two-colored eye), from `split` of the height
 below its middle. `R` and `L` override one eye. `stroke` is the line of closed
-and happy eyes, where the iris would not show against the face.
+and happy eyes, where the iris would not show against the face. `shape tilt lid
+brow shine` are under "Sculpting".
 **blush** `{ at: [54, 25], size: [25, 13], fill: 'blush' }`, or `null`.
-**mouth** `{ at: [0, 25], ink }`: only for feelings; set `ink` on a dark face.
+**mouth** `{ at: [0, 25], ink, fill, tongue }`: for feelings, and at rest only with `rest`; set `ink` on a dark face.
 
 **marks** are painted in order on the part they are `on` (`'head'` by default):
 
@@ -219,6 +222,94 @@ way: any of `shoulder elbow hand hip knee ankle: [x, y, z]` and `foot: { c, r }`
 `step` raises an extra over its neighbors, and `key` places one outright (the body is
 0, the neck 30, the head 100 to 116).
 
+## Sculpting
+
+People read a face before anything else, so each friend has its own (`FWIENDS.md`,
+"The face comes first"). Every field here is optional, and leaving one out gives
+the house's value. All of them hold from any side and with every feeling, and none
+needs another number for a turned view. Heights on the head (`cheekY`, `muzzle.y`)
+are shares of its radius: -1 is the crown, 0 the middle, 1 the chin. The middle is
+at y = -15, so 0.42 is y = 13.
+
+**The head's contour**
+
+```js
+head: { r: [84, 68, 74], cheeks: 0.05, cheekY: 0.2, jaw: 0.34, taper: 0.1, flat: 0.3,
+  muzzle: { out: 0.34, w: 0.34, h: 0.28, y: 0.46, blunt: 0.4 } }   // a wolf
+```
+
+| field | house | |
+|---|---|---|
+| `cheeks` | 0.04 | how much wider the head is at the cheeks; 0.12 is chubby |
+| `cheekY` | 0.42 | where that is; 0.1 to 0.2 is a high cheekbone, 0.6 a jowl. The jaw starts from it |
+| `jaw` | 0 | narrows the face from the cheeks to the chin, and draws it in by half as much from the side. 0.15 to 0.45 is a fox, a wolf or a deer; -0.1 to -0.25 fills it out, for a round cat or a hound |
+| `taper` | 0 | narrows the crown; less than 0 widens it |
+| `flat` | 0.5 | squares the chin; 0 is round. A pointed chin wants a high `jaw` and a low `flat` |
+| `muzzle` | 0.06 | a number is how far it stands out, as a share of the depth `r[2]`; an object is a whole snout |
+
+A snout is `{ out: 0.06, w: 0.32, h: 0.26, y: 0.36, blunt: 0 }`: `out` as above, `w`
+and `h` half its width and height as shares of the head's radii, `y` its height, and
+`blunt` from a cone (0) to a box (1). A cat has about `{ out: 0.09, w: 0.26, h: 0.2 }`,
+a deer `{ out: 0.36, w: 0.26, y: 0.58 }`, a dragon `{ out: 0.4, w: 0.5, h: 0.36, blunt: 0.8 }`.
+From the front a snout shows only by what is painted on it, so give it a mask, a
+`nose` or a mouth. Past an `out` of about 0.5 it hides the far eye early in a turn.
+
+**Eyes**
+
+```js
+eyes: { at: [35, -2], size: [21, 26], shape: 'keen', tilt: 8, lid: 0.1 }
+```
+
+- `shape`: `pill` (the house's), `oval`, `round` (fuller), `almond` (two lids that
+  meet in corners), `droop` and `keen` (round, with an upper lid that falls outwards
+  or inwards). All but `pill` want a wider `size`, about [20, 28] to [28, 30], and at
+  that size keep `at[0]` near 34 to 38, so that neither eye leaves the face at 45 degrees.
+- `tilt`: degrees; more than 0 lifts the outer corners of both, less than 0 drops them.
+  Beyond 12 it reads as cross, or as sad.
+- `lid`: how much of the eye the upper lid covers at rest, 0 to 0.4. Blinks and
+  feelings start from it, and a wide eye lifts it.
+- `brow`: a color, or `{ fill, lift: 9, long, tilt, width: 4 }`, a short line over the eye.
+- `shine`: a color, or `{ fill, at: [-0.18, -0.24], size: [0.3, 0.2] }` in shares of the
+  eye. Only where the owner's art draws a catchlight.
+- `R` and `L` override any of them for one eye.
+
+**nose** `{ at: [0, 15], shape: 'triangle', size: [15, 11], fill: 'ink' }`. `shape` is `dot`,
+`oval`, `triangle` (point down) or `heart`; `pair: true` makes two nostrils of a `dot`.
+It rides on the muzzle. None unless given.
+
+**mouth.rest** `'cat' | 'smile' | 'tiny' | 'wavy' | 'frown'`, or a line of its own as
+`[[x, y, corner?], ...]` about `mouth.at`. It makes way for the mouth of a feeling, and
+stays for a feeling that has none. Put `at` a few units under the nose.
+
+**fur**, part by part: `{ head, hair, body, tail }`, each of them
+
+- `false`: smooth. `fur: { head: false, body: false, tail: false }` is a sleek dragon on
+  the house's build, where `fur: false` is the plush build;
+- `{ len, r, n, from, down, back }`: the house's rows, tuned. `len` and `r` (half the
+  width) are **multiples** of the house's: 0.55 is a short-haired cat, 1.3 a shaggy fox.
+  The others take the place of the house's: `n` locks a side in each row, `from` the
+  degrees round from the face where they start (64, or 82 under hair; 78 to 90 keeps the
+  whole face crisp), `down` how far they hang, `back` how far they sweep back;
+- rows of its own, as `COAT` in `figure.js` has them: `[{ y: 18, n: 5, len: 19, r: 11, from: 70, down: 0.35 }, ...]`
+  (not for a tail).
+
+**tail.plume** is the same for one tail, and wins over `fur.tail`: `false`, or
+`{ from: 0.52, to: 0.9, rings: 4, n: 5, len: 1, r: 1 }`, with `from` and `to` along the
+tail. A tail thinner than 16 has locks only if one of the two asks for them.
+
+**ears.crisp** 0 (curved sides) to 1 (straight). Given, the ear is exactly as wide and
+as tall as `w` and `tip` say; left out, the library straightens a sharp ear and makes it
+up to a quarter wider at the root.
+
+**The body and its limbs**
+
+- `body.taper` (0.5 seated, 0.4 standing) and `body.flat` (1 and 0.8): how narrow under the
+  chin, how broad at the base. One value serves both; `build` scales the whole.
+- `arms.paw: [12.8, 10.8, 13.2]`, the radii of a paw. Seated its middle is at y = 117, so
+  one deeper than 16 goes through the ground.
+- `arms.tuck`, 0 to 1: how straight a seated foreleg comes down under the chest (0.8 where
+  the hand is less than 30 from the middle).
+
 ## A pose
 
 `PhyFriends.figure(id, pose)` returns `{ items, ground, at, parts }`; `parts` are
@@ -302,8 +393,10 @@ reader would, and `tools/render.py site` shoots them.
 ## Working on a friend
 
 1. Look at its pictures in place. Never copy, describe or commit them.
-2. Write the marks that make it itself, large and few. Cute beats literal.
-3. Draw it and look, then again:
+2. Sculpt the face first ("Sculpting"): the head's contour and muzzle, the eyes, the
+   fur at the cheeks. Compare it with the pictures at 0, 45 and 90 degrees.
+3. Write the marks that make it itself, large and few. Cute beats literal.
+4. Draw it and look, then again:
 
 ```
 python3 tools/render.py close <id>     # out/scratch/close/<id>.png, large: work from this
@@ -317,6 +410,6 @@ right at 45, 90 and 135 degrees; that nothing pale is lost on paper (whites
 become `#efeef3` or a warm `#f5ede6`) and no dark shade reads as black; that
 clothes have an edge; and that the face stays clear when happy and shy.
 
-A spec is about 75 lines and holds no code. A comment records a color standard,
+A spec is as long as its likeness needs, and holds no code. A comment records a color standard,
 an owner's decision, or why a number is odd. If a friend needs something the
 library cannot do, or a turn goes wrong, the library is what changes.

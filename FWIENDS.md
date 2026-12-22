@@ -48,7 +48,8 @@ without its owner's consent to the gallery, or is missing.
 ## drawing a friend
 
 The factory (`lib/fwiends/src/figure.js`) encodes these rules. A friend is a
-spec of about 75 lines, a palette plus shape parameters, not a traced path.
+spec, a palette plus shape parameters, not a traced path. It is as long as its
+likeness needs.
 Before turning someone's picture into one, ask the owner how the character is
 written (the name's capitalisation, the species and the pronoun, "they" until
 told), take one picture as the colour standard and say which, and keep private
@@ -59,8 +60,23 @@ body. Cute comes before literal, so long as every part can still be told
 apart. Where the two disagree, what looks good beats what is spatially
 logical, in a turned view as anywhere.
 
-**Coloured pencil:** soft round shapes without an outline, pill eyes in the
-character's own eye colour, a soft blush, and no nose or mouth by default.
+**The face comes first.** People are acutely sensitive to faces: a jaw or an eye
+a little off reads as somebody else. So sculpt each friend's own face from its
+owner's art, and never stamp one mould on them all:
+- the head's contour: how wide the crown is, where the cheeks are fullest, how
+  the jaw runs to the chin;
+- the muzzle: how far it stands out, how broad and how low;
+- the eyes: their shape, size, tilt and lids;
+- the fur that frames the cheeks: how long, and how far back it starts.
+
+Look at the face alone, large, from the front, at 45 degrees and from the side,
+before anything below the neck. What makes the set one family is the coloured
+pencil, the one shade, the small palette and the shared skeleton, not a shared
+face. `lib/fwiends/ARCHITECTURE.md`, "Sculpting", has the fields.
+
+**Coloured pencil:** soft round shapes without an outline, eyes in the
+character's own eye colour, a soft blush, and no nose or mouth unless the
+owner's art has one.
 - The factory applies one coloured-pencil texture and cuts paper to the
   outline on the dark sheet (`lib/fwiends/src/paint.js`); specs never draw
   textures. Light falls on the scene, never on a character.
@@ -91,23 +107,27 @@ character's own eye colour, a soft blush, and no nose or mouth by default.
 **Proportions, in head space:** origin between the eyes; head about 172 wide
 across the cheeks, ears to about −145, ground at +133 seated and +186 standing
 (`PhyFriends.GROUND`), and eyes about 13 × 32 centred 33 either side
-(`lib/fwiends/ARCHITECTURE.md`, "Head space"). One skeleton sits and stands, and
-the head keeps its size. A spec gives the seated figure; `sit` and `standing`
-move a joint for a friend built another way. Ruffs, bibs and bandanas go on
-`neck`, garments on `coat` (under the arms), and sleeves are arms filled with
-the cloth's colour.
+(`lib/fwiends/ARCHITECTURE.md`, "Head space"). Those of the head and the eyes are
+where a face starts, and its owner's art says where it ends. One skeleton sits
+and stands, and the head keeps its size. A spec gives the seated figure; `sit`
+and `standing` move a joint for a friend built another way. Ruffs, bibs and
+bandanas go on `neck`, garments on `coat` (under the arms), and sleeves are arms
+filled with the cloth's colour.
 
 **Fur** is the house's coat: rows of locks at the outline of every friend but
-Terry, a plush toy (`fur: false`), and Claude. A spec writes no line for it
-(`lib/fwiends/ARCHITECTURE.md`, "Fur"). A prop has none.
+Terry, a plush toy (`fur: false`), and Claude. A spec writes a line for it only
+where its owner's art has it sleeker, shaggier or bare
+(`lib/fwiends/ARCHITECTURE.md`, "Fur" and "Sculpting"). A prop has none.
 
 **Shape vocabulary** (back to front: ears, head, face mask, blush, eyes,
 mouth, hair on top): a **soft head and body**, a **mop of locks** for hair,
 **rounded-triangle ears** (inner ears and stripes only where the character has
-them), **pill eyes** in one flat art colour (`iris`) with no whites, highlight
-or rim (dark eyes near-black; deepen faint colours or lighten on dark faces to
-hold at gallery size; a two-colour eye uses `eyes.low`), soft **blush** ovals
-in the owner's colour if any, and no nose or mouth by default.
+them), **eyes** in one flat art colour (`iris`), a pill unless the art gives them
+another shape, with no whites or rim, and one flat catchlight only where the
+owner's art draws it (dark eyes near-black; deepen faint colours or lighten on
+dark faces to hold at gallery size; a two-colour eye uses `eyes.low`), soft
+**blush** ovals in the owner's colour if any, and a small flat **nose** or a
+**mouth at rest** only where the owner's art has one.
 
 **Turning round comes from the spec, not from new drawings.** A friend is made
 of soft solids and its markings lie on them, so one spec draws it from any
@@ -118,14 +138,15 @@ Fix a turn problem in the library, never in one spec's numbers.
 **Feelings come from the pose.** The table of feelings in
 `lib/fwiends/src/face.js` drives every house-template friend from its existing
 parts; `eyes.stroke` colours happy and closed eyes that would not show on the
-face. **Keep the spec small:** tune the fields the library offers rather than
-raw `points`, matching the set's structure as well as its look.
+face. Tune the fields the library offers before drawing raw `points`, matching
+the set's structure as well as its look.
 
 **Claude, the exception.** The last fwiend is Claude (Claude Code's block
 mascot, `lib/fwiends/characters/claude/claude.js`), the sole exception to the
-house template (`kind: 'block'`, drawn by `lib/fwiends/src/block.js`): it never
-stands, shows no feelings and has no blush, squashes whole, and smiles only to
-greet. On the third hi it gets out its laptop (its credit is Anthropic's).
+house template (`kind: 'block'`, drawn by `lib/fwiends/src/block.js`): a thick
+terracotta block with soft corners, two tall dark eyes and a blush. It never
+stands, shows no feelings, squashes whole, and smiles only to greet. On the
+third hi it gets out its laptop (its credit is Anthropic's).
 
 **Motion.** Looking, blinking, greeting and the reader's settings live in
 `lib/fwiends/src/live.js`, and gaits, tumbles and what trails behind in

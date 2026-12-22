@@ -49,8 +49,6 @@ for (const id of present) {
   const spec = PF.specs[id], source = fs.readFileSync(path.join(LIB, 'characters', id, `${id}.js`), 'utf8');
   const colors = Object.entries(spec.palette), house = spec.kind !== 'block';
   check((spec.fur === false) === (id === 'terry'), `${id}: every friend has fur but Terry, who is a plush toy`);
-  const lines = source.split('\n').length;
-  check(lines <= 200, `${id}: ${lines} lines; a spec is about 75`);
   check(colors.length <= 14, `${id}: ${colors.length} colors in the palette`);
   for (const [name, hex] of colors) {
     check(/^#[0-9a-f]{6}$/.test(hex), `${id}: ${name} is not a lower-case hex color: ${hex}`);
@@ -62,6 +60,7 @@ for (const id of present) {
   const poses = [{}, { stand: 1 }, { stand: 0.5 }, { blink: 1 }, { head: { yaw: 25, pitch: 10 }, look: [1, -1] }];
   for (let yaw = -180; yaw <= 180; yaw += 15) poses.push({ yaw }, { yaw, stand: 1 });
   if (house) for (const feel of Object.keys(PF.face.FEELINGS)) poses.push({ feel }, { feel, stand: 1 }, { feel, yaw: 40 });
+  else for (const yaw of [0, 45, 62]) poses.push({ yaw, laptop: 0.5 }, { yaw, laptop: 1, arms: { L: 16, R: -16 } }, { yaw, feel: 'happy' });
   for (const pose of poses) {
     const label = `${id} ${JSON.stringify(pose)}`;
     try {
@@ -110,6 +109,66 @@ for (const id of present) {
       check(l !== null && r !== null && r < l, `${id}: the eyes change sides at ${yaw} degrees`);
     }
   }
+}
+
+// The sculpting fields: every one of them, on friends that belong to nobody, from any side and with any feeling.
+if (!named.length || named.includes(PF.cast.host)) {
+  const { Ball, space: { Frame } } = PF, palette = { fur: '#8b97a8', white: '#efeef3', iris: '#c98a1f', blush: '#f0b9b3', ink: '#33313a' };
+  const mask = { half: [[0, 2, 1], [16, 4], [34, 16], [62, 14], [88, 4], [100, 30], [70, 80], [0, 84]], fill: 'white' };
+  const snouted = {
+    palette, marks: [mask],
+    head: { r: [82, 67, 74], cheeks: 0.06, cheekY: 0.2, jaw: 0.4, taper: 0.15, flat: 0.3, muzzle: { out: 0.4, w: 0.36, h: 0.3, y: 0.46, blunt: 0.6 } },
+    eyes: { at: [34, 0], size: [22, 28], shape: 'keen', tilt: 10, lid: 0.15, brow: 'ink', shine: 'white', low: 'blush', L: { shape: 'almond' } },
+    nose: { at: [0, 13], shape: 'triangle', fill: 'ink' }, mouth: { rest: 'cat' },
+    fur: { head: { len: 1.3, r: 1.1, from: 72, n: 6 }, body: false, tail: { len: 1.2, rings: 3 } },
+    ears: { crisp: 0.6 }, body: { taper: 0.2, flat: 0.5 }, arms: { paw: [14, 11, 15], tuck: 0.3 },
+  };
+  const jowly = {
+    palette, hair: { fill: 'white', hem: { tips: [[0, -20], [40, -12], [80, 20]], sym: true } },
+    head: { cheeks: 0.12, cheekY: 0.6, jaw: -0.25, taper: -0.1, muzzle: 0.2 },
+    eyes: { shape: 'droop', size: [22, 28], tilt: -8, lid: 0.4, R: { shape: 'round' }, L: { shape: 'oval' } },
+    nose: { at: [8, 14], shape: 'dot', pair: true }, mouth: { rest: [[-12, -3], [0, 2], [12, -3]] },
+    fur: { head: [{ y: 10, n: 3, len: 14, r: 10, from: 80 }], hair: { len: 0.6 } }, tail: { kind: 'slim', plume: { from: 0.4, len: 2 } },
+  };
+  for (const [name, spec] of Object.entries({ snouted, jowly })) {
+    const poses = [{ blink: 0.4 }, { blink: 1 }, { pitch: 40 }, { pitch: -40, yaw: 30 }, { look: [1, -1], yaw: 50 }];
+    for (let yaw = -180; yaw < 180; yaw += 15) poses.push({ yaw }, { yaw, stand: 1 });
+    for (const feel of Object.keys(PF.face.FEELINGS)) for (const strength of [0.2, 0.6, 1]) poses.push({ feel, strength }, { feel, strength, yaw: 45 });
+    for (const pose of poses) {
+      const { items, ground } = PF.figure(spec, pose), [l, t, r, b] = box(items), label = `${name} ${JSON.stringify(pose)}`;
+      check(items.every(({ d, fill, line }) => d && !/NaN|undefined|Infinity/.test(d) && (fill || line)), `${label}: a broken path`);
+      check(l > -152 && r < 152 && t > -172 && (pose.pitch || Math.abs(b - ground) < 9), `${label}: leaves its frame or its ground (${[l, t, r, b].map(Math.round)})`);
+    }
+    for (const turn of [(deg) => ({ yaw: deg }), (deg) => ({ stand: 1, q: PF.space.quat.about([0.4, 0.3, 1], deg) })]) for (let deg = 0, last = null; deg <= 360; deg += 2) {
+      const now = box(PF.figure(spec, turn(deg)).items);
+      if (last) check(now.every((v, i) => Math.abs(v - last[i]) < 12), `${name}: jumps at ${deg} degrees of a turn (${last.map(Math.round)} to ${now.map(Math.round)})`);
+      last = now;
+    }
+
+    // The horizon of a sculpted head is its true outline: nothing of its surface, nor of a mask on it, shows outside.
+    const shape = { c: [0, -15, 0], r: [86, 67, 74], flat: 0.5, ...spec.head };
+    for (const yaw of [0, 30, 45, 60, 75, 90, 120, 180]) for (const pitch of [0, 25, -25]) {
+      const ball = new Ball(new Frame().child({ yaw, pitch }), shape), rim = ball.silhouette(), [x, y] = ball.frame.at(ball.c);
+      const out = (p, by) => { const k = 1 - by / Math.max(by, Math.hypot(p[0] - x, p[1] - y)); return !PF.contour.inside(rim, [x + (p[0] - x) * k, y + (p[1] - y) * k]); };
+      const skin = Array.from({ length: 24 * 13 }, (_, i) => ball.frame.at(ball.at((i % 24) * 15, -80 + 10.5 * Math.floor(i / 24)).p));
+      check(!skin.some((p) => out(p, 2.5)), `${name}: the head stands out past its outline at ${yaw}, ${pitch}`);
+      check(!ball.clip(ball.patch(mask)).flat().some((p) => out(p, 3.5)), `${name}: a mask stands out past the head at ${yaw}, ${pitch}`);
+    }
+    const ball = new Ball(new Frame(), shape);
+    for (const p of [[0, 10], [33, 2], [-60, 25], [20, 45], [70, -30], [100, 20]]) check(Math.hypot(...ball.over(ball.under(p)).map((v, i) => v - p[i])) < 0.5, `${name}: a mark at ${p} does not land there`);
+  }
+  // A snout stands out in profile by as much as it says, and a number is still a muzzle.
+  const nose = (muzzle) => Math.max(...new Ball(new Frame().child({ yaw: 90 }), { c: [0, 0, 0], r: [80, 70, 70], muzzle }).silhouette().map(([x]) => x));
+  check(nose({ out: 0.4, y: 0.2 }) > 88 && Math.abs(nose(0.08) - nose({ out: 0.08 })) < 1, 'a snout does not show in profile');
+
+  // A tilt lifts the outer corner of both eyes; what is not asked for is not drawn; and each part of the coat goes by itself.
+  const top = (side, tilt) => { const ball = new Ball(new Frame(), { c: [0, 0, 0], r: [80, 70, 70] }), v = numbers(PF.face.eye(ball, { shape: 'almond', size: [30, 20], tilt }, side, {}, (c) => (c === 'iris' ? '#000000' : c))[0].d); let best = [0, 1e9]; for (let i = 0; i < v.length; i += 2) if (v[i + 1] < best[1]) best = [v[i], v[i + 1]]; return best[0] * side - 33; };
+  for (const side of [1, -1]) check(top(side, 20) > 3 && top(side, -30) < 0, `the tilt of the eye on side ${side} is not mirrored`);
+  const drawn = (spec, pose) => PF.figure({ palette, ...spec }, pose).items, plain = drawn({}).length, size = (spec) => drawn(spec).reduce((sum, { d }) => sum + d.length, 0);
+  check(drawn({ nose: {} }).length === plain + 1 && drawn({ mouth: { rest: 'cat' } }).length === plain + 1, 'a nose or a mouth at rest is drawn where none is asked for, or not where it is');
+  for (const feel of Object.keys(PF.face.FEELINGS)) check(drawn({ mouth: { rest: 'cat' } }, { feel }).length - drawn({}, { feel }).length === (PF.face.feelings({ feel }).mouth === 'none' ? 1 : 0), `${feel}: the mouth at rest does not make way`);
+  for (const part of ['head', 'body', 'tail']) check(size({ fur: { [part]: false } }) < size({}), `fur: { ${part}: false } leaves its locks`);
+  check(JSON.stringify(drawn({ fur: {}, eyes: { shape: 'pill' }, head: { jaw: 0, cheekY: 0.42 } })) === JSON.stringify(drawn({})), 'the house\'s own values, written out, draw something else');
 }
 
 // A prop has no body, and grows no fur.
