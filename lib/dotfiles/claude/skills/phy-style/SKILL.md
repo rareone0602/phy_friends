@@ -47,7 +47,7 @@ Offline, the cached copies are used.
   sign-off and a monogram favicon.
 
 Figures (the figures README has the rest):
-<!-- The data colours, written by `python3 tools/dark_sheet.py` from the figures' (lib/style/figures): edit those and run it. -->
+<!-- The data colours, copied by hand from the figures' (lib/style/figures/README.md). -->
 - Data colours, in order: blue `#1092ca`, red `#a74126`, slate `#4d6295`, ochre `#a98f12`, pink
   `#d56b75`; on the dark sheet `#1d97cf` `#fca88e` `#a7b9f2` `#9d840e` `#d46b75`.
 - Data on a scale, lightest first: `#e4f3ff` `#abdafe` `#83c0ea` `#55a6d7` `#0c8dc3` `#09729f`

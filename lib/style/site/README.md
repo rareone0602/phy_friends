@@ -13,9 +13,9 @@ instead, in step with the kit (see [Keeping step](#keeping-step)).
 | `notebook.css` | the paper: the tokens, the face and its stand-in, the rules, the margin line, the tooth and the dark sheet |
 | `pencil.css` | everything drawn on the paper; its opening comment lists the classes |
 | `papers.css` | other sheets, optional, loaded after the rest: see [Papers](#papers) |
-| `fonts/` | the faces, each a Latin subset that `tools/font_subset.py` makes, with its licence beside it: the hand, Shantell Sans, about 170 KB with all three axes; and the print, New Computer Modern Book renamed PhyPrint, about 43 KB, with `MANIFEST-PhyPrint.txt`, which says what was changed; and `OFL-Iansui.txt`, the licence of the Chinese face, which a Chinese page subsets for itself ([Chinese](#chinese)). They stay beside `notebook.css` |
+| `fonts/` | the faces, each a Latin subset, with its licence beside it: the hand, Shantell Sans, about 170 KB with all three axes; and the print, New Computer Modern Book renamed PhyPrint, about 43 KB, with `MANIFEST-PhyPrint.txt`, which says what was changed; and `OFL-Iansui.txt`, the licence of the Chinese face, which a Chinese page subsets for itself ([Chinese](#chinese)). They stay beside `notebook.css` |
 | `graphite.js` | writes the graphite filter into the page |
-| `icon.svg`, `icon-32.png`, `apple-touch-icon.png` | the favicon: phy's head (`tools/site_assets.py` draws them) |
+| `icon.svg`, `icon-32.png`, `apple-touch-icon.png` | the favicon: phy's head |
 | `signature.svg` | phy seated, as the sign-off holds it, for a page or a slide without the fwiends' library (`tools/render.py signature` draws it) |
 
 ## A page
@@ -75,11 +75,8 @@ A page links the kit as published, so a change to the kit reaches every page
 at once, and the style stays one style however fast it changes. What a page
 relies on is the kit's names: its files, its tokens (`--ink`, `--L` and the
 rest) and its classes (`.note`, `.btn` and the rest). The kit may add names
-and restyle any of them, but never drops one: `python3 tools/pf.py test`
-compares the kit with the one published on `origin/main` (`tools/kit_api.py`)
-and fails on any name that has gone. To rename one, keep the old name beside
-the new until no page uses it; to retire one, list it in `tools/kit_api.py`
-with the reason.
+and restyle any of them, but never drops one: to rename one, keep the old
+name beside the new until no page uses it.
 
 An app that must run without the site, offline or from its own machine, keeps
 a copy of the kit beside it instead. The copy is the kit as one commit has it,
@@ -111,9 +108,9 @@ The tokens, in `notebook.css`, on the paper and on the dark sheet:
   everything (`--tooth`; the dark sheet's specks and strokes are `--speckle`
   and `--streaks`).
 - On the dark sheet every ink but the paper and graphite keeps its hue and its
-  contrast with the sheet, as the table's numbers say; `python3
-  tools/dark_sheet.py` derives them again and writes them, and the marks, into
-  the kit. An ink deepened from a colour of its own to hold its floor on the
+  contrast with the sheet, as the table's numbers say; they and their marks
+  are kept by hand, in `notebook.css`, `pencil.css` and `papers.css`.
+  An ink deepened from a colour of its own to hold its floor on the
   paper returns on a dark sheet towards that colour, as far as it keeps the
   floor and stays as far from the red and the blue pencil, under every kind of
   colour vision, as it is on the paper: the green, phy's iris (`#9cac47`), is
@@ -154,13 +151,14 @@ page's, as a character does. `style.html` shows each.
   0`: what lies under it shows through faded, and what is written on it keeps
   its contrast, in the inks of the sheet beneath. It is milky white over a
   sheet with dark words, and its mirror, a little darker than the sheet, over
-  one with light words. `PhyFriends.workings` lays one with `tracing`.
+  one with light words. `PhyFriends.live(…).trace(true)` draws a friend's
+  workings, to lay over one.
 - **Inks.** Every ink of a sheet but its paper (and its rule, where it gives
   one) keeps its hue and the contrast it has on the paper, or nearly all the
   sheet can give: at least `7:1` for ink, `4.5:1` for ink-2, red and blue
-  pencil, `2.2:1` for ink-3. `python3 tools/dark_sheet.py` derives them, and
-  the marks drawn in them, and fails where a sheet falls short; a new sheet
-  gives its `--paper` in `papers.css` and joins `PAPERS_ORDER` in the tool.
+  pencil, `2.2:1` for ink-3. They, and the marks drawn in them, are kept by hand;
+  a new sheet gives its `--paper` in `papers.css` and a set of its own that
+  holds those floors.
 - **Print and forced colours.** A page's sheet prints on plain paper; a laid
   sheet prints as a picture of itself. In forced colours every sheet is the
   system's canvas and tracing paper is not drawn.
@@ -173,7 +171,7 @@ page's, as a character does. `style.html` shows each.
 - **Running words** sit at the work's number `d` (`INFM d`) and never bounce.
   **The hand** is never neater than `50` and bounces in the top half: `INFM
   max(d, 50)`, `BNCE max(d − 50, 0)`. Past
-  `50` a lower-case s grows towards a capital: a site stops there, so "saved"
+  `50` a lower-case s grows towards a capital: a tool stops there, so "saved"
   still reads as "saved", and a hobby project goes all the way. Bounce stops
   at `50`: any more lifts a p or an s to capital height, and "phy" reads
   "Phy".
@@ -256,9 +254,22 @@ pyftsubset lib/style/figures/fonts/Iansui-Regular.ttf --text-file=page.html \
   the hand's, sits on its rule by the same `--sit`.
 - **Weight.** Iansui has one weight. Declared across `300 800`, it is never
   given a synthesised bold: Chinese is stressed by ink or size, and, like the
-  hand, has no italics.
+  hand, has no italics. On a Chinese page the Latin beside it stays light too,
+  or a bold word of Latin would shout over the Chinese next to it:
+  `:lang(zh) :is(h1, h2, h3, th, strong, b) { font-weight: 300; }`.
 - Run the subset again whenever the page's words change; a character left
   out falls back to the system's face.
+- **A reader's own words.** A page that shows Chinese its reader supplies
+  (names from a file, say) cannot know its characters beforehand. It serves
+  the page's own, the punctuation and Big5 level 1, the 5,401 commonest
+  characters, about 1.7 MB in all, and leaves the rarer ones to the system's
+  face. This writes the last two to a file; give it to `pyftsubset` as a second
+  `--text-file`:
+
+```sh
+python3 -c "print(''.join(bytes([h, l]).decode('big5', 'ignore') for h in range(0xa1, 0xc7)
+  for l in [*range(0x40, 0x7f), *range(0xa1, 0xff)] if (h, l) < (0xc6, 0x7f)))" > big5.txt
+```
 
 ## Marks
 

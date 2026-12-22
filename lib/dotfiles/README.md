@@ -3,8 +3,8 @@
 phy's setup, the same on every machine where it can be: the editor, Claude
 Code's status line, its instructions and house-style skill, and the settings
 recommended for Claude Code. The inks in `claude/statusline.py`, and the
-data colours in the skill, are the kit's, which `python3 tools/dark_sheet.py`
-writes into them; the editor keeps Vim's own colours.
+data colours in the skill, are the kit's, copied by hand; the editor keeps
+Vim's own colours.
 
 | file | on a machine |
 |---|---|
@@ -39,8 +39,7 @@ own `~/.claude/settings.json` and takes from it what its hardware and its work
 need, by hand: the model and effort, the theme, the permissions and the
 plugins. A setting worth having
 everywhere goes into the recommendation, so that the next machine starts from
-it. `python3 tools/pf.py test` fails while the recommendation does not parse,
-or while a dotfile names one machine's home folder rather than `~`.
+it. A dotfile names the home folder as `~`, never one machine's own.
 
 ## Automatic compaction
 

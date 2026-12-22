@@ -18,7 +18,7 @@
    Tokens: --sheet-ruling, --sheet-texture and --sheet-grain (with -opacity and -blend) draw a sheet, and --sheet-margin
    places the margin line on a sheet laid on the page; --rule-faint is a grid's lesser line and --tracing the tracing
    sheet's film. Every ink of every sheet but its paper, and the rule and margin where a sheet gives none, is derived
-   from the paper's by `python3 tools/dark_sheet.py`, below. */
+   from the paper's, and kept by hand below. */
 
 /* Each sheet's own paper, and its rule where it gives one; the rest of its inks are derived below. */
 [data-paper=graph] { --paper: #f4f7ef; --rule: #b5d3bd; }
@@ -103,8 +103,8 @@
   [data-paper=tracing]:not(:root) { display: none; }
 }
 
-/* Every sheet's inks and marks, written by `python3 tools/dark_sheet.py` from the paper's in notebook.css and
-   pencil.css and each sheet's own paper above: edit those and run it. */
+/* Every sheet's inks and marks, kept by hand: the paper's in notebook.css and pencil.css, on each sheet's own paper
+   above. One that changes there changes here. */
 :root { --rule-faint: #dde9f7; --tracing: rgba(253, 253, 251, 0.6); }
 @media screen and (prefers-color-scheme: dark) {
   :root:has(meta[name="color-scheme"][content~="dark"]) { --rule-faint: #3d4851; --tracing: rgba(58, 58, 55, 0.6); }

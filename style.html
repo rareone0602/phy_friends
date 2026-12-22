@@ -135,7 +135,7 @@
   .cases .btn { margin-top: var(--L); }
   .cases .note { font-size: 18px; }
   .cases h3 { font-size: 26px; }
-  .said-as { display: grid; grid-template-columns: repeat(auto-fill, minmax(17em, 1fr)); gap: var(--L) 1.6em; }
+  .said-as { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17em, 100%), 1fr)); gap: var(--L) 1.6em; }
   .said-as > div > * + * { margin-top: 0; }
   .said-as .what { display: block; font-size: 15px; line-height: var(--L); color: var(--ink-2); }
 
@@ -161,7 +161,6 @@
   .papers [data-paper=tracing] { position: absolute; inset: -6px -6px -6px 52%; padding-left: 10px; color: var(--blue-pencil); }
   .built { width: calc(var(--L) * 5); height: calc(var(--L) * 5); position: relative; top: calc(-1 * var(--lift)); cursor: grab; -webkit-user-select: none; user-select: none; }
   .built:active { cursor: grabbing; }
-  .built:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: 3px; border-radius: 3px; }
   .built .tracing { position: absolute; inset: 0; pointer-events: none; }
   .portrait[role="button"] { cursor: grab; }
   .portrait:active { cursor: grabbing; }
@@ -258,7 +257,6 @@
   .knows .who { font: 300 22px/var(--L) var(--face); color: var(--ink-2); margin: 0; }
 
   /* The fwiends: phy built up, their colours and shades on their own paper, standing up, turning round and feeling. */
-  .factory .pf-construction path { stroke: var(--ink-2); stroke-width: 1.2px; }
   .palette-sheet { height: calc(var(--L) * 4); padding: 0 12px 0 calc(var(--L) * .75 + 10px); top: calc(-1 * var(--lift)); }
   .doc .palette-sheet ul { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr)); column-gap: 1.2em; position: relative; top: var(--lift); }
   .palette-sheet li { font-size: 15px; color: var(--ink-2); white-space: nowrap; }
@@ -291,7 +289,13 @@
     .doc .set.looks { --rules: 7; }
   }
   @media (max-width: 480px) { .doc .set.compose { --rules: 8; grid-template-columns: 1fr; } }
-  @media (max-width: 359px) { .doc .set.compose { --rules: 6; } .palette-sheet svg { width: 26px; } }
+  @media (max-width: 359px) {
+    .doc .set.compose { --rules: 6; }
+    .palette-sheet svg { width: 26px; }
+    .doc ul.instead { column-gap: .5em; }
+    .instead .ringed { margin: 0 .8em 0 .6em; }
+    .sheet :is(.name, .sub) { left: 54%; white-space: nowrap; }
+  }
   @media (prefers-reduced-motion: reduce) { .edits del, .edits .do { transition: none; } }
 </style>
 </head>
@@ -517,7 +521,7 @@
     <figure class="sheets-figure">
       <div class="sheets" role="img" aria-label="phy on paper, and on the dark sheet: the paper and the ink swap, and phy keeps their own colours on a sheet of paper cut to their outline">
         <div class="sheet" data-paper="notebook"><div class="ground"></div><p class="name">paper</p><p class="sub">ink in graphite</p></div>
-        <div class="sheet" data-paper="graphite"><div class="ground"></div><p class="name">graphite</p><p class="sub">ink in white pencil</p></div>
+        <div class="sheet" data-paper="graphite"><div class="ground"></div><p class="name">graphite</p><p class="sub">ink in paper white</p></div>
       </div>
       <figcaption>nothing is inverted: a character keeps its own paper</figcaption>
     </figure>
@@ -544,13 +548,13 @@
     <h3>the dial</h3>
     <div class="row">
       <label for="informal">turn it: this page's hand follows, and its case stays at 50</label>
-      <select class="field" id="informal"><option value="0">0, a paper's diagram</option><option value="50" selected>50, a site</option><option value="100">100, a hobby project</option></select>
+      <select class="field" id="informal"><option value="0">0, a paper's diagram</option><option value="50" selected>50, a tool</option><option value="100">100, a hobby project</option></select>
     </div>
     <table class="dial">
       <thead><tr><th></th><th>written</th><th>set</th></tr></thead>
       <tbody>
         <tr style="--informal: 0"><td class="label">0, a diagram</td><td class="w">notes<small>at 50</small></td><td>phy sketches</td></tr>
-        <tr style="--informal: 50"><td class="label">50, a site</td><td class="w">notes</td><td>phy sketches</td></tr>
+        <tr style="--informal: 50"><td class="label">50, a tool</td><td class="w">notes</td><td>phy sketches</td></tr>
         <tr style="--informal: 100"><td class="label">100, a hobby</td><td class="w">notes</td><td>phy sketches</td></tr>
       </tbody>
     </table>

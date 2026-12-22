@@ -8,8 +8,8 @@ Public License, version 1.3c or later
 (https://www.latex-project.org/lppl.txt).
 
 The font in it is named PhyPrint (PostScript name PhyPrint-Book), as the
-GUST Font License asks of a changed font. tools/font_subset.py, in
-https://github.com/rareone0602/phy_friends, made every change:
+GUST Font License asks of a changed font. Every change was made in
+https://github.com/rareone0602/phy_friends:
 - only the glyphs of the characters listed below, and the features that use
   them, are kept;
 - its names are changed to PhyPrint, and a note of these changes is added to

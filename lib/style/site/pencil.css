@@ -23,8 +23,8 @@
      .announcer           A live region (role="status") that says what happened, for screen readers only. */
 
 /* The marks, defined once. A data URI cannot read var(), so each one hard-codes its ink
-   as a hex value; update them here if an ink changes, and run tools/dark_sheet.py, which
-   writes the dark sheet's set below from them. */
+   as a hex value; update them here if an ink changes, and in the dark sheet's set below and
+   each sheet's in papers.css, which are kept by hand. */
 :root {
   --mark-arrow: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 20'><path d='M2 12C12 4 28 3 44 11M44 11l-5-7.5M44 11l-9 .5' fill='none' stroke='%236d6a63' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/></svg>");
   --mark-ring: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 104 46' preserveAspectRatio='none'><path d='M60 5C30 2 5 10 6 24s28 19 52 17 42-8 40-20S72 3 44 7' fill='none' stroke='%236d6a63' stroke-width='1.2' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>");
@@ -43,8 +43,7 @@
   --mark-drawing: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='90' height='10'><style>path{stroke-dasharray:90;animation:d 1.6s ease-in-out infinite}@keyframes d{from{stroke-dashoffset:90}60%25,to{stroke-dashoffset:0}}</style><path d='M2 6c5-5 9-5 13 0s8 5 13 0 9-5 13 0 8 5 13 0 9-5 13 0 8 4 13 0' fill='none' stroke='%236d6a63' stroke-width='1.3' stroke-linecap='round'/></svg>");
 }
 
-/* The dark sheet's marks, written by `python3 tools/dark_sheet.py` from the marks above and the inks in
-   lib/style/site/notebook.css: edit those and run it. */
+/* The dark sheet's marks, kept by hand: the marks above, in the dark sheet's inks in notebook.css. */
 @media screen and (prefers-color-scheme: dark) {
   :root:has(meta[name="color-scheme"][content~="dark"]) {
     --mark-arrow: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 20'><path d='M2 12C12 4 28 3 44 11M44 11l-5-7.5M44 11l-9 .5' fill='none' stroke='%23b4b1a9' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/></svg>");
@@ -250,10 +249,11 @@ select.field { width: auto; min-width: 12em; padding-right: 28px; cursor: pointe
 @media (max-width: 359px) { .titleline:not(.signed) .portrait { display: none; } .doc th { white-space: normal; } }
 
 /* Print: plain paper. The rules, margin line, texture, navigation and portrait (and with it a signed title's line)
-   are removed; the ink remains. */
+   are removed, and the title stands straight, without its grain; the ink remains. */
 @media print {
   html, body { background: none; }
   body::before, header nav, .portrait { display: none; }
+  h1 { filter: none; transform: none; }
   .titleline.signed::after { content: none; }
   main, body > header { padding: 0; max-width: none; }
   body > footer { margin-inline: -4px; max-width: none; }
