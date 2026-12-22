@@ -35,14 +35,24 @@ without its owner's consent to the gallery, or is missing.
 
 - **The gallery page:** layout, row splits, the dark sheet's eraser light,
   labels and controls live in `index.html`.
+- **The wave:** the friends sit along the rows in a Mexican wave
+  (`lib/fwiends/src/wave.js`; `lib/fwiends/ARCHITECTURE.md`, "The wave"). It
+  goes to whoever the reader points at, focuses or scrolls to, and stops there;
+  a click sends it all the way round. Each friend leaps on its own ground:
+  nobody is carried, turned by hand or touched, and neighbours, who may be
+  strangers, keep their 40 units throughout, which `tools/test.js` checks. The
+  wave stops only where every friend shows its face.
 - **Saying hi:** looking, blinking, hi, turning by hand and what the live region
   is told live in `lib/fwiends/src/live.js` (`lib/fwiends/ARCHITECTURE.md`, "On a
-  page"); a page asks for them with `PhyFriends.live`.
+  page"); `phy.html` and `style.html` ask for them with `PhyFriends.live`, and
+  the gallery only under "keep still".
 - **The workings:** the construction in blue pencil lives in
   `lib/fwiends/src/workings.js`, and the page's note on it in `index.html`.
 - **The signature:** run `python3 tools/render.py signature` after a change to phy
-  to redraw `lib/style/site/signature.svg`. Nothing here draws the icons and the
-  link previews yet.
+  to redraw `lib/style/site/signature.svg`. Nothing here draws the icons yet.
+- **The link previews:** run `python3 tools/render.py previews` after a change to
+  a character to redraw `preview.png`, everybody in rows of seven under the
+  title, and `phy-preview.png`, phy's name signed off (`tools/stage.html`).
 - **phy's page:** sign-off page, handles and work links live in `phy.html`.
 
 ## drawing a friend
@@ -149,7 +159,8 @@ mascot, `lib/fwiends/characters/claude/claude.js`), the sole exception to the
 house template (`kind: 'block'`, drawn by `lib/fwiends/src/block.js`): a thick
 terracotta block with soft corners, two tall dark eyes and a blush. It never
 stands, shows no feelings, squashes whole, and smiles only to greet. On the
-third hi it gets out its laptop (its credit is Anthropic's).
+third hi it gets out its laptop (its credit is Anthropic's); on the gallery it
+works at it until the wave comes, and goes back to it after.
 
 **Motion.** Looking, blinking, greeting and the reader's settings live in
 `lib/fwiends/src/live.js`, and gaits, tumbles and what trails behind in

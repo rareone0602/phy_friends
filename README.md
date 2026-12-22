@@ -10,8 +10,8 @@ in `demos/`. The repository and the code are named `phy_friends`.
 ## Layout
 
 ```
-index.html  phy.html  style.html
-                          the site (GitHub Pages serves it from the root)
+index.html  phy.html  style.html  preview.png  phy-preview.png
+                          the site (GitHub Pages serves it from the root), and its link previews
 lib/                      the library: what other work uses
   fwiends/src/            what a friend is and does
   fwiends/characters/     the fwiends: a spec each, and the cast
@@ -41,7 +41,7 @@ step, as the kit's README says.
 | `lib/dotfiles/` | phy's setup, one set of files for every machine (its README says how to set one up): `vimrc`; Claude Code's recommended settings, its status line, its instructions and the `phy-style` skill (`claude/`); and `install.sh`, which links all but the settings from a clone of their own, so that a `git pull` updates them |
 | `demos/stress_test.html` | an eight-second scene that asks the library for its hardest movements; `ANIMATION_GAPS.md` says what it could not do and what was done about it |
 | `tools/render.py` | the command line: draws the friends, shoots the site's pages and films, and runs every check (headless Chrome, Pillow, and ffmpeg for a film) |
-| `tools/test.js` | the checks that need no browser: the specs, the one shade, the frame, turns without a jump, and no CJK text where `STYLE.md` §2 does not allow it |
+| `tools/test.js` | the checks that need no browser: the specs, the one shade, the frame, turns without a jump, the strip of paper between neighbours in the gallery's wave, and no CJK text where `STYLE.md` §2 does not allow it |
 | `tools/stage.html` | the page on which `render.py` draws its stills and sheets |
 | `tools/cdp.py` | a small client for the Chrome DevTools Protocol, with which `render.py` drives Chrome |
 | `STYLE.md` | phy's style guide, a short programme for everything phy makes, written to be handed to anyone, or any agent, making something for phy |
@@ -71,6 +71,7 @@ python3 tools/render.py strip howdi      # out/opus56/strips/howdi.png: every an
 python3 tools/render.py portrait howdi   # out/opus56/per_char/howdi.png
 python3 tools/render.py sheets           # The whole cast: the gallery, the turnaround and the feelings
 python3 tools/render.py signature        # lib/style/site/signature.svg, after a change to phy
+python3 tools/render.py previews         # preview.png and phy-preview.png, the link previews, after a change to a character
 python3 tools/render.py site             # out/opus56/site/: the site's pages, whole, on both sheets and on a phone
 python3 tools/render.py film anim        # demos/stress_test.html as out/opus56/anim.mp4
 python3 tools/render.py --test           # Every check: tools/test.js, then the pages in Chrome
@@ -79,7 +80,7 @@ node tools/test.js howdi                 # The checks of one friend that need no
 
 `--test` opens the site's three pages from disk as a reader's browser does,
 light, dark, on a phone and with less motion. It fails on any error a page
-reports, a local link that names no file, a friend drawn without its owner's
+reports, a link to a file of the site or the repository that is not there, a friend drawn without its owner's
 consent, a page wider than its window, and a phy who does not turn when dragged,
 come back upright or answer a hi.
 
@@ -103,7 +104,7 @@ use over a network (a website, say) must offer those people its source too.
 The exceptions:
 - **The fwiends.** Each character (its look, its name, everything in its
   folder under `lib/fwiends/characters/` and every picture of it, such as the
-  site's icons and link preview) belongs to whoever is named under it in the
+  site's icons and link previews) belongs to whoever is named under it in the
   gallery, and the licence gives no rights to it. That goes for phy's own, and
   for Claude's, whose figure is Claude Code's mascot and belongs to Anthropic.
 - **Shantell Sans** (`lib/style/figures/fonts/`, and its subset in

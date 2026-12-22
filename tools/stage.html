@@ -7,8 +7,8 @@
 <link rel="stylesheet" href="../lib/style/site/phy.css">
 <style>
 /* The stage tools/render.py draws its stills and sheets on. */
-body { background: none; min-height: 0; }
-body::before, body::after { display: none; }
+body:not(.lined) { background: none; min-height: 0; }
+body:not(.lined)::before, body:not(.lined)::after { display: none; }
 html, body.bare { background: transparent; }
 body.plain { background: var(--paper); }
 .sheet { width: max-content; padding: var(--L) 40px; display: grid; background:
@@ -18,7 +18,18 @@ body.plain { background: var(--paper); }
 .block { display: grid; }
 .cell { display: grid; justify-items: center; }
 svg { display: block; overflow: visible; }
+/* The link previews (the kit's README, "Link preview"): the kit's own paper, 1200 x 630, on a closer ruling. */
+:root:has(.card) { --informal: 100; --L: 24px; --margin-x: 24px; --band: calc(2 + 4 / 24); }
+.card { position: relative; width: 1200px; height: 630px; overflow: hidden; }
+.card h1 { position: absolute; left: var(--column-left); top: calc(var(--sit) + var(--L) * 3 + 4px); font-size: 120px; }
+.seats { position: absolute; top: 172px; left: 34px; right: 8px; display: grid; grid: auto-flow calc(var(--L) * 6) / repeat(7, 1fr); }
+.seat { position: relative; display: grid; place-items: end center; }
+.seat::after { content: ''; position: absolute; inset: auto 9px -4px; height: 8px; background: var(--mark-ground) 0 0 / 100% 100% no-repeat; filter: url(#graphite); }
+.seat:nth-child(even)::after { transform: scaleX(-1); }
+.card .signature { --s: 200px; position: absolute; left: 150px; top: 80px; }
+:root:has(.card .signature) { --band: 0; } /* The line lies on a rule. */
 </style>
+<script src="../lib/style/site/graphite.js"></script>
 <script src="../lib/fwiends/load.js"></script>
 </head>
 <body>
@@ -41,12 +52,16 @@ const MOODS = [['standing', { stand: 1 }], ...['happy', 'surprised', 'sleepy', '
 const PORTRAIT = [-160, -173, 320, 320]; // Seated friends, square, with a margin for the paper round them.
 const FULL = [-152, -166, 304, 304];
 const TALL = [-152, -172, 304, 366];
+const SEAT = [-152, -172, 304, 305]; // Down to the ground, and no further.
+const SITTER = [-131, -129, 262, 262]; // As phy.html frames phy, down to the ground.
 
 const stage = {
   portrait: (id, width, paper) => show(`<div style="width:${width}px">${draw(id, {}, width, PORTRAIT)}</div>`, paper ? 'plain' : 'bare'),
   strip: (id) => show(`<div style="display:flex;width:max-content">${LOOKS.map(([, pose]) => draw(id, pose, 260, TALL)).join('')}</div>`, 'plain'),
   close: (id) => show(`<div style="display:flex;width:max-content">${[{}, { stand: 1 }].map((pose) => draw(id, pose, 640, TALL)).join('')}</div>`, 'plain'),
   gallery: (ids) => show(`<div class="sheet" style="grid-template-columns:repeat(7,auto);column-gap:8px">${ids.map((id) => `<div class="cell">${draw(id, {}, 224, FULL)}<p class="hand">${nameOf(id)}</p></div>`).join('')}</div>`),
+  preview: (ids) => show(`<div class="card"><h1>phy's fwiends</h1><div class="seats">${ids.map((id) => `<div class="seat">${draw(id, {}, 143, SEAT)}</div>`).join('')}</div></div>`, 'lined'),
+  signed: () => show(`<div class="card"><span class="signature"><span class="words">phy</span><span class="sitter">${draw('phy', {}, 400, SITTER)}</span></span></div>`, 'lined'),
   table: (ids, looks) => {
     const half = Math.ceil(ids.length / 2);
     const [width, view, rows] = looks === 'turns' ? [128, FULL, 4] : [128, TALL, 5];
