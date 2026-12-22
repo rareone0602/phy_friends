@@ -3,7 +3,7 @@
 Before making anything, read `STYLE.md` (five principles, four duties, the
 words and the way of working) and, for anything with the fwiends in it,
 `FWIENDS.md`. `README.md` says where each part of the repository lives, and
-`lib/fwiends/README.md` documents the code. These rules are for agents working
+`lib/fwiends/ARCHITECTURE.md` documents the code. These rules are for agents working
 here, most important first. The first three are the guide's duties as this
 repository keeps them; its fourth, the reader's settings, is the kit's work.
 
@@ -28,17 +28,15 @@ repository keeps them; its fourth, the reader's settings, is the kit's work.
    into one spec. Claude is exempt from the house anatomy and shows no
    feelings.
 6. **One pass.** A change updates every document, page and derived value it
-   touches. Generated files are never edited by hand; their tools write them:
-   `python3 tools/pf.py pages` (script tags and the gallery's rows and drawings),
-   `tools/dark_sheet.py` (the dark sheet, the papers' and the dotfiles' inks),
-   `tools/site_assets.py` (icons and the link preview) and `tools/drums.py`
-   (the drums' eigenvalues, modes and nodal lines in the spares). `style.html` is
-   drawn by hand from `STYLE.md` and `FWIENDS.md`, so a change to a rule it
-   pictures redraws the picture. Work is done when `python3 tools/pf.py test`
-   passes.
+   touches. Generated files are never edited by hand: `python3 tools/render.py
+   signature` writes `lib/style/site/signature.svg`, and everything in `out/` is
+   drawn by `tools/render.py` too. `style.html` is drawn by hand from `STYLE.md`
+   and `FWIENDS.md`, so a change to a rule it pictures redraws the picture. Work
+   is done when `python3 tools/render.py --test` passes (`node tools/test.js` is
+   the part of it that needs no browser).
 7. **No CJK text in any file** but where `STYLE.md` §2 allows Traditional
    Chinese: `STYLE.md` itself and the words of a page in `lang="zh-TW"`. Code,
    data, file names and English pages hold none; elsewhere a name or a quote
    from another script is written in Latin letters or in translation.
-   `python3 tools/pf.py test` fails on any tracked file that breaks this; an
-   untracked file is yours to check.
+   `node tools/test.js` fails on any file that git lists or would add and that
+   breaks this; an ignored file is yours to check.
