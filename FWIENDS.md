@@ -60,23 +60,28 @@ body. Cute comes before literal, so long as every part can still be told
 apart. Where the two disagree, what looks good beats what is spatially
 logical, in a turned view as anywhere.
 
-**The face comes first.** People are acutely sensitive to faces: a jaw or an eye
-a little off reads as somebody else. So sculpt each friend's own face from its
-owner's art, and never stamp one mould on them all:
+**The face comes first.** People are acutely sensitive to faces: a jaw a little
+off reads as somebody else. The features are the house's, and few:
+- **eyes** are the house's plain pills, in the character's own eye colour or
+  colours: no other shape, no catchlight, no lash line;
+- **eyebrows** only where the owner's art draws them;
+- **no nose, and no mouth at rest:** a mouth appears only for a feeling.
+
+Everything else is sculpted from the owner's art, and never stamped from one
+mould:
 - the head's contour: how wide the crown is, where the cheeks are fullest, how
   the jaw runs to the chin;
 - the muzzle: how far it stands out, how broad and how low;
-- the eyes: their shape, size, tilt and lids;
-- the fur that frames the cheeks: how long, and how far back it starts.
+- the fur that frames the cheeks, the head, the body and the tail: how long, and
+  how far back it starts;
+- the ears, hair, markings, clothes, body and tail.
 
 Look at the face alone, large, from the front, at 45 degrees and from the side,
-before anything below the neck. What makes the set one family is the coloured
-pencil, the one shade, the small palette and the shared skeleton, not a shared
-face. `lib/fwiends/ARCHITECTURE.md`, "Sculpting", has the fields.
+before anything below the neck. What makes the set one family is the pill eyes,
+the coloured pencil, the one shade, the small palette and the shared skeleton,
+not a shared head. `lib/fwiends/ARCHITECTURE.md`, "Sculpting", has the fields.
 
-**Coloured pencil:** soft round shapes without an outline, eyes in the
-character's own eye colour, a soft blush, and no nose or mouth unless the
-owner's art has one.
+**Coloured pencil:** soft round shapes without an outline, and a soft blush.
 - The factory applies one coloured-pencil texture and cuts paper to the
   outline on the dark sheet (`lib/fwiends/src/paint.js`); specs never draw
   textures. Light falls on the scene, never on a character.
@@ -107,8 +112,8 @@ owner's art has one.
 **Proportions, in head space:** origin between the eyes; head about 172 wide
 across the cheeks, ears to about −145, ground at +133 seated and +186 standing
 (`PhyFriends.GROUND`), and eyes about 13 × 32 centred 33 either side
-(`lib/fwiends/ARCHITECTURE.md`, "Head space"). Those of the head and the eyes are
-where a face starts, and its owner's art says where it ends. One skeleton sits
+(`lib/fwiends/ARCHITECTURE.md`, "Head space"). The head's are
+where a contour starts, and its owner's art says where it ends. One skeleton sits
 and stands, and the head keeps its size. A spec gives the seated figure; `sit`
 and `standing` move a joint for a friend built another way. Ruffs, bibs and
 bandanas go on `neck`, garments on `coat` (under the arms), and sleeves are arms
@@ -122,12 +127,10 @@ where its owner's art has it sleeker, shaggier or bare
 **Shape vocabulary** (back to front: ears, head, face mask, blush, eyes,
 mouth, hair on top): a **soft head and body**, a **mop of locks** for hair,
 **rounded-triangle ears** (inner ears and stripes only where the character has
-them), **eyes** in one flat art colour (`iris`), a pill unless the art gives them
-another shape, with no whites or rim, and one flat catchlight only where the
-owner's art draws it (dark eyes near-black; deepen faint colours or lighten on
-dark faces to hold at gallery size; a two-colour eye uses `eyes.low`), soft
-**blush** ovals in the owner's colour if any, and a small flat **nose** or a
-**mouth at rest** only where the owner's art has one.
+them), **pill eyes** in one flat art colour (`iris`) with no whites, highlight
+or rim (dark eyes near-black; deepen faint colours or lighten on dark faces to
+hold at gallery size; a two-colour eye uses `eyes.low`), and soft **blush** ovals
+in the owner's colour if any.
 
 **Turning round comes from the spec, not from new drawings.** A friend is made
 of soft solids and its markings lie on them, so one spec draws it from any
@@ -203,12 +206,12 @@ choreographer's work.
   fwiends in it on the bottom rule. A video credits them once, large
   (`STYLE.md` §4), in a roll call, say. Without the credits, recompose the
   frame, so that the bottom rule is not left as dead space.
-- **Consent is per medium.** An owner who agreed to the gallery has not
-  thereby agreed to films or games (`agreed` in
-  `lib/fwiends/characters/cast.js`). Until they do, work that shows their
-  fwiend carries the word "draft" in a corner. A toy is a game, and so is a page
-  on which the fwiends are carried about; there the word "draft" comes with a
-  line in the footer that says why.
+- **Consent is for the page, or for video** (`agreed` in
+  `lib/fwiends/characters/cast.js`). `gallery` covers everything hosted on the
+  `phy's fwiends` page, its waves, toys and games included; no feature there
+  needs a permission of its own or the word "draft". `video` is separate only
+  because a video is published elsewhere (YouTube, say): until an owner agrees,
+  one that shows their fwiend stays a draft.
 - **Share-alike music** (`STYLE.md` §4) passes its licence to the film, and
   the other fwiends are not phy's to license, so a CC BY-SA track goes only
   where phy alone is on screen.

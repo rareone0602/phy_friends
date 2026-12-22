@@ -90,7 +90,7 @@ PhyFriends.define('id', {
   palette: { fur, iris, blush, ... },  // 6 to 14 colors; any color is then used by name
   head, eyes, blush, mouth,            // the head and the face
   marks: [...], ears, hair, tufts, horns,
-  nose, fur,                           // only where its owner's art asks: see "Sculpting"
+  fur,                                 // only where its owner's art asks: see "Sculpting"
   neck, body, coat, arms, legs, tail,
   extras: [...],                       // hats, wings, bows, pendants
 });
@@ -110,10 +110,10 @@ the same name for the same color, and expect separation for free.
 **eyes** `{ at: [33, 2], size: [13, 32], fill: 'iris', low, split: 0.06, stroke, R: {...}, L: {...} }`.
 `low` colors the lower part (a two-colored eye), from `split` of the height
 below its middle. `R` and `L` override one eye. `stroke` is the line of closed
-and happy eyes, where the iris would not show against the face. `shape tilt lid
-brow shine` are under "Sculpting".
+and happy eyes, where the iris would not show against the face. `brow`, and what
+only a demo uses, are under "Sculpting".
 **blush** `{ at: [54, 25], size: [25, 13], fill: 'blush' }`, or `null`.
-**mouth** `{ at: [0, 25], ink, fill, tongue }`: for feelings, and at rest only with `rest`; set `ink` on a dark face.
+**mouth** `{ at: [0, 25], ink, fill, tongue }`: only for feelings; set `ink` on a dark face.
 
 **marks** are painted in order on the part they are `on` (`'head'` by default):
 
@@ -231,6 +231,11 @@ needs another number for a turned view. Heights on the head (`cheekY`, `muzzle.y
 are shares of its radius: -1 is the crown, 0 the middle, 1 the chin. The middle is
 at y = -15, so 0.42 is y = 13.
 
+**The cast keeps the house's features:** pill eyes, no nose, no mouth at rest, and
+a `brow` only where the owner's art draws one. The eyes' `shape tilt lid shine`,
+`nose` and `mouth.rest` stay in the engine for a demo of somebody outside the cast,
+should one ever need them; no cast spec sets them.
+
 **The head's contour**
 
 ```js
@@ -251,15 +256,17 @@ A snout is `{ out: 0.06, w: 0.32, h: 0.26, y: 0.36, blunt: 0 }`: `out` as above,
 and `h` half its width and height as shares of the head's radii, `y` its height, and
 `blunt` from a cone (0) to a box (1). A cat has about `{ out: 0.09, w: 0.26, h: 0.2 }`,
 a deer `{ out: 0.36, w: 0.26, y: 0.58 }`, a dragon `{ out: 0.4, w: 0.5, h: 0.36, blunt: 0.8 }`.
-From the front a snout shows only by what is painted on it, so give it a mask, a
-`nose` or a mouth. Past an `out` of about 0.5 it hides the far eye early in a turn.
+From the front a snout shows only by what is painted on it, so give it a mask.
+Past an `out` of about 0.5 it hides the far eye early in a turn.
 
 **Eyes**
 
 ```js
-eyes: { at: [35, -2], size: [21, 26], shape: 'keen', tilt: 8, lid: 0.1 }
+eyes: { at: [34, 4], size: [15, 34], brow: 'white' }                       // the cast
+eyes: { at: [35, -2], size: [21, 26], shape: 'keen', tilt: 8, lid: 0.1 }   // a demo
 ```
 
+- `brow`: a color, or `{ fill, lift: 9, long, tilt, width: 4 }`, a short line over the eye.
 - `shape`: `pill` (the house's), `oval`, `round` (fuller), `almond` (two lids that
   meet in corners), `droop` and `keen` (round, with an upper lid that falls outwards
   or inwards). All but `pill` want a wider `size`, about [20, 28] to [28, 30], and at
@@ -268,16 +275,15 @@ eyes: { at: [35, -2], size: [21, 26], shape: 'keen', tilt: 8, lid: 0.1 }
   Beyond 12 it reads as cross, or as sad.
 - `lid`: how much of the eye the upper lid covers at rest, 0 to 0.4. Blinks and
   feelings start from it, and a wide eye lifts it.
-- `brow`: a color, or `{ fill, lift: 9, long, tilt, width: 4 }`, a short line over the eye.
-- `shine`: a color, or `{ fill, at: [-0.18, -0.24], size: [0.3, 0.2] }` in shares of the
-  eye. Only where the owner's art draws a catchlight.
+- `shine`: a catchlight: a color, or `{ fill, at: [-0.18, -0.24], size: [0.3, 0.2] }` in
+  shares of the eye.
 - `R` and `L` override any of them for one eye.
 
-**nose** `{ at: [0, 15], shape: 'triangle', size: [15, 11], fill: 'ink' }`. `shape` is `dot`,
+**nose** (a demo's) `{ at: [0, 15], shape: 'triangle', size: [15, 11], fill: 'ink' }`. `shape` is `dot`,
 `oval`, `triangle` (point down) or `heart`; `pair: true` makes two nostrils of a `dot`.
 It rides on the muzzle. None unless given.
 
-**mouth.rest** `'cat' | 'smile' | 'tiny' | 'wavy' | 'frown'`, or a line of its own as
+**mouth.rest** (a demo's) `'cat' | 'smile' | 'tiny' | 'wavy' | 'frown'`, or a line of its own as
 `[[x, y, corner?], ...]` about `mouth.at`. It makes way for the mouth of a feeling, and
 stays for a feeling that has none. Put `at` a few units under the nose.
 
@@ -393,8 +399,9 @@ reader would, and `tools/render.py site` shoots them.
 ## Working on a friend
 
 1. Look at its pictures in place. Never copy, describe or commit them.
-2. Sculpt the face first ("Sculpting"): the head's contour and muzzle, the eyes, the
-   fur at the cheeks. Compare it with the pictures at 0, 45 and 90 degrees.
+2. Sculpt the head first ("Sculpting"): its contour and muzzle, the fur at the cheeks,
+   and eyebrows if its owner's art draws them. Compare it with the pictures at 0, 45
+   and 90 degrees.
 3. Write the marks that make it itself, large and few. Cute beats literal.
 4. Draw it and look, then again:
 
