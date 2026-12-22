@@ -41,7 +41,7 @@ step, as the kit's README says.
 | `lib/dotfiles/` | phy's setup, one set of files for every machine (its README says how to set one up): `vimrc`; Claude Code's recommended settings, its status line, its instructions and the `phy-style` skill (`claude/`); and `install.sh`, which links all but the settings from a clone of their own, so that a `git pull` updates them |
 | `demos/stress_test.html` | an eight-second scene that asks the library for its hardest movements; `ANIMATION_GAPS.md` says what it could not do and what was done about it |
 | `tools/render.py` | the command line: draws the friends, shoots the site's pages and films, and runs every check (headless Chrome, Pillow, and ffmpeg for a film) |
-| `tools/test.js` | the checks that need no browser: the specs, the one shade, the frame, turns without a jump, and no CJK text where `STYLE.md` §2 does not allow it |
+| `tools/test.js` | the checks that need no browser: the specs, the one shade, the frame, turns without a jump, the strip of paper between neighbours in the gallery's wave, and no CJK text where `STYLE.md` §2 does not allow it |
 | `tools/stage.html` | the page on which `render.py` draws its stills and sheets |
 | `tools/cdp.py` | a small client for the Chrome DevTools Protocol, with which `render.py` drives Chrome |
 | `STYLE.md` | phy's style guide, a short programme for everything phy makes, written to be handed to anyone, or any agent, making something for phy |

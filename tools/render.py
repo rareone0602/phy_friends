@@ -6,8 +6,8 @@
                                                  180 degrees, happy and shy, on paper and on the dark sheet
     python3 tools/render.py close phy            out/scratch/close/<id>.png: seated and standing, large, to work from
     python3 tools/render.py sheets               the whole cast: gallery (light, dark), turnaround, feelings
-    python3 tools/render.py pages                open the site's pages as a reader would, turn a friend, say hi, and
-                                                 report what goes wrong
+    python3 tools/render.py pages                open the site's pages as a reader would, turn a friend, say hi, run
+                                                 the wave, and report what goes wrong
     python3 tools/render.py site                 out/opus56/site/: the site's pages, whole, on both sheets and on a phone
     python3 tools/render.py signature            lib/style/site/signature.svg, phy for a page without the library
     python3 tools/render.py film anim            demos/stress_test.html as out/opus56/anim.mp4 and anim_sheet.png
@@ -114,8 +114,9 @@ def sheets():
         save(OUT / 'cast_gallery_dark.png', stage.shoot(f'gallery({json.dumps(ids)})'))
 
 
-# The site's pages, each with a friend on it to turn by hand and the live region that tells what a hi was.
-PAGES = {'index.html': '#phy .rig', 'phy.html': '.portrait', 'style.html': '#built'}
+# The site's pages, each with a friend on it to turn by hand and the live region that tells what a hi was. On the gallery
+# nobody is turned by hand: there the friends are in a wave.
+PAGES = {'index.html': None, 'phy.html': '.portrait', 'style.html': '#built'}
 MODES = {'light': ((1440, 900), {}), 'dark': ((1440, 900), {'prefers_color_scheme': 'dark'}),
          'phone': ((390, 844), {}), 'reduced': ((1440, 900), {'prefers_reduced_motion': 'reduce'})}
 CHECKS_JS = """(() => {
@@ -173,6 +174,41 @@ def handle(chrome, friend, still):
     return problems
 
 
+def wave(chrome, still):
+    """Points at a friend on the gallery, clicks it and focuses another. Returns what the wave did wrong."""
+    crest = "document.querySelector('[data-crest]')?.parentElement.id"
+    raised = "document.querySelector('#jiaoyue svg').style.transform"
+    told = "document.querySelector('.announcer').textContent"
+    x, y = chrome.evaluate("(() => { const e = document.querySelector('#jiaoyue .rig'); e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()")
+    wait(chrome, 200)  # Without a pointer the wave goes where the page is scrolled to.
+    first = chrome.evaluate(crest)
+    chrome.mouse('mouseMoved', x, y, button='none')
+    wait(chrome, 2600)
+    problems = []
+    if still:
+        if chrome.evaluate(crest) != first or first != 'phy' or chrome.evaluate(raised):
+            problems.append('the wave moves, though the reader asks for less motion')
+    elif chrome.evaluate(crest) != 'jiaoyue' or not chrome.evaluate(raised):
+        problems.append(f'the wave is at {chrome.evaluate(crest)} when jiaoyue is pointed at')
+    chrome.click(x, y)
+    wait(chrome, 900)
+    wanted = 'jiaoyue smiles.' if still else 'the wave goes round from jiaoyue.'
+    if chrome.evaluate(told) != wanted:
+        problems.append(f'a click is told as {chrome.evaluate(told)!r}')
+    if not still:
+        if chrome.evaluate(crest) == 'jiaoyue':
+            problems.append('a click does not send the wave round')
+        wait(chrome, 6000)
+        if chrome.evaluate(crest) != 'jiaoyue':
+            problems.append(f'the wave goes round and stops at {chrome.evaluate(crest)}')
+        chrome.key('Tab', 'Tab')  # From the friend to its credit, and on to the next friend.
+        chrome.key('Tab', 'Tab')
+        wait(chrome, 1600)
+        if chrome.evaluate(crest) != 'claude':
+            problems.append(f'the wave is at {chrome.evaluate(crest)} when Claude has the focus')
+    return problems
+
+
 def check(page):
     """Opens a page from disk as a reader's browser does, light, dark, on a phone and with less motion, and returns what is
     wrong: errors, links that lead nowhere, a page wider than its window, a friend who does not answer."""
@@ -188,8 +224,8 @@ def check(page):
             found += [f'{i} is drawn without consent, or not drawn' for i in about['absent']]
             if about['wide'] > 0:
                 found.append(f"the page is {about['wide']} px wider than the window")
-            found += handle(chrome, PAGES[page], still=mode == 'reduced')
-            chrome.evaluate("document.querySelectorAll('.friend button').forEach(button => button.click())")
+            found += handle(chrome, PAGES[page], still=mode == 'reduced') if PAGES[page] else wave(chrome, still=mode == 'reduced')
+            chrome.evaluate("document.querySelectorAll('.friend button, .workings').forEach(button => button.click())")
             wait(chrome, 500)
             problems += [f'{page}, {mode}: {problem}' for problem in found + chrome.take_errors()]
     return problems

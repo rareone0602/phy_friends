@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..'), LIB = path.join(ROOT, 'lib/fwiends');
-for (const part of ['color', 'space', 'contour', 'ball', 'fur', 'tube', 'sheet', 'face', 'figure', 'block', 'cast', 'paint', 'motion', 'scene', 'workings']) require(path.join(LIB, 'src', part));
+for (const part of ['color', 'space', 'contour', 'ball', 'fur', 'tube', 'sheet', 'face', 'figure', 'block', 'cast', 'paint', 'motion', 'scene', 'workings', 'wave']) require(path.join(LIB, 'src', part));
 require(path.join(LIB, 'characters/cast.js'));
 const PF = globalThis.PhyFriends;
 
@@ -122,6 +122,47 @@ for (const [id, spec] of Object.entries(PF.specs)) if (spec.body === null) check
   for (const down of [0.36, 0.55]) for (let gone = 0; gone < 100; gone += 1) {
     const [a, b] = [gait(gone, { stride: 100, down }).legs, gait(gone + 1, { stride: 100, down }).legs];
     for (const side of ['L', 'R']) if (a[side][1] === 0 && b[side][1] === 0) check(Math.abs(b[side][2] - a[side][2] + 1) < 1e-6, `gait: a planted foot slides at ${gone}`);
+  }
+}
+
+// The wave on the gallery: at every whole place, where it may stop, a friend shows its face; no leap reaches the label
+// above; and whoever sit next to one another, strangers or not, keep a strip of paper between them all the way.
+{
+  const page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), place = Number(page.match(/--unit: calc\(var\(--cell\) \/ (\d+)\)/)[1]);
+  const pose = (id, u) => (PF.specs[id].kind === 'block' ? PF.blockLeap : PF.leap)(u), BAND = 6, seen = {};
+  /** How far a friend reaches to either side, band by band of its height, at a moment of the leap. */
+  const reach = (id, u) => (seen[`${id} ${u}`] ||= (() => {
+    const { rise = 0, share, ...rest } = pose(id, u), left = {}, right = {};
+    for (const { d, clip } of PF.figure(id, rest).items) {
+      if (clip) continue;
+      let last = null;
+      for (const [, command, tail] of d.matchAll(/([MLQA])([^MLQAaZ]*)/g)) {
+        const v = numbers(tail);
+        for (let i = command === 'A' ? 5 : 0; i + 1 < v.length; i += 2) {
+          const [x, y] = [v[i], v[i + 1] - rise], from = last && command !== 'M' ? last : [x, y], n = Math.max(1, Math.ceil(Math.abs(y - from[1]) / BAND));
+          for (let k = 1; k <= n; k++) {
+            const at = from[0] + ((x - from[0]) * k) / n, band = Math.round((from[1] + ((y - from[1]) * k) / n) / BAND);
+            left[band] = Math.min(left[band] ?? 1e9, at); right[band] = Math.max(right[band] ?? -1e9, at);
+          }
+          last = [x, y];
+        }
+      }
+    }
+    return { left, right };
+  })());
+  for (const id of present) {
+    const next = PF.cast.order[PF.cast.order.indexOf(id) + 1];
+    for (let u = -4; u <= 5; u += 0.25) {
+      const { rise = 0, share, ...rest } = pose(id, u), { items } = PF.figure(id, rest);
+      check(items.every(({ d }) => !/NaN|undefined|Infinity/.test(d)), `${id}: a broken path ${u} places after the crest`);
+      check(box(items)[1] - rise > -290, `${id}: leaps into the label above, ${u} places after the crest`);
+      if (Number.isInteger(u)) check(Math.cos(((rest.yaw || 0) * Math.PI) / 180) > 0.4, `${id}: the wave can stop on its back, ${u} places after the crest`);
+      if (!next) continue;
+      if (!PF.specs[next]) require(path.join(LIB, 'characters', next, `${next}.js`));
+      const { right } = reach(id, u), { left } = reach(next, u - 1);
+      const gap = Math.min(...Object.keys(right).flatMap((band) => [-1, 0, 1].map((by) => place + (left[+band + by] ?? 1e9) - right[band])));
+      check(gap >= 40, `${id} and ${next}: ${Math.round(gap)} units apart, ${u} places after the crest`);
+    }
   }
 }
 

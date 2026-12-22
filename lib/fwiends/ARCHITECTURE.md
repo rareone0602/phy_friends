@@ -34,6 +34,7 @@ and `motion.js`, runs in Node.
 | `scene.js` | several friends on one sheet, each at its depth |
 | `workings.js` | the construction: a figure's balls, spines and cups as lines, for the blue pencil |
 | `live.js` | looking, blinking, hi, turning by hand |
+| `wave.js` | a Mexican wave: one leap, shared out along a line of living friends |
 
 `props.js` (a balloon, a cake, a candle, a gramophone) is not among them: a page
 that wants it loads it after `load.js`.
@@ -290,8 +291,34 @@ an element: `reach` is how near, in pixels, the pointer must be to be noticed;
 smile at an element pointed at or focused, `greet()` says hi, and `trace(on)`
 lays its construction over it. `PhyFriends.live.keepStill(checkbox)` makes a
 checkbox the reader's own "keep still". Each friend has a layer of its own, and
-those who only look share 8 ms of each frame, so that the one in hand stays
-smooth.
+the others share 7 ms of each frame, so that the one in hand stays smooth. A
+friend out of sight is not drawn.
+
+A friend may take part in something the page has going on. With `act`, a function
+that returns a pose, it does as that says and is not turned by hand; the pose may
+have `rise`, its height above its place, which moves the picture and takes no
+drawing, and `share`, how much of its attention it takes (0 to 1), the rest being
+left for looking about: `aim({ yaw, pitch, x, y })` says where. `hi` is what a
+click does in place of a greeting, unless the reader asks for less motion.
+`PhyFriends.live.run(f)` calls `f(time, dt)` before each frame's drawing, on the
+clock that all of them share, and keeps it going for as long as `f` returns true.
+
+### The wave
+
+`PhyFriends.leap(u)` is the pose of a friend `u` places after the crest of a wave
+has passed it: it gives, leaps, turns once with its hands up, lands and sits, all
+between -4 and 4. It is a function of the place alone, so a wave that stops
+leaves everybody at their moment, and one that runs back takes the leap back.
+`blockLeap` is the same for Claude, which works at its laptop until it comes.
+
+`PhyFriends.wave(hosts, ids, { at, announcer })` brings friends to life in their
+elements as one line. The wave comes in and stops at the friend `at`; `go(i)`
+runs it to another, the nearer way, and `round(i)` all the way round and back.
+Everybody looks at the crest. It stops at whole places only, since the back of the
+turn falls between two: a back is only ever seen going by. `past(i)` is a
+friend's `u`, `leap.height(u)` the height of its feet, and `data-crest` marks the
+element of whoever is at the crest. Neighbours need 347 units each to keep 40
+between them.
 
 `new PhyFriends.Drawing(host, id, { view })` is a picture that a page draws itself,
 with `draw(pose)`, `sheet(dark)` and `trace(on)`.
