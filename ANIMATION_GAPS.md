@@ -126,8 +126,8 @@ characters then needed (below); `main` has 10,232.
 |---|---|---|
 | 1, 2 | quaternions, read back into three angles with rules for the poles | `pose.q` goes straight into the matrix, so there are no angles to read back and no poles. The lag of the head is measured from the direction of view |
 | 3, 4 | order by quarter turns, with exceptions by angle | one rule: which side of the neck we are on. Limbs, tail and extras go by their own depth. A wrap seen from below is a ring |
-| 5, 6, 7 | angles for two joints of each limb, a `crouch` | `arms` and `legs` name where the hand or foot *is*, and the joint between follows. `crouch` and `lean` move the trunk over planted feet |
-| 8 | a walk cycle against the clock | `gait` runs on the distance gone; a planted foot moves back exactly as far as the friend moves forward (tested) |
+| 5, 6, 7 | angles for two joints of each limb, a `crouch` | `arms` and `legs` name where the hand or foot *is*, and the joint between follows. `crouch` and `lean` move the trunk over planted feet. `walk` gets a friend up and sits it down with its weight over its feet |
+| 8 | a walk cycle against the clock | `walk` gives each step a place on the floor and a time, and the foot rolls there without sliding, through the start, the turns and the stop (tested for everybody). `gait`, by the distance gone, is left for runs and skips |
 | 9, 10, 11 | springs integrated step by step | `physics.loosen` puts the ears, two ways, and the tail, along its length, on springs that are stepped through the friend's whole way once and kept, so they swing past, ring and settle, and any frame can still be drawn first |
 | 12, 13 | 24 feelings with reactions, held loops and marks | `curious` and `dizzy` (spiral eyes), and feelings that cross: sizes mix, and eyes close on their way to a line. A mark has a side and a life of its own |
 | 14 | `attention.js`, for the page's pointer | `gaze(from, to)` between any two friends |
@@ -158,6 +158,8 @@ depth, and arms that rise.
   slow tilt or a tumble that is a small pop, at the chin or where an arm crosses the ruff.
 - What a friend holds is sorted among its parts, but two friends still sort whole, so
   nobody can be hugged.
+- `walk` goes to and fro along a line. Depth is not yet one space: the sheet has a camera and
+  each friend another, so nobody walks towards the reader.
 - Limbs have no hands that close, and a foot is one ball. The tail bends but does
   not whip: it has no wave running along it.
 - `main` has much this branch has not: reactions that play by themselves, stroking,

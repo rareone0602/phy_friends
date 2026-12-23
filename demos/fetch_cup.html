@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>a foot down stays down</title>
+<meta name="description" content="one friend gets up, walks to a stool, takes a cup in both hands and carries it back">
+<link rel="icon" href="../lib/style/site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../lib/style/site/phy.css">
+<style>
+/* The plate lies on the page's own rules: it is a whole number of them tall, and the ground is one of them. */
+.plate { position: relative; } .plate svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.blue { pointer-events: none; fill: none; stroke: var(--blue-pencil); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.blue .faint { stroke-opacity: .75; stroke-dasharray: 1 5; } .blue .pressed { stroke-width: 3; }
+.blue text { fill: var(--blue-pencil); stroke: none; text-anchor: middle; --hand: 50; } .blue .name { fill: var(--ink); } .blue .handle { fill: var(--ink-2); }
+.bar { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1.6em; margin: 0; --lift: 9px; }
+.bar, #found { position: relative; top: var(--sit); }
+.bar input[type=range] { flex: 1 1 12em; max-width: 26em; height: var(--L); margin: 0; align-self: center; -webkit-appearance: none; appearance: none; background: var(--mark-line) 0 50% / 100% 8px no-repeat; cursor: ew-resize; }
+.bar input::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; border: 2px solid var(--blue-pencil); border-radius: 50%; background: var(--paper); }
+.bar input::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border: 2px solid var(--blue-pencil); border-radius: 50%; background: var(--paper); }
+#found { margin: 0; min-height: var(--L); color: var(--ink-2); }
+@media (max-width: 720px) { h1 { white-space: normal; width: auto; height: calc(var(--L) * 4); } }
+.film :is(header, .bar, #found, footer) { display: none; } .film main { padding: 0; max-width: none; } .film { overflow: hidden; } /* A film is the sheet alone. */
+</style>
+<script src="../lib/fwiends/load.js"></script>
+<script src="../lib/fwiends/src/physics.js"></script>
+<script src="../lib/fwiends/props.js"></script>
+</head>
+<body>
+<script src="../lib/style/site/graphite.js"></script>
+<header>
+  <h1>a foot down stays down</h1>
+  <p class="intro">The tea is on the stool. Nobody else is going to get it.</p>
+</header>
+<main>
+  <div class="plate" id="plate"></div>
+  <p class="bar">
+    <button type="button" class="btn" id="play">fetch it</button>
+    <input type="range" id="moment" min="0" step="0.005" aria-label="the moment of the errand">
+    <select class="field" id="who" aria-label="who goes"></select>
+    <label class="check"><input type="checkbox" id="shows">the workings</label>
+  </p>
+  <p id="found" role="status"></p>
+</main>
+<footer><ul><li id="credit"></li><li>drawn live by <a href="https://github.com/rareone0602/phy_friends/tree/main/lib/fwiends">their library</a></li></ul></footer>
+<script>
+/*
+ * One friend and a cup of tea. It gets up, goes over to the stool, takes the cup in both hands, carries it back and sits
+ * down with it. `motion.walk` has all of that from the keys below: where the friend is to be, and when. It places the feet first
+ * and the body over them, so that no foot slides. `physics.loosen` is how the ears and the tail follow; the page says only what the friend makes of it.
+ * The workings are the footprints, pressed harder while a foot is on them, and the way of the middle of the weight.
+ *
+ * `?film` is the sheet alone, for `tools/render.py film`, and `?film&who=yuda` that of another friend; `?film&five` has all five, carrying.
+ */
+const { walk, layer, blinks, moods, during } = PhyFriends.motion, { loosen } = PhyFriends.physics, { smooth } = PhyFriends.space;
+const { friends, host } = PhyFriends.cast, FIVE = ['phy', 'howdi', 'yuda', 'yuanyuan', 'terry'];
+const SEAT = -186, STOOL = 92, TAKES = 4.15, END = 8.8; // Where the friend sits and where it stops at the stool, when its hands close on the cup, and when the film ends.
+const KEYS = [[0, { x: SEAT, yaw: 32, sits: true }], [0.55, {}], [1.6, { sits: false }], [3.45, { x: STOOL, yaw: 66 }], [4.85, {}], [7, { x: SEAT - 8, yaw: -26 }], [8.05, { sits: true }]];
+const CUP = { up: 67, wide: 33 }, ABOVE = -13; // The middle of the cup on the stool, how wide it is, and how far from above the two are seen, so that there is tea to see.
+const NS = 'http://www.w3.org/2000/svg', asked = new URLSearchParams(location.search), filmed = asked.has('film');
+
+/** The cup, with two wisps over it for as long as it stands on the stool. */
+const steaming = (t) => {
+  const { cup } = PhyFriends.specs, high = 34 * (1 - smooth(TAKES - 0.5, TAKES + 0.1, t));
+  return high < 4 ? cup : { ...cup, palette: { ...cup.palette, steam: '#b5aea6' }, boxes: [...cup.boxes, ...[-6, 6].map((x) => ({ path: [0, 1, 2, 3, 4].map((i) => [x + 3.4 * Math.sin(i * 1.7 - t * 2.4 + x), -42 - (high * i) / 4, 0]), r: 1.5, fill: 'steam' }))] };
+};
+
+/** All that happens to a friend: `take(t)` is where it is and how, `cup(t)` and `stool` are actors, and `mass(t)` is the middle of its weight. */
+function storyOf(id) {
+  const act = (t) => { // It looks at the reader, at the cup, and where it is going; and down at what it carries.
+    const sees = during(t, 0.3, TAKES + 0.5, 0.25), back = smooth(5, 5.5, t);
+    return { head: { yaw: 14 * during(t, 0.3, 1.5, 0.3) - 16 * during(t, 1.9, 3.4, 0.4) + 14 * during(t, 5.4, 6.8, 0.4), pitch: -7 * during(t, 3.4, TAKES + 0.4, 0.3) - 5 * during(t, 7.6, 8.7, 0.3) }, look: [0.5 * sees - 0.4 * back * (1 - smooth(6.6, 7, t)), 0.35 * during(t, 3.3, 4.7, 0.2)] };
+  };
+  const way = walk(id, KEYS, { act, takes: { at: TAKES, ...CUP } }), loose = loosen(id, way), felt = (t) => moods(t, [[-1, 'plain'], [0.3, 'curious'], [1.2, 'plain'], [8.05, 'pleased']], -1);
+  const take = (t) => { const actor = way(t), { arms: _, ...feels } = felt(t); return { ...actor, pose: layer(actor.pose, loose(t), feels, { blink: blinks(t, 0.2, 1.75, 4.95, 7.1) }) }; };
+  const spot = way.thing(0);
+  const cup = (t) => { const { yaw, ...at } = way.thing(t); return { friend: steaming(t), ...at, pin: 'mass', on: ['friend'], floor: null, pose: { yaw: yaw - 80, pitch: ABOVE } }; };
+  const mass = (t) => { const { x, up, pose } = way(t), { mass: [mx, my], ground } = PhyFriends.stance(id, pose); return [x + mx, up + ground - my]; };
+  return { id, way, take, cup, mass, stool: { friend: 'stool', x: spot.x + 4, z: spot.z, on: ['friend'], pose: { pitch: ABOVE } }, end: END };
+}
+
+const plate = document.getElementById('plate'), [play, moment, who, shows, found, credit] = ['play', 'moment', 'who', 'shows', 'found', 'credit'].map((id) => document.getElementById(id));
+const handle = (id) => (id === host ? 'rareone0602' : friends[id].credit.handle);
+let scene, blue, now, shown = 0;
+
+/** A new sheet of `tall` pixels, with a layer of blue pencil over it. */
+function lay(tall, rule, unit, label) {
+  plate.style.height = `${tall}px`;
+  scene = new PhyFriends.Scene(plate, { width: plate.clientWidth, height: tall, rule, unit, label });
+  blue = scene.svg.appendChild(document.createElementNS(NS, 'g')); blue.setAttribute('class', 'blue');
+}
+
+const path = (points, kind = '') => `<path class="${kind}" d="M${points.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}"/>`;
+/** The footprints so far, numbered as they were made, and the way of the middle of the weight. */
+function workings({ way: { steps }, mass, end }, t) {
+  const put = ([x, up]) => { const p = scene.at({ x, up }); return [p.x, p.y]; }, k = scene.unit;
+  let out = path(Array.from({ length: 121 }, (_, i) => put(mass((end * i) / 120))), 'faint');
+  steps.forEach(({ side, lands, at: [x] }, i) => {
+    if (t < lands) return;
+    const next = steps.slice(i + 1).find((step) => step.side === side), down = !next || t < next.lifts, low = -9 - (side > 0 ? 0 : 7);
+    out += path([put([x - 15, low]), put([x + 15, low])], down ? 'pressed' : '');
+  });
+  const [x, y] = put(mass(t)), r = 6 * k;
+  return `${out}<path d="M${x + r} ${y}a${r} ${r} 0 1 0 ${-2 * r} 0a${r} ${r} 0 1 0 ${2 * r} 0"/>`;
+}
+
+function seek(t, camera = filmed ? { x: -34 } : {}) {
+  shown = t; scene.camera = camera;
+  scene.draw({ friend: { friend: now.id, ...now.take(t) }, stool: now.stool, cup: now.cup(t) });
+  const marks = shows.checked ? workings(now, t) : '';
+  if (marks || blue.firstChild) blue.innerHTML = marks;
+  moment.value = t;
+}
+
+/** How far any one foot slides between coming down and going up again: the way of the spot of its sole that is on the ground, a sixtieth of a second at a time. */
+function slid({ id, way }) {
+  const { steps } = way, BY = 1 / 60, stood = (t) => { const { x, pose } = way(t); return { x, z: way.deep(t), ...PhyFriends.stance(id, pose) }; };
+  return Math.max(...steps.map(({ side, lands }, i) => {
+    const name = side > 0 ? 'L' : 'R', until = steps.slice(i + 1).find((step) => step.side === side)?.lifts ?? lands + 1;
+    let far = 0;
+    for (let t = lands, a = stood(t); t + BY < until; t += BY) {
+      const b = stood(t + BY), { frame, r } = a.soles[name], low = r.map((v, k) => v * v * frame.m[1][k]), size = Math.hypot(...r.map((v, k) => v * frame.m[1][k]));
+      const [p, q] = [a, b].map(({ x, z, soles }) => { const { frame, c } = soles[name], at = frame.at(c.map((v, k) => v + low[k] / size)); return [x + at[0], z + at[2]]; });
+      far += Math.hypot(q[0] - p[0], q[1] - p[1]); a = b;
+    }
+    return far;
+  }));
+}
+
+/** All five with their cups, as they turn from the stool and as they walk back. */
+function together() {
+  const cell = innerWidth / FIVE.length, k = cell / 330, L = 32, actors = {};
+  lay(innerHeight, innerHeight - 2.6 * L, k, 'five friends, each carrying a cup in both hands');
+  let out = '';
+  FIVE.forEach((id, i) => {
+    const story = storyOf(id);
+    [[5.28, 11 * L], [5.98, 0]].forEach(([t, high], row) => {
+      const up = high / k, name = `${id}${row}`, actor = story.take(t), { x: own, ...cup } = story.cup(t), x = ((i - 2) * cell) / k - 6 - story.way(t).x;
+      actors[name] = { friend: id, ...actor, x: actor.x + x, up, floor: up }; actors[`${name} cup`] = { ...cup, x: own + x, up: cup.up + up, on: [name] };
+    });
+    out += `<text class="name" x="${(i + 0.5) * cell}" y="${scene.rule + 42}" font-size="26">${friends[id].name}</text><text class="handle" x="${(i + 0.5) * cell}" y="${scene.rule + 66}" font-size="15">${handle(id)}</text>`;
+  });
+  scene.draw(actors); blue.innerHTML = out;
+}
+
+/** Puts a friend on the plate, as large as fits. */
+function choose(id) {
+  const L = parseFloat(getComputedStyle(plate).getPropertyValue('--L')), wide = plate.clientWidth, tall = filmed ? innerHeight : L * Math.max(8, Math.floor(Math.min(innerHeight * 0.62, wide * 0.6) / L)), ground = L * (Math.floor(tall / L) - 2);
+  if (scene?.height !== tall || scene?.width !== wide) lay(tall, ground - 0.5, Math.min(ground / 400, wide / 660), 'a friend fetching a cup of tea');
+  now = storyOf(id);
+  moment.max = now.end;
+  found.textContent = `${friends[id].name} takes ${now.way.steps.length} steps, there and back, and a foot that is down slides by ${Math.max(0.1, slid(now)).toFixed(1)} units at the most.`;
+  credit.innerHTML = `${friends[id].name} ${id === host ? 'is' : 'belongs to'} <a href="${friends[id].credit.href}">${handle(id)}</a>`;
+}
+
+// ---- The controls
+
+let playing = 0;
+const stop = () => { cancelAnimationFrame(playing); playing = 0; };
+play.onclick = () => {
+  stop();
+  const from = performance.now();
+  const tick = (time) => { const t = Math.max(0, time - from) / 1000; seek(Math.min(t, now.end)); playing = t < now.end ? requestAnimationFrame(tick) : 0; };
+  playing = requestAnimationFrame(tick);
+};
+moment.oninput = () => { stop(); seek(Number(moment.value)); };
+who.innerHTML = FIVE.map((id) => `<option value="${id}">${friends[id].name}</option>`).join('');
+who.onchange = () => { stop(); choose(who.value); seek(shown); };
+shows.onchange = () => { if (!playing) seek(shown); };
+if (filmed) document.body.classList.add('film');
+if (FIVE.includes(asked.get('who'))) who.value = asked.get('who');
+if (asked.has('five')) together();
+else {
+  choose(who.value); seek(5.3); // It waits with the cup in its hands, and is drawn from the start.
+  addEventListener('resize', () => { if (plate.clientWidth !== scene.width) { stop(); choose(who.value); seek(shown); } });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => scene.sheet());
+}
+const film = { duration: now?.end ?? 1, fps: 30, seek, get scene() { return scene; }, size: [1280, 720], ready: document.fonts.ready, keys: now ? [[0.2, 'sits'], [0.92, 'leans'], [1.1, 'pushes'], [1.42, 'stands'], [2.45, 'walks'], [4, 'bends'], [4.5, 'lifts'], [5.3, 'turns'], [6, 'carries'], [7.4, 'lowers'], [7.7, 'sits'], [8.7, 'rests']] : [] };
+</script>
+</body>
+</html>

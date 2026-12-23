@@ -8,6 +8,7 @@ const fs = require('fs'), path = require('path'), { execFileSync } = require('ch
 const ROOT = path.resolve(__dirname, '..'), LIB = path.join(ROOT, 'lib/fwiends');
 for (const part of ['color', 'space', 'contour', 'ball', 'fur', 'tube', 'sheet', 'face', 'order', 'figure', 'block', 'cast', 'paint', 'motion', 'physics', 'scene', 'workings', 'wave']) require(path.join(LIB, 'src', part));
 require(path.join(LIB, 'characters/cast.js'));
+require(path.join(LIB, 'props.js'));
 const PF = globalThis.PhyFriends;
 
 const named = process.argv.slice(2), ids = named.length ? named : PF.cast.order;
@@ -228,6 +229,77 @@ for (const id of present.filter((id) => PF.specs[id].kind !== 'block')) for (con
   check(string > 0 && string < Math.min(...places.handR) && over('armR') && over('earR'), `${id}: the string in its hand is over the paw, or behind the arm or the ear, at yaw ${yaw}`);
 }
 
+// On foot: whoever gets up leans until its weight is over its feet, and only then do the legs push; a foot that is down does not slide until it is
+// lifted, whether its friend sets off, goes on, stops, turns, stands up or sits down; and what it carries is between its paws, in front of all that it wears.
+for (const id of present.filter((id) => PF.specs[id].kind !== 'block')) {
+  const TAKES = 3.1, wide = 33, UP = [0.4, 1.4], DOWN = [5.7, 6.7], keys = [[0, { x: -150, yaw: 32, sits: true }], [UP[0], {}], [UP[1], { sits: false }], [2.6, { x: 40, yaw: 66 }], [3.7, {}], [DOWN[0], { x: -150, yaw: -26 }], [DOWN[1], { sits: true }]];
+  const way = PF.motion.walk(id, keys, { takes: { at: TAKES, up: 67, wide } }), { steps } = way;
+  const stood = (t) => { const actor = way(t); return { ...actor, z: way.deep(t), ...PF.stance(id, actor.pose) }; };
+  /** The spot of a sole that is lowest, and where it is in the set: across, over the ground and near. */
+  const spot = ({ soles }, name) => { const { frame: { m }, r } = soles[name], size = Math.hypot(...r.map((v, i) => v * m[1][i])); return r.map((v, i) => (v * v * m[1][i]) / size); };
+  const put = ({ x, z, ground, soles }, name, by) => { const { frame, c } = soles[name], p = frame.at(c.map((v, i) => v + by[i])); return [x + p[0], ground - p[1], z + p[2]]; };
+  let [slip, off, low] = [0, 0, 1e9];
+  steps.forEach(({ side, lifts, lands }, i) => {
+    const name = side > 0 ? 'L' : 'R', until = steps.slice(i + 1).find((step) => step.side === side)?.lifts ?? lands + 0.3, N = Math.max(8, Math.ceil((until - lands) * 60)), air = stood((lifts + lands) / 2);
+    low = Math.min(low, put(air, name, spot(air, name))[1]);
+    let far = 0, was = stood(lands + 1e-6);
+    for (let n = 1; n <= N; n++) {
+      const now = stood(lands + 1e-6 + ((until - lands - 2e-6) * n) / N), by = spot(was, name), [a, b] = [put(was, name, by), put(now, name, by)];
+      far += Math.hypot(b[0] - a[0], b[2] - a[2]); off = Math.max(off, Math.abs(a[1])); was = now;
+    }
+    slip = Math.max(slip, far);
+  });
+  check(slip < 0.5 && off < 1.6, `${id}: a foot that is down slides by ${slip.toFixed(2)} units, or is ${off.toFixed(2)} off the ground`); // Seated, a foot rests a hair above the ground, where its spec has it.
+  check(low > 5, `${id}: a foot goes to its next place only ${low.toFixed(1)} units over the ground`);
+
+  const leg = (pose, name) => lengthOf(PF.figure(id, pose).parts[`leg${name}`].tube), rest = leg({ stand: 1 }, 'L');
+  const legs = Math.max(...Array.from({ length: 40 }, (_, i) => { const t = i < 16 ? UP[1] + i * 0.075 : 3.7 + (i - 16) * 0.0833, { pose } = way(t); return Math.max(leg(pose, 'L'), leg(pose, 'R')) / rest; }));
+  check(legs < 1.5, `${id}: a leg stretches to ${legs.toFixed(2)} times its length on a step`);
+
+  // Rising: how high the trunk is, how far it leans, and where the middle of the mass is along the feet, from the heel (0) to the toes (1).
+  const seen = ([from, to]) => Array.from({ length: 51 }, (_, i) => {
+    const t = from + ((to - from) * i) / 50, now = stood(t), { pose, x, z, mass, ground, soles } = now, ahead = [Math.sin((pose.yaw * Math.PI) / 180), Math.cos((pose.yaw * Math.PI) / 180)], along = (px, pz) => px * ahead[0] + pz * ahead[1];
+    const feet = ['L', 'R'].map((name) => { const p = soles[name].frame.at(soles[name].c); return along(x + p[0], z + p[2]); }), long = soles.L.r[2], heel = Math.min(...feet) - long, toes = Math.max(...feet) + long;
+    return { t, high: ground - (pose.crouch || 0) - PF.GROUND.sit, pitch: pose.lean.pitch, over: (along(x + mass[0], z + mass[2]) - heel) / (toes - heel) };
+  });
+  const rise = seen(UP), sits = seen(DOWN).reverse(), all = PF.GROUND.stand - PF.GROUND.sit;
+  for (const [name, list] of [['gets up', rise], ['sits down', sits]]) {
+    const off = list.findIndex(({ high }) => high > 3), least = Math.min(...list.slice(off).map(({ over }) => over)), most = Math.max(...list.slice(off).map(({ over }) => over)), leans = Math.min(...list.map(({ pitch }) => pitch));
+    check(leans < -12 && list[off].pitch < -8, `${id}: ${name} without leaning (${leans.toFixed(0)} degrees, and ${list[off].pitch.toFixed(0)} as it leaves its seat)`);
+    check(least > 0 && most < 1, `${id}: ${name} with its weight beside its feet, ${least.toFixed(2)} to ${most.toFixed(2)} of the way from heel to toes`);
+  }
+  check(rise[17].high < all * 0.03 && Math.max(...rise.map(({ high }) => high)) > all + 3, `${id}: rises from the first moment, or does not push past where it stands`);
+  check(steps.filter(({ lifts }) => lifts < UP[1]).every(({ lands }) => lands < rise.find(({ high }) => high > all * 0.1).t), `${id}: pushes before both feet are under it`);
+
+  let [near, far, long, back] = [1e9, -1e9, 0, 1e9];
+  const wrong = [], cup = PF.figure('cup'), { at: { mass: middle } } = cup, clay = cup.layers.find(({ box: [l, , r] }) => r - l > wide - 1);
+  for (let i = 0; i <= 16; i++) {
+    const t = TAKES + ((DOWN[1] + 0.2 - TAKES) * i) / 16, { x, pose } = way(t), thing = way.thing(t), { parts, ground, frame } = PF.figure(id, pose), at = [thing.x - x, ground - thing.up, thing.z];
+    for (const side of ['L', 'R']) {
+      const { ball } = parts[`hand${side}`], [hx, hy, hz] = ball.frame.at(ball.c), gap = Math.hypot(hx - at[0], hz - at[2]) - ball.r[0] - wide / 2;
+      near = Math.min(near, gap - Math.abs(hy - at[1])); far = Math.max(far, gap + Math.abs(hy - at[1]));
+      long = Math.max(long, lengthOf(parts[`arm${side}`].tube) / lengthOf(PF.figure(id, { stand: pose.stand }).parts[`arm${side}`].tube));
+    }
+    if (t > TAKES + 0.8) { const [, y, z] = frame.of(at); for (const { body, depth } of PF.figure(id, { stand: pose.stand }).layers) if (body === 'trunk' && depth) for (const dx of [-8, 0, 8]) for (const dy of [-12, 0, 12]) back = Math.min(back, z - wide / 2 - depth(dx, y + dy)); }
+    if (i % 4) continue;
+    // Whichever way it is turned, what is clearly nearer than the cup is painted over it, and what is clearly behind it under it.
+    for (const more of [0, 90, 180, 270]) {
+      const round = PF.figure(id, { ...pose, yaw: pose.yaw + more }), [c, s] = [Math.cos((more * Math.PI) / 180), Math.sin((more * Math.PI) / 180)], by = [at[0] * c + at[2] * s, at[1], at[2] * c - at[0] * s].map((v, k) => v - middle[k]);
+      const drawn = PF.order.among(round, [{ figure: cup, at: by, scale: [1, 1, 1] }]), its = drawn.map((item, k) => (item.by ? k : -1)).filter((k) => k >= 0);
+      const { box: [l, top, r, b], depth } = clay, moved = { box: [l + by[0], top + by[1], r + by[0], b + by[1]], depth: (u, v) => by[2] + depth(u - by[0], v - by[1]) };
+      let n = 0;
+      for (const layer of round.layers) {
+        const own = round.items.slice(n, n += layer.n).map((item) => drawn.indexOf(item)), found = own.length && PF.order.ahead(layer, moved);
+        if (found && Math.abs(found.by) > 24 && found.area > 60 && (found.by > 0 ? Math.max(...own) < Math.min(...its) : Math.min(...own) > Math.max(...its))) wrong.push(`the ${layer.name} at ${t.toFixed(2)} s and ${more} degrees`);
+      }
+    }
+  }
+  check(near > -1.6 && far < 0.1, `${id}: its paws are ${near.toFixed(1)} to ${far.toFixed(1)} units off what they carry`);
+  check(long < 1.55, `${id}: an arm stretches to ${long.toFixed(2)} times its length to carry a cup`);
+  check(back > -1, `${id}: what it carries goes ${(-back).toFixed(1)} units into its chest`);
+  check(!wrong.length, `${id}: the cup is on the wrong side of ${wrong[0]}, and ${wrong.length - 1} more`);
+}
+
 // Nor does hair at the back of a head show on the cheeks of whoever looks up. (These two wear its color nowhere else.)
 const inside = ({ d }, [x, y]) => { // Whether a point is in a shape, as near as the corners of its curves tell.
   let n = 0;
@@ -322,7 +394,6 @@ if (!named.length || named.includes(PF.cast.host)) {
 }
 
 // A prop has no body, and grows no fur.
-require(path.join(LIB, 'props.js'));
 for (const [id, spec] of Object.entries(PF.specs)) if (spec.body === null) check(PF.figure(id).items.length === PF.figure({ ...spec, fur: false }).items.length, `${id}: a prop with fur`);
 
 // A block's arm reaches the point it is given if it can, and never grows into a trunk; its joints turn what is hung on

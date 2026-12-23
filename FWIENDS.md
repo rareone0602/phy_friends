@@ -228,7 +228,8 @@ strangers in every frame of a film.
   the other fwiends are not phy's to license, so a CC BY-SA track goes only
   where phy alone is on screen.
 - **Getting about.** Seated fwiends hop and standing ones walk
-  (`PhyFriends.motion.gait`, whose planted feet do not slide). They turn with
+  (`PhyFriends.motion.walk`, whose planted feet do not slide; `gait` is for a run
+  or a skip). They turn with
   `yaw`, never with a mirror image, which would swap two-coloured eyes and
   reverse K3V1N's mark. A friend held by the scruff hangs from it
   (`pin: 'scruff'`, `PhyFriends.motion.hang`). Under reduced motion, travel
