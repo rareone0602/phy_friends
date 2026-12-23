@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>a somersault is a thrown ball</title>
+<meta name="description" content="one jump on one sheet, with the path of the middle of the weight in blue pencil">
+<link rel="icon" href="../lib/style/site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../lib/style/site/phy.css">
+<style>
+/* The plate lies on the page's own rules: it is a whole number of them tall, and the ground is one of them. */
+.plate { position: relative; } .plate :is(div, svg) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.plate > div { will-change: transform; } /* Each sheet is a layer of its own, so that the friend moves without the flashes being drawn again. */
+.kept svg > g:not(.blue) { opacity: .4; } /* What a flash has kept is paler than the friend, all of it at once. */
+.blue { pointer-events: none; fill: none; stroke: var(--blue-pencil); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.blue .faint { stroke-opacity: .75; stroke-width: 1.3; }
+.blue .strayed { stroke: var(--ink-2); stroke-dasharray: 1 5; }
+.blue text { fill: var(--ink); stroke: none; text-anchor: middle; --hand: 50; } .blue .handle { fill: var(--ink-2); }
+.bar { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1.6em; margin: 0; --lift: 9px; }
+.bar, #found { position: relative; top: var(--sit); }
+.bar input[type=range] { flex: 1 1 12em; max-width: 26em; height: var(--L); margin: 0; align-self: center; -webkit-appearance: none; appearance: none; background: var(--mark-line) 0 50% / 100% 8px no-repeat; cursor: ew-resize; }
+.bar input::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; border: 2px solid var(--blue-pencil); border-radius: 50%; background: var(--paper); }
+.bar input::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border: 2px solid var(--blue-pencil); border-radius: 50%; background: var(--paper); }
+#found { margin: 0; min-height: var(--L); color: var(--ink-2); }
+@media (max-width: 720px) { h1 { white-space: normal; width: auto; height: calc(var(--L) * 4); } }
+/* A film, or a plate to keep: the sheet alone, with its title and whose friends are on it. */
+.film :is(.bar, #found, footer) { display: none; } .film main, .film > header { padding: 0; max-width: none; } .film { overflow: hidden; }
+.film > header { position: absolute; z-index: 1; left: var(--column-left); top: calc(var(--L) / 2); } .film h1 { width: 8.2em; height: auto; font-size: 44px; line-height: calc(var(--L) * 1.5); top: 0; } .film .intro { display: none; }
+</style>
+<script src="../lib/fwiends/load.js"></script>
+<script src="../lib/fwiends/src/physics.js"></script>
+</head>
+<body>
+<script src="../lib/style/site/graphite.js"></script>
+<header>
+  <h1>a somersault is a thrown ball</h1>
+  <p class="intro">The ears go where they like. The middle of the weight keeps to the blue line.</p>
+</header>
+<main>
+  <div class="plate" id="plate"></div>
+  <p class="bar">
+    <button type="button" class="btn" id="play">jump</button>
+    <input type="range" id="moment" min="0" step="0.005" aria-label="the moment of the jump">
+    <select class="field" id="who" aria-label="who jumps"></select>
+    <label class="check"><input type="checkbox" id="before">the old way</label>
+  </p>
+  <p id="found" role="status"></p>
+</main>
+<footer><ul><li id="credit"></li><li>drawn live by <a href="https://github.com/rareone0602/phy_friends/tree/main/lib/fwiends">their library</a></li></ul></footer>
+<script>
+/*
+ * One friend jumps and turns once in the air, and the sheet keeps it at even times, as a photograph by flashes does. The blue
+ * line is where a thrown ball would go; the rings are where the middle of the friend's mass is, and the hand on each shows
+ * how far it has turned. The strokes by the tail and the ears are where those swing to after the landing.
+ *
+ * `?film` is the sheet alone, for `tools/render.py film`; `?film&five` and `?film&all` are the plates of five friends and of
+ * everybody, and `?film&who=yuda` that of another one. "The old way" is how a jump was made before `motion.flight`: turned
+ * about the belt, by an eased turn, along a curve that the belt followed.
+ */
+const { flight, arc, layer, poses, blinks, moods, G } = PhyFriends.motion, { loosen } = PhyFriends.physics, { quat, smooth, clamp, mix } = PhyFriends.space;
+const { friends, order } = PhyFriends.cast, FIVE = ['phy', 'howdi', 'yuda', 'yuanyuan', 'terry'];
+const both = (p) => ({ L: p, R: p });
+const TUCK = { arms: both([40, 104, 44]), legs: { L: [-2, -30, 26, 10], R: [2, -26, 22, 10] }, head: { pitch: -14 } };
+const AT = 0.95, WAY = 680, RISE = 132, YAW = 52, SPIN = [[-1, 0, 0.55], 360], FLASHES = 4; // FLASHES: how many even steps of the time in the air.
+const NS = 'http://www.w3.org/2000/svg', asked = new URLSearchParams(location.search), filmed = asked.has('film');
+
+/** The jump of a friend over `way` units: where it is and how it holds itself at a time, and where the middle of its mass is. */
+function jumpOf(id, way = WAY, old = false) {
+  const jump = flight(id, { at: AT, from: -way / 2, to: way / 2, rise: RISE, yaw: YAW, spin: SPIN, shape: TUCK }), { at, lands } = jump;
+  const mass = ({ x, up, pose }) => { const { mass: [mx, my], ground } = PhyFriends.stance(id, pose); return [x + mx, up + ground - my]; };
+  const from = mass(jump(at)), to = mass(jump(lands)), long = lands - at;
+  /** Where a ball thrown from the first of the two places to the second is, `s` seconds after. */
+  const ball = (s) => [mix(from[0], to[0], s / long), mix(from[1], to[1], s / long) + (G * s * (long - s)) / 2];
+  let take = jump;
+  if (old) {
+    const BELT = [0, 60, 0], shape = poses([at, {}], [at + long * 0.3, TUCK], [at + long * 0.7, TUCK], [lands, {}]);
+    take = (t) => {
+      const s = clamp((t - at) / long, 0, 1), pose = { ...jump(t).pose, ...(s > 0 && s < 1 ? { stand: 1, crouch: 0, lean: {}, ...shape(t) } : {}), q: quat.mul(quat.from({ yaw: YAW }), quat.about(SPIN[0], SPIN[1] * smooth(0, 1, s))) };
+      if (s === 0 || s === 1) return { ...jump(t), pose: { ...jump(t).pose, q: pose.q } };
+      const { ground, stage, mass: middle } = PhyFriends.stance(id, pose), [px, py] = stage ? stage.at(BELT) : middle;
+      return { x: mix(-way / 2, way / 2, s) - px, up: arc(t, at, lands, RISE) + PhyFriends.GROUND.stand - BELT[1] - ground + py, pose };
+    };
+  }
+  const loose = old ? () => ({}) : loosen(id, take);
+  return { id, at, lands, long, ball, take: (t) => layer(take(t), { pose: loose(t) }), mass: (t) => mass(take(t)) };
+}
+
+
+/** The middle of an ear, from its root to its tip; an ear that is a lobe hangs from its top. */
+const spineOf = ({ ear, ball }) => (ear ? [0.6, 1.08].map((b) => ear.point(b, 0)) : [0.4, 1.08].map((end) => ball.frame.at([ball.c[0], ball.c[1] + end * ball.r[1], ball.c[2]])));
+
+/** What the workings of a jump are drawn from: its flashes, and where the tail and the ears swing to once it has landed. */
+function plateOf(id, way, old) {
+  const jump = jumpOf(id, way, old), { at, lands, long } = jump, end = lands + 2.6, rest = jump.take(end);
+  const flashes = Array.from({ length: FLASHES + 1 }, (_, i) => at + (long * i) / FLASHES).map((t) => ({ t, actor: jump.take(t), mass: jump.mass(t) }));
+  /** The middles of the tail and the ears of the friend at rest, held as they are at a time. */
+  const loose = (t) => {
+    const { tail, ears } = jump.take(t).pose, { parts, ground } = PhyFriends.figure(id, { ...rest.pose, tail, ears }), place = ([x, y]) => [rest.x + x, ground - y];
+    return [parts.tail && parts.tail.tube.spine.slice(-Math.ceil(parts.tail.tube.spine.length * 0.35)), ...['earL', 'earR'].map((name) => parts[name] && spineOf(parts[name]))].map((line) => line && line.map(place));
+  };
+  const frames = old ? [] : Array.from({ length: 130 }, (_, i) => ({ t: lands + i / 60, lines: loose(lands + i / 60) })), swings = [];
+  // A swing ends where the tip turns back; those too small to see are left out.
+  frames[0]?.lines.forEach((line, part) => {
+    if (!line) return;
+    const tip = (i) => frames[i].lines[part].at(-1), still = tip(frames.length - 1), off = frames.map((_, i) => Math.hypot(tip(i)[0] - still[0], tip(i)[1] - still[1]));
+    off.forEach((far, i) => { if (i && i < off.length - 1 && far > 6 && far >= off[i - 1] && far > off[i + 1]) swings.push({ t: frames[i].t, line: frames[i].lines[part] }); });
+  });
+  return { ...jump, end, flashes, swings };
+}
+
+const path = (d, kind = '') => `<path class="${kind}" d="${d}"/>`, open = (points) => `M${points.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}`;
+/** The blue pencil on a plate as far as `t`. `put` puts a point of the set on the sheet, where a unit is `k` long. */
+function workings({ at, lands, long, ball, mass, take, flashes }, t, put, k, old) {
+  const along = (upto) => Array.from({ length: 41 }, (_, i) => (long * i) / 40).filter((s) => s < upto).concat(upto), gone = clamp(t - at, 0, long);
+  const ring = ([x, y], q) => { const m = quat.rows(q), r = 6 * k, hand = 32 * k; return path(`M${x + r} ${y}a${r} ${r} 0 1 0 ${-2 * r} 0a${r} ${r} 0 1 0 ${2 * r} 0M${x - m[0][1] * r} ${y - m[1][1] * r}l${-m[0][1] * hand} ${-m[1][1] * hand}`); };
+  let out = path(open(along(long).map((s) => put(ball(s)))));
+  if (old && gone) out += path(open(along(gone).map((s) => put(mass(at + s)))), 'strayed');
+  for (const flash of flashes) if (flash.t <= t) out += ring(put(flash.mass), flash.actor.pose.q);
+  if (t > at && t < lands) out += ring(put(mass(t)), take(t).pose.q);
+  return out;
+}
+/** Where what hangs loose has swung to by `t`. It goes under the friend, who hides what is behind them. */
+const swung = ({ swings }, t, put) => swings.map(({ t: when, line }) => (when <= t ? path(open(line.map(put)), 'faint') : '')).join('');
+
+const plate = document.getElementById('plate'), [play, moment, who, before, found, credit] = ['play', 'moment', 'who', 'before', 'found', 'credit'].map((id) => document.getElementById(id));
+const handle = (id) => (id === PhyFriends.cast.host ? 'rareone0602' : friends[id].credit.handle);
+const RULE = () => parseFloat(getComputedStyle(plate).getPropertyValue('--L'));
+let kept, scene, under, blue, now, shown = 0; // Two sheets, one over the other: what the flashes have kept, and the friend.
+
+/** New sheets of `tall` pixels, each with a layer of blue pencil over it. */
+function lay(tall, rule, unit, label) {
+  const size = { width: plate.clientWidth, height: tall, rule, unit }, pencil = (sheet) => { const g = sheet.svg.appendChild(document.createElementNS(NS, 'g')); g.setAttribute('class', 'blue'); return g; };
+  plate.style.height = `${tall}px`;
+  plate.innerHTML = '<div class="kept"></div><div></div>';
+  kept = new PhyFriends.Scene(plate.firstChild, size); scene = new PhyFriends.Scene(plate.lastChild, { ...size, label });
+  under = pencil(kept); blue = pencil(scene);
+}
+const written = (id, x, y, k) => `<text x="${x}" y="${y + 1.62 * 26 * k}" font-size="${26 * k}">${friends[id].name}</text><text class="handle" x="${x}" y="${y + 2.9 * 26 * k}" font-size="${15 * k}">${handle(id)}</text>`;
+
+/** One friend's jump at a moment: the flashes that have gone off, and the friend. */
+function seek(t) {
+  shown = t;
+  kept.draw(Object.fromEntries(now.flashes.slice(0, -1).flatMap(({ t: when, actor }, i) => (when <= t ? [[`flash${i}`, { friend: now.id, ...actor, over: i }]] : []))));
+  const actor = now.take(t);
+  scene.draw({ now: { friend: now.id, ...actor, pose: layer(actor.pose, { blink: blinks(t, 0.3, now.lands + 0.9) }, now.id === 'claude' ? {} : moods(t, [[-1, 'plain'], [now.lands + 0.3, 'happy'], [now.lands + 1.7, 'plain']])) } });
+  const put = ([x, up]) => { const p = scene.at({ x, up }); return [p.x, p.y]; };
+  const behind = swung(now, t, put);
+  if (behind !== under.was) under.innerHTML = under.was = behind; // Else the flashes would be drawn again for nothing.
+  blue.innerHTML = workings(now, t, put, scene.unit, before.checked) + (filmed ? written(now.id, scene.width / 2, scene.rule, 1) : '');
+  moment.value = t;
+}
+
+/** Puts a friend on the plate, as large as fits. */
+function choose(id) {
+  const L = RULE(), wide = plate.clientWidth, tall = filmed ? innerHeight : L * Math.max(8, Math.floor(Math.min(innerHeight * 0.62, wide * 0.56) / L)), ground = L * (Math.floor(tall / L) - (filmed ? 2 : 1));
+  if (scene?.height !== tall || scene?.width !== wide) lay(tall, ground - 0.5, Math.min(ground / 505, wide / 960), 'a friend turning once in the air, kept at even times, with the path of the middle of its weight');
+  now = plateOf(id, WAY, before.checked);
+  moment.max = now.end;
+  const stray = Math.max(...Array.from({ length: 61 }, (_, i) => { const s = (now.long * i) / 60, [a, b] = [now.ball(s), now.mass(now.at + s)]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }));
+  const [, top, , foot] = PhyFriends.figure(id, id === 'claude' ? {} : { stand: 1 }).box, high = Math.round(foot - top);
+  found.textContent = before.checked ? `The old way, ${friends[id].name} turned about the belt, and the middle strayed up to ${stray.toFixed(0)} units from the line.` : `${friends[id].name}'s middle is never more than ${Math.max(0.1, stray).toFixed(1)} units from the line. ${friends[id].name} is ${high} tall.`;
+  credit.innerHTML = `${friends[id].name} ${id === PhyFriends.cast.host ? 'is' : 'belongs to'} <a href="${friends[id].credit.href}">${handle(id)}</a>`;
+}
+
+/** Many friends' jumps on one sheet, `cols` to a row, after `skip` empty places for the title. */
+function together(ids, cols, skip) {
+  const L = RULE(), left = parseFloat(getComputedStyle(document.body).getPropertyValue('--margin-x')), rows = Math.ceil((ids.length + skip) / cols), cell = (innerWidth - left) / cols, tall = L * Math.floor((innerHeight - L) / rows / L), k = Math.min(cell / 760, (tall - 1.4 * L) / 500), flashed = {}, landed = {};
+  lay(innerHeight, 0, k, 'friends turning once in the air');
+  let out = '', behind = '';
+  ids.forEach((id, n) => {
+    const plate = plateOf(id, 470, false), x = ((((n + skip) % cols) + 0.5) * cell + left - innerWidth / 2) / k, up = -((Math.floor((n + skip) / cols) + 1) * tall - L - 0.5) / k, rest = plate.take(plate.end);
+    plate.flashes.slice(0, -1).forEach(({ actor }, i) => { flashed[`${id}${i}`] = { friend: id, ...actor, x: x + actor.x, up: up + actor.up, floor: up, over: i }; });
+    landed[id] = { ...rest, x: x + rest.x, up: up + rest.up, floor: up };
+    const put = ([px, py]) => { const p = scene.at({ x: x + px, up: up + py }); return [p.x, p.y]; }, [mid, ground] = put([0, 0]);
+    behind += swung(plate, plate.end, put);
+    out += workings(plate, plate.end, put, k) + written(id, mid, ground, Math.max(0.62, k));
+  });
+  kept.draw(flashed); scene.draw(landed);
+  under.innerHTML = behind; blue.innerHTML = out;
+}
+
+// ---- The controls
+
+let playing = 0;
+const stop = () => { cancelAnimationFrame(playing); playing = 0; };
+play.onclick = () => {
+  stop();
+  const from = performance.now() - 450; // It has stood long enough by then.
+  const tick = (time) => { const t = Math.max(0, time - from) / 1000; seek(Math.min(t, now.end)); playing = t < now.end ? requestAnimationFrame(tick) : 0; };
+  playing = requestAnimationFrame(tick);
+};
+moment.oninput = () => { stop(); seek(Number(moment.value)); };
+who.innerHTML = [...FIVE, ...order.filter((id) => !FIVE.includes(id))].map((id) => `<option value="${id}">${friends[id].name}</option>`).join('');
+who.onchange = () => { stop(); choose(who.value); seek(now.end); };
+before.onchange = () => { stop(); choose(who.value); seek(shown); };
+if (filmed) document.body.classList.add('film');
+if (asked.get('who') in friends) who.value = asked.get('who');
+if (asked.has('five')) together(FIVE, 3, 1);
+else if (asked.has('all')) together([...FIVE, ...order.filter((id) => !FIVE.includes(id))], 6, 3);
+else {
+  choose(who.value); seek(now.end); // It waits complete, and is drawn again from the start.
+  addEventListener('resize', () => { if (plate.clientWidth !== scene.width) { stop(); choose(who.value); seek(shown); } });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { kept.sheet(); scene.sheet(); });
+}
+const film = { duration: now?.end ?? 1, fps: 30, seek, scene: { get actors() { return { ...kept.actors, ...scene.actors }; } }, size: [1280, 720], ready: document.fonts.ready, keys: now ? [[0.2, 'stands'], [now.at - 0.16, 'crouches'], ...now.flashes.map(({ t }, i) => [t, `flash ${i + 1}`]), [now.lands + 0.12, 'gives'], [now.lands + 0.5, 'swings on'], [now.end, 'rests']] : [] };
+</script>
+</body>
+</html>

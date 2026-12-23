@@ -31,7 +31,7 @@ a page that uses it has a tag for it after that one. Everything up to `cast.js`,
 | `block.js` | figures of boxes: Claude, the one friend that is not a house figure, and props with corners |
 | `cast.js` | consent and who knows whom, over `characters/cast.js` |
 | `paint.js` | the pencil filter, the paper cutout, stills and living drawings |
-| `motion.js` | what lies between one pose and the next: keys, tumbles, gaits, what trails behind |
+| `motion.js` | what lies between one pose and the next: keys, tumbles, flights, gaits, what trails behind |
 | `physics.js` | optional, and not in `load.js`: friends with a weight, that can be lifted, dropped, spun and rolled |
 | `scene.js` | several friends on one sheet, each at its depth |
 | `workings.js` | the construction: a figure's balls, spines and cups as lines, for the blue pencil |
@@ -352,7 +352,7 @@ of both sides are given as for `L`.
 
 | field | |
 |---|---|
-| `yaw pitch roll`, or `q` | how the whole friend is turned about its middle, (0, 60, 0); `q` is a quaternion from `space.quat`, for a tumble |
+| `yaw pitch roll`, or `q` | how the whole friend is turned about `PIVOTS.MIDDLE`, (0, 6, 0), which is the middle of its mass to within 12 units; `q` is a quaternion from `space.quat`, for a tumble |
 | `stand` | 0 sits, 1 stands |
 | `crouch`, `lean: { yaw, pitch, roll }` | the trunk sinks by so many units (less than 0 stretches) and leans from the hips. The feet stay where they are and the knees bend |
 | `head: { yaw, pitch, roll }`, `look: [x, y]` | on the neck, and the eyes |
@@ -406,11 +406,20 @@ film can be shot in any order.
 | `poses([t, pose, ease], ...)` | whole poses keyed |
 | `moods(t, [[t, feel], ...], side)`, `blinks(t, ...times)` | feelings that cross, each with a mark that comes and goes; blinks |
 | `arc(t, a, b, height)`, `leap(a, b, shape)` | the rise of a leap from a to b, and, as a function of time, what the body does in one, with `shape` its pose in the air |
+| `flight(id, { at, from, to, rise, yaw, spin, shape })` | a whole jump, turning or not, as a function of time: `{ x, up, pose }` for `Scene.draw` |
 | `blend(a, b, k)`, `layer(a, b, ...)` | poses crossed, and poses laid over one another |
 | `gait(gone, { stride, down, bounce, share })` | legs, arms, trunk and rise by the distance gone, with planted feet that do not slide; `down` under a half leaves the ground |
-| `follow(state, t)`, `trail(speed, spin)` | ears and tail held back by the air |
+| `trail(speed, spin)` | ears and tail held back by the air, for one that keeps no springs |
 | `gaze(from, to, yaw)` | the turn of the head to look at somebody |
 | `swing(t)`, `hang(t, { rate, squirm, beat })` | a pendulum, and a friend limp in the air, whose feet may go to and fro |
+
+**A flight** has the ground do all the work. The legs bend and push, and in doing so give the friend its
+speed and its turn; from there to the landing the middle of its mass falls freely, under the one `G`, and it
+turns at one rate; then the legs take both away again. `spin` is `[axis, degrees]`, in all, from the first
+push to the last of the landing. The middle of the mass is the friend's own, in the pose of that moment
+(`PhyFriends.stance(id, pose)` gives it without drawing), so a tuck does not move the path, and planted feet stay where
+they are. The function has its times, `at`, `lands` and `rests`. Claude, who has no knees, is squashed instead. Nothing in the air
+speeds a turn up or slows it: `turns` is for turning on the ground, or on something that can turn a friend.
 
 `new PhyFriends.Scene(host, { width, height, rule, unit })` draws a frame with
 `draw({ name: { friend, pose, x, up, z, size, pin } })`. What is nearer is larger,
@@ -420,6 +429,10 @@ so much nearer when it is decided who covers whom, and an actor of `items` is dr
 is, in the sheet's pixels: a line across the sheet, say. `scene.camera = { x, up, zoom }`
 puts that point of the set in the middle of the front rule and closes in on it. A pose's
 `squash` flattens a friend on its feet. An actor whose pose has not changed is not drawn again.
+
+**A contact** is the few strokes of graphite the scene draws on the sheet wherever a friend touches the ground, in the
+color of the sheet's text and under the friend. Each is shorter the further off the ground what is above it is, and
+22 units up there are none. An actor's `floor` is how high the ground is under it (0), and `null` means no contact.
 
 A prop is a friend with `body: null, eyes: null, blush: null`, or a block: a balloon is a
 head with a string, a laptop two boxes and a joint. `demos/stress_test.html` is an example.
@@ -455,6 +468,10 @@ The engine gives nobody a feeling: a page that wants a friend dizzy or curious s
 where it would rest, and the pose takes the turn that lies between the two. So a double take, a landing
 and a spin all reach the ears by one rule. `LOOSE` holds each part's rate, its damping and the most
 it bends. The ground holds up a tail, which lies along it (`floor`) and never goes under.
+
+`physics.loosen(id, way, { give })` is those springs for a film: from the way of a friend, `way(t)` as `{ x, up, pose }`
+or `{ x, up, q }`, it gives a pose of the ears and the tail at any time, to be laid over the friend's own with `layer`.
+It steps through the film from 0 as far as it is asked, once, and keeps every step, so frames may be shot in any order.
 
 **A roll** goes on the friend's own outline, which `outline()` takes from the `solids` of it curled up, so
 it is slower up on to the ears and faster down from them. The locks of its coat give way to the ground.

@@ -178,10 +178,12 @@ Fonts live in `lib/style/figures/fonts/` (whole) and `lib/style/site/fonts/`
 licence beside every copy.
 
 **Marks and the page.** Every mark is a single stroke in an ink, never filled;
-keep the graphite grain off small text and charts. Pages are one column against
-the margin line (title, one-line intro, content, small footer) with no menus,
-pills, frames or borders. Marks, components, states, print and forced colours
-live in `lib/style/site/README.md`.
+keep the graphite grain off small text and charts. Where a drawn thing touches
+the ground, a few short strokes of pencil may say so: they go when it leaves, and
+are never a drop shadow. Pages are one column against the margin line (title,
+one-line intro, content, small footer) with no menus, pills, frames or borders.
+Marks, components, states, print and forced colours live in
+`lib/style/site/README.md`.
 
 **Motion** is calm: nothing bounces all the time. Under reduced motion nothing
 moves unbidden: stills replace motion, and films wait to be played.

@@ -128,7 +128,7 @@ characters then needed (below); `main` has 10,232.
 | 3, 4 | order by quarter turns, with exceptions by angle | one rule: which side of the neck we are on. Limbs, tail and extras go by their own depth. A wrap seen from below is a ring |
 | 5, 6, 7 | angles for two joints of each limb, a `crouch` | `arms` and `legs` name where the hand or foot *is*, and the joint between follows. `crouch` and `lean` move the trunk over planted feet |
 | 8 | a walk cycle against the clock | `gait` runs on the distance gone; a planted foot moves back exactly as far as the friend moves forward (tested) |
-| 9, 10, 11 | springs integrated step by step | `follow` reads the speed and the spin a moment ago and bends the ears two ways and the tail along its length. No state, so any frame can be drawn first |
+| 9, 10, 11 | springs integrated step by step | `physics.loosen` puts the ears, two ways, and the tail, along its length, on springs that are stepped through the friend's whole way once and kept, so they swing past, ring and settle, and any frame can still be drawn first |
 | 12, 13 | 24 feelings with reactions, held loops and marks | `curious` and `dizzy` (spiral eyes), and feelings that cross: sizes mix, and eyes close on their way to a line. A mark has a side and a life of its own |
 | 14 | `attention.js`, for the page's pointer | `gaze(from, to)` between any two friends |
 | 15 | clips, tracks, stacks | `track`, `turns`, `blend`, `layer`: 60 lines |
@@ -160,7 +160,5 @@ depth, and arms that rise.
   *between* the fingers or be hugged.
 - Limbs have no hands that close, and a foot is one ball. The tail bends but does
   not whip: it has no wave running along it.
-- `follow` answers the last fifth of a second and cannot ring on after a stop. For
-  that a scene steps through `physics.js`, whose springs do, and keeps the frames.
 - `main` has much this branch has not: reactions that play by themselves, stroking,
   dozing, being carried about a page, and its other fifteen feelings.

@@ -145,6 +145,43 @@ for (const id of present) {
   check(Math.abs(handle(24).x - end.x) < 0.5, `${id}: goes elsewhere at 24 frames a second than at 60`);
 }
 
+// A friend in the air falls freely. The middle of its mass, taken from the solids that are drawn, keeps to one parabola under the
+// one gravity, and it turns at one speed from the push to the landing; on the ground its feet stay where they stand. When it
+// has landed, what hangs loose swings on past where it rests, and then is still.
+for (const id of present) {
+  const { flight, G } = PF.motion, { quat } = PF.space, house = PF.specs[id].kind !== 'block', START = 1, FAR = 420;
+  const both = (p) => ({ L: p, R: p }), shape = house ? { arms: both([40, 104, 44]), legs: both([0, -28, 24, 10]), head: { pitch: -14 } } : {};
+  const jump = flight(id, { at: START, to: FAR, rise: 170, yaw: 50, spin: [[-1, 0, 0.55], 360], shape }), long = jump.lands - START;
+  const seen = (t) => {
+    const { x, up, pose } = jump(t), { parts, ground, at } = PF.figure(id, pose), sum = [0, 0, 0], feet = ['footL', 'footR'].map((name) => parts[name]?.ball).filter(Boolean);
+    for (const name of ['head', 'body', 'handL', 'handR', 'footL', 'footR']) if (parts[name]?.ball) { const { ball } = parts[name], w = ball.r[0] * ball.r[1] * ball.r[2], c = ball.frame.at(ball.c); sum[0] += w * c[0]; sum[1] += w * c[1]; sum[2] += w; }
+    const [mx, my] = house ? [sum[0] / sum[2], sum[1] / sum[2]] : at.mass;
+    return { x: x + mx, high: up + ground - my, q: pose.q, feet: feet.map((ball) => x + ball.frame.at(ball.c)[0]), low: up + ground - Math.max(...feet.flatMap((ball) => ball.silhouette().map(([, y]) => y))) };
+  };
+  const N = 24, air = Array.from({ length: N + 1 }, (_, i) => seen(START + 1e-6 + ((long - 2e-6) * i) / N)), [a, b] = [air[0], air[N]];
+  const off = Math.max(...air.map(({ x, high }, i) => { const u = i / N; return Math.hypot(x - (a.x + (b.x - a.x) * u), high - (a.high + (b.high - a.high) * u + (G / 2) * long * long * u * (1 - u))); }));
+  check(off < 1, `${id}: the middle of its mass leaves its free fall by ${off.toFixed(1)} units`);
+  const speeds = air.slice(1).map(({ q }, i) => (Math.hypot(...quat.log(quat.mul(q, quat.back(air[i].q)))) * N) / long), [least, most] = [Math.min(...speeds), Math.max(...speeds)];
+  check(least > 300 && most / least < 1.01, `${id}: turns at ${Math.round(least)} to ${Math.round(most)} degrees a second in the air`);
+  if (!house) continue;
+  check(air.every(({ low }) => low > -1), `${id}: a foot goes through the ground in the air`);
+  for (const [from, to] of [[START - 0.6, START], [jump.lands, jump.rests]]) {
+    const stood = Array.from({ length: 13 }, (_, i) => seen(from + ((to - from) * i) / 12)), slip = Math.max(...stood.map(({ feet }) => Math.max(...feet.map((x, i) => Math.abs(x - stood[0].feet[i])))));
+    check(slip < 1 && stood.every(({ low }) => Math.abs(low) < 1.5), `${id}: its feet slide by ${slip.toFixed(1)} units, or leave the ground, from ${from.toFixed(2)} s`);
+  }
+  const hung = PF.physics.loosen(id, jump), late = hung(jump.lands + 0.4), swings = (get) => { // The peaks after the landing, each on the other side of rest from the last.
+    const peaks = []; let peak = 0;
+    for (let t = jump.lands; t < jump.lands + 2.5; t += 1 / 60) { const v = get(hung(t)); if (v * peak < 0) { peaks.push(Math.abs(peak)); peak = 0; } if (Math.abs(v) > Math.abs(peak)) peak = v; }
+    return peaks.filter((v) => v > 1).length;
+  };
+  if (PF.specs[id].ears !== null) check(swings(({ ears }) => ears.L[1]) >= 2, `${id}: its ears do not swing past their rest after a landing`);
+  if (PF.specs[id].tail !== null) check(swings(({ tail }) => tail.pitch) >= 2, `${id}: its tail does not swing past its rest after a landing`);
+  const still = hung(jump.lands + 5), again = PF.physics.loosen(id, jump);
+  check(Math.abs(still.ears?.L[1] ?? 0) < 0.5 && Math.abs(still.tail?.pitch ?? 0) < 0.5, `${id}: still swings five seconds after a landing`);
+  again(START);
+  check(JSON.stringify(again(jump.lands + 0.4)) === JSON.stringify(late), `${id}: hangs differently when a film is shot in another order`);
+}
+
 // The sculpting fields: every one of them, on friends that belong to nobody, from any side and with any feeling.
 if (!named.length || named.includes(PF.cast.host)) {
   const { Ball, space: { Frame } } = PF, palette = { fur: '#8b97a8', white: '#efeef3', iris: '#c98a1f', blush: '#f0b9b3', ink: '#33313a' };
@@ -282,14 +319,14 @@ if (PF.specs.claude) {
   const node = () => {
     const own = {}, n = {
       children: [], get childElementCount() { return n.children.length; }, get firstElementChild() { return n.children[0]; }, get lastElementChild() { return n.children[n.children.length - 1]; },
-      set innerHTML(text) { n.children = (text.match(/<[a-z]+/gi) || []).map(node); }, appendChild: (c) => { c.up = n; n.children.push(c); return c; },
-      insertBefore: (c, at) => { n.children.splice(n.children.indexOf(c), 1); n.children.splice(n.children.indexOf(at), 0, c); }, remove: () => n.up.children.splice(n.up.children.indexOf(n), 1),
+      set innerHTML(text) { n.children = (text.match(/<[a-z]+/gi) || []).map(node); }, appendChild: (c) => { c.parentNode = n; n.children.push(c); return c; },
+      insertBefore: (c, at) => { n.children.splice(n.children.indexOf(c), 1); n.children.splice(n.children.indexOf(at), 0, c); }, remove: () => n.parentNode.children.splice(n.parentNode.children.indexOf(n), 1),
       getAttribute: (k) => own[k] ?? null, setAttribute: (k, v) => { own[k] = String(v); }, removeAttribute: (k) => { delete own[k]; },
     };
     return n;
   };
   globalThis.document = { createElementNS: node };
-  const scene = Object.assign(Object.create(PF.Scene.prototype), { width: 1000, height: 600, rule: 500, unit: 0.8, focus: 1200, actors: {}, camera: {}, set: node(), id: 'test' });
+  const scene = Object.assign(Object.create(PF.Scene.prototype), { width: 1000, height: 600, rule: 500, unit: 0.8, focus: 1200, actors: {}, camera: {}, set: node(), ground: node(), id: 'test' });
   const friend = { palette: { fur: '#8b97a8', iris: '#c98a1f', blush: '#f0b9b3' } }, placed = (name) => scene.actors[name].getAttribute('transform').match(/-?[\d.]+/g).map(Number);
   const near = (p, q) => p.every((v, i) => Math.abs(v - q[i]) < 0.02);
   check(near(Object.values(scene.at({ x: 100, up: 50 })), [580, 460, 0.8]), 'scene: a point is not where it was without a camera');
@@ -308,6 +345,14 @@ if (PF.specs.claude) {
   check(scene.actors.a.figure === figure && scene.set.children.length === 1, 'scene: a friend that only moves is drawn again, or one that left is still there');
   scene.draw({ a: { friend, x: 40, pose: { squash: 0.1 } } });
   check(near(placed('a'), [532, 500 - ground * 0.72, 0.84, 0.72]), 'scene: a friend that is squashed leaves the ground');
+  // Its contact is under it, shorter as it leaves the ground and gone before it is a hand's breadth up; the ground may be higher, or have none.
+  scene.actors = {}; scene.set = node();
+  const strokes = (actor) => { scene.draw({ a: { friend, x: 40, ...actor } }); return [...(scene.ground.getAttribute('d') || '').matchAll(/M([-\d.]+) ([-\d.]+)l([-\d.]+) ([-\d.]+)/g)].map((m) => m.slice(1).map(Number)); };
+  const pressed = (list) => list.reduce((sum, [, , dx, dy]) => sum + Math.hypot(dx, dy), 0), down = strokes({ pose: { stand: 1 } }), [l, , r] = PF.figure(friend, { stand: 1, tail: { roll: 0 } }).box;
+  check(down.length > 5 && down.every(([sx, sy]) => sx > 532 + l * 0.8 && sx < 532 + r * 0.8 && Math.abs(sy - 500) < 2), 'scene: the contact of a friend is not under it, on the ground');
+  const lifted = [0, 6, 12, 18, 24].map((up) => pressed(strokes({ up, pose: { stand: 1 } })));
+  check(lifted.every((v, i) => !i || v < lifted[i - 1] || v === 0) && lifted[4] === 0, `scene: a contact does not fade as a friend leaves the ground (${lifted.map(Math.round)})`);
+  check(pressed(strokes({ up: 60, floor: 60, pose: { stand: 1 } })) > lifted[0] * 0.8 && !strokes({ floor: null }).length, 'scene: a contact is not on the floor it is given');
   delete globalThis.document;
 }
 
