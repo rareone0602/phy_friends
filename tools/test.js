@@ -562,6 +562,15 @@ if (PF.specs.claude) {
     if (process.env.SAY) console.log(id, desk, beside);
   }
 
+  // `demos/ruled_sea.html`: everybody in the cast has a boat, in colors of their own palette, and a line in a hand that nobody else has.
+  if (present.includes('phy')) {
+    for (const file of ['sea.js', 'fleet.js']) require(path.join(ROOT, 'demos/ruled_sea', file));
+    const { FLEET, HANDS } = globalThis.RuledSea, fleet = Object.entries(FLEET);
+    check(Object.keys(FLEET).sort().join() === [...PF.cast.order].sort().join(), 'ruled sea: the fleet is not the cast');
+    check(new Set(fleet.map(([, { hand }]) => hand)).size === fleet.length && fleet.every(([, { hand }]) => HANDS.includes(hand)), 'ruled sea: two friends have one hand, or a hand is unknown');
+    for (const id of present) check([FLEET[id]?.ink, FLEET[id]?.sheet].every((name) => PF.specOf(id).palette[name]), `ruled sea: a color of ${id}'s boat is not in the palette`);
+  }
+
   // `demos/stress_test.html`, a film with five friends in it, by the measures of a body and of one camera: its own script, run with as much of a page as it needs.
   // Whoever has no foot on the ground is on a flight or a hold; there the mass falls freely and the friend turns at one speed; a foot that is down stays where it is, no arm is drawn out,
   // whoever stands is drawn on their spot of the paper, and strangers keep a strip of it between them.

@@ -347,7 +347,8 @@ up to a quarter wider at the root.
 
 `PhyFriends.figure(id, pose)` returns `{ items, ground, at, frame, parts, box, solids }`; `parts` are
 the solids themselves, for the workings, and `frame` is the trunk's: `frame.at(point)` puts a
-point of the friend's own in the picture, and `frame.of(point)` takes one back. A pose is a plain
+point of the friend's own in the picture, and `frame.of(point)` takes one back. An item of an
+eye says `eye: true`, for a set that is dark but for eyes (`demos/ruled_sea.html`). A pose is a plain
 object and every field is optional; `L` is the friend's own left, and the numbers
 of both sides are given as for `L`.
 
