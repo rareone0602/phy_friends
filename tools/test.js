@@ -231,10 +231,11 @@ for (const id of present.filter((id) => PF.specs[id].kind !== 'block')) for (con
 
 // On foot: whoever gets up leans until its weight is over its feet, and only then do the legs push; a foot that is down does not slide until it is
 // lifted, whether its friend sets off, goes on, stops, turns, stands up or sits down; and what it carries is between its paws, in front of all that it wears.
-for (const id of present.filter((id) => PF.specs[id].kind !== 'block')) {
-  const TAKES = 3.1, wide = 33, UP = [0.4, 1.4], DOWN = [5.7, 6.7], keys = [[0, { x: -150, yaw: 32, sits: true }], [UP[0], {}], [UP[1], { sits: false }], [2.6, { x: 40, yaw: 66 }], [3.7, {}], [DOWN[0], { x: -150, yaw: -26 }], [DOWN[1], { sits: true }]];
-  const way = PF.motion.walk(id, keys, { takes: { at: TAKES, up: 67, wide } }), { steps } = way;
-  const stood = (t) => { const actor = way(t); return { ...actor, z: way.deep(t), ...PF.stance(id, actor.pose) }; };
+/** A friend at a time of its walk, with where its limbs are. */
+const stoodOn = (id, way) => (t) => { const actor = way(t); return { ...actor, z: way.deep(t), ...PF.stance(id, actor.pose) }; };
+/** How far a foot that is down slides at the most in a walk, how far it is off the ground, and how low the lowest of those in the air goes. */
+function footing(id, way) {
+  const stood = stoodOn(id, way), { steps } = way;
   /** The spot of a sole that is lowest, and where it is in the set: across, over the ground and near. */
   const spot = ({ soles }, name) => { const { frame: { m }, r } = soles[name], size = Math.hypot(...r.map((v, i) => v * m[1][i])); return r.map((v, i) => (v * v * m[1][i]) / size); };
   const put = ({ x, z, ground, soles }, name, by) => { const { frame, c } = soles[name], p = frame.at(c.map((v, i) => v + by[i])); return [x + p[0], ground - p[1], z + p[2]]; };
@@ -249,7 +250,17 @@ for (const id of present.filter((id) => PF.specs[id].kind !== 'block')) {
     }
     slip = Math.max(slip, far);
   });
+  return { slip, off, low };
+}
+for (const id of present.filter((id) => PF.specs[id].kind !== 'block')) {
+  const TAKES = 3.1, wide = 33, UP = [0.4, 1.4], DOWN = [5.7, 6.7], keys = [[0, { x: -150, yaw: 32, sits: true }], [UP[0], {}], [UP[1], { sits: false }], [2.6, { x: 40, yaw: 66 }], [3.7, {}], [DOWN[0], { x: -150, yaw: -26 }], [DOWN[1], { sits: true }]];
+  const way = PF.motion.walk(id, keys, { takes: { at: TAKES, up: 67, wide } }), { steps } = way;
+  const stood = stoodOn(id, way), { slip, off, low } = footing(id, way);
   check(slip < 0.5 && off < 1.6, `${id}: a foot that is down slides by ${slip.toFixed(2)} units, or is ${off.toFixed(2)} off the ground`); // Seated, a foot rests a hair above the ground, where its spec has it.
+  for (const [x, z] of [[20, 160], [-110, -120]]) { // Towards the reader and away, for a camera that goes round.
+    const over = PF.motion.walk(id, [[0, { x: 0, z: 0 }], [2.4, { x, z, yaw: 0 }]]), { slip } = footing(id, over), end = over(2.4), way = over(1.2).pose.yaw - Math.atan2(x, z) / (Math.PI / 180);
+    check(slip < 0.5 && Math.hypot(end.x - x, end.z - z) < 8 && Math.abs(Math.sin((way * Math.PI) / 360)) < 0.01, `${id}: slides by ${slip.toFixed(2)} units on its way to ${x}, ${z}, does not face it, or ends at ${end.x.toFixed(0)}, ${end.z.toFixed(0)}`);
+  }
   check(low > 5, `${id}: a foot goes to its next place only ${low.toFixed(1)} units over the ground`);
 
   const leg = (pose, name) => lengthOf(PF.figure(id, pose).parts[`leg${name}`].tube), rest = leg({ stand: 1 }, 'L');
@@ -482,6 +493,60 @@ if (PF.specs.claude) {
   const lifted = [0, 6, 12, 18, 24].map((up) => pressed(strokes({ up, pose: { stand: 1 } })));
   check(lifted.every((v, i) => !i || v < lifted[i - 1] || v === 0) && lifted[4] === 0, `scene: a contact does not fade as a friend leaves the ground (${lifted.map(Math.round)})`);
   check(pressed(strokes({ up: 60, floor: 60, pose: { stand: 1 } })) > lifted[0] * 0.8 && !strokes({ floor: null }).length, 'scene: a contact is not on the floor it is given');
+
+  // A camera that goes round has one rotation for the ground, the friends and the props. So whatever stands on a spot of the ground is drawn on it from every side, seated or on its feet.
+  const VIEWS = [0, 40, 90, 135, 180, 230, 305].flatMap((yaw) => [-18, 0, 20, 48].map((pitch) => ({ x: 10, up: 60, z: 40, yaw, pitch, zoom: 1.2 })));
+  const onSheet = (name, [px, py]) => { const [left, top, wide, tall] = placed(name); return [left + px * wide, top + py * tall]; };
+  scene.actors = {}; scene.set = node();
+  for (const id of present) {
+    let [off, worst] = [0, ''];
+    for (const pose of [{}, { stand: 1, yaw: 25 }]) for (const camera of VIEWS) {
+      const { soles, ground } = PF.specs[id].kind === 'block' ? { soles: {}, ground: PF.figure(id).ground } : PF.stance(id, pose), place = { x: -30, z: 24 };
+      scene.camera = camera; scene.draw({ [id]: { ...place, pose } });
+      const spots = [[[0, ground, 0], PF.space.turn(scene.view, [0, ground, 0])], ...Object.entries(soles).map(([name, { frame, c, r }]) => { const { ball } = scene.actors[id].figure.parts[`foot${name}`], sole = [c[0], c[1] + r[1], c[2]]; return [frame.at(sole), ball.frame.at(sole)]; })];
+      for (const [[x, y, z], drawn] of spots) {
+        const there = scene.at({ x: place.x + x, up: ground - y, z: place.z + z }), [sx, sy] = onSheet(id, drawn), far = Math.hypot(sx - there.x, sy - there.y) / there.k;
+        if (far > off) [off, worst] = [far, `yaw ${camera.yaw}, pitch ${camera.pitch}`];
+      }
+    }
+    check(off < 0.02, `${id}: stands ${off.toFixed(3)} units off its spot of the ground at ${worst}`);
+  }
+  // Its contact goes round with it: every stroke starts on the ground beside its feet.
+  scene.actors = {}; scene.set = node();
+  for (const camera of VIEWS.filter(({ pitch }) => pitch)) {
+    scene.camera = camera;
+    const from = strokes({ z: 30, tail: null, pose: { stand: 1 } }), { x, y, k } = scene.at({ x: 40, z: 30 }), [[a, , b], [c, , d]] = scene.view, by = a * d - b * c;
+    const spots = from.map(([sx, sy]) => [(sx - x) / k, (sy - y) / k]).map(([u, v]) => [(u * d - v * b) / by, (v * a - u * c) / by]), wide = Math.max(...spots.map(([across]) => Math.abs(across))), deep = Math.max(...spots.map(([, near]) => Math.abs(near)));
+    check(from.length > 5 && wide < 50 && deep < 50, `scene: ${from.length} strokes of a contact, up to ${wide.toFixed(0)} units across and ${deep.toFixed(0)} deep from whoever stands there, at yaw ${camera.yaw}, pitch ${camera.pitch}`);
+  }
+
+  // All the way round a friend, from above and from below, whatever is nearer is over the rest. At a desk, where paws lie on things and legs are under them, next to
+  // nothing is covered by what is behind it; and a thing that stands clear of a friend changes places with each part of it where the two are as near as each other.
+  for (const id of ['phy', 'howdi', 'yuda', 'yuanyuan', 'terry'].filter((id) => present.includes(id))) {
+    /** Goes round, and says how much of what the friend shares with the things is the wrong way round, and by how many units in the worst pair of any size. */
+    const round = (step, pitches, pose, things) => {
+      let [all, wrong, most, worst] = [0, 0, 0, 'nothing'];
+      const names = Object.keys(things);
+      for (const pitch of pitches) for (let yaw = 0; yaw < 360; yaw += step) {
+        scene.camera = { yaw, pitch };
+        scene.draw({ [id]: { pose }, ...Object.fromEntries(names.map((name) => [name, { on: [id], floor: null, ...things[name] }])) });
+        const group = scene.actors[id], layers = PF.order.merged(group.figure, group.things).filter(({ items }) => items.length), whose = ({ body }) => (body === 'holder' ? null : names[parseInt(body, 10)]);
+        layers.forEach((low, i) => layers.slice(i + 1).forEach((over) => {
+          const found = whose(low) !== whose(over) && PF.order.ahead(low, over);
+          if (!found) return;
+          all += found.area;
+          if (found.by > 3) wrong += found.area;
+          if (found.area > 60 && found.by > most) [most, worst] = [found.by, `the ${whose(over) || over.name} over the ${whose(low) || low.name} at yaw ${yaw}, pitch ${pitch}`];
+        }));
+      }
+      return { share: (100 * wrong) / all, most, worst };
+    };
+    const desk = round(15, [-18, 0, 20, 45], { arms: { L: { to: [46, 70, 66] }, R: { to: [36, 71, 70] } } }, { desk: { z: 104 }, books: { x: -94, up: 50, z: 104 }, lamp: { x: 112, up: 50, z: 92 }, cup: { x: 50, up: 50, z: 98, pose: { yaw: -50 } } });
+    check(desk.share < 0.3, `${id}: at a desk, ${desk.share.toFixed(2)}% of what it and the things share is covered by the one behind, such as ${desk.worst}`);
+    const beside = round(5, [-16, 12, 40], { stand: 1 }, { books: { x: 100, up: 30 } });
+    check(beside.most < 8, `${id}: what stands beside it changes places with it ${beside.most.toFixed(1)} units late: ${beside.worst}`);
+    if (process.env.SAY) console.log(id, desk, beside);
+  }
   delete globalThis.document;
 }
 

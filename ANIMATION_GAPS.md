@@ -158,8 +158,9 @@ depth, and arms that rise.
   slow tilt or a tumble that is a small pop, at the chin or where an arm crosses the ruff.
 - What a friend holds is sorted among its parts, but two friends still sort whole, so
   nobody can be hugged.
-- `walk` goes to and fro along a line. Depth is not yet one space: the sheet has a camera and
-  each friend another, so nobody walks towards the reader.
+- Only a scene whose camera has a `yaw` or a `pitch` is one space, with one rotation for the ground, the friends and the props
+  and `walk` going any way over the floor. The films here keep the older camera, in which each friend is seen from straight in front.
+- The camera that goes round has no perspective: nothing is larger for being nearer.
 - Limbs have no hands that close, and a foot is one ball. The tail bends but does
   not whip: it has no wave running along it.
 - `main` has much this branch has not: reactions that play by themselves, stroking,

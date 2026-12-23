@@ -34,13 +34,13 @@ a page that uses it has a tag for it after that one. Everything up to `cast.js`,
 | `paint.js` | the pencil filter, the paper cutout, stills and living drawings |
 | `motion.js` | what lies between one pose and the next: keys, tumbles, flights, holding on, going about on foot, gaits, what trails behind |
 | `physics.js` | optional, and not in `load.js`: friends with a weight, that can be lifted, dropped, spun and rolled |
-| `scene.js` | several friends on one sheet, each at its depth, with what they hold |
+| `scene.js` | several friends on one sheet, each at its depth, with what they hold, and the camera that looks at them |
 | `workings.js` | the construction: a figure's balls, spines and cups as lines, for the blue pencil |
 | `live.js` | looking, blinking, hi, turning by hand |
 | `wave.js` | a Mexican wave: one leap, shared out along a line of living friends |
 
-`props.js` (a balloon, a cake, a candle, a gramophone, a cup, a stool) is not among them: a page
-that wants it loads it after `load.js`.
+`props.js` (a balloon, a cake, a candle, a gramophone, a cup, a stool, a desk, a lamp, books, a pencil) is not among them: a page
+that wants it loads it after `load.js`. `PhyFriends.steaming(spec, t, high)` is a cup, or anything else that is hot, with steam over it.
 
 ## Head space
 
@@ -372,12 +372,12 @@ eye, -1 its right), and `laptop` from 0, put away, to 1, open. An arm is a stub,
 stretches to one and a half times its length at most.
 
 A prop with corners is a block too: `{ kind: 'block', ground, palette, boxes }`, each box
-`{ at, size, fill, axis, joint, pivot, marks }`, lit on the two faces across its `axis`
+`{ at, size, fill, axis, joint, pivot, taper, marks }`, lit on the two faces across its `axis`
 (2, front and back, unless given) and in the one shade on the rest. A box with a `joint`
 turns about its `pivot` by `pose.joints[name]`, as a laptop's lid does, and its middle is
 among the places under that name. A mark is an outline or a `line` on one lit face (`side`
 1 the front, -1 the back). `soft` rounds the corners: 0.17 for Claude, 0.06 for a prop, and a box may
-have its own, up to 1 for a round one, a cup or the seat of a stool. A box with a `path` and an `r` in place of a `size` is a tube along it: a handle, a leg.
+have its own, up to 1 for a round one, a cup or the seat of a stool. With a `taper` its back face is that share as wide (a lampshade). A box with a `path` and an `r` in place of a `size` is a tube along it: a handle, a leg.
 
 A leg asked to reach further than it is long stretches, as a plush one does. An arm does so up to one and a
 half times its length and no more: its shoulder gives first, by 18 units at most, and then the hand stops short. A paw stays out of the head.
@@ -392,7 +392,9 @@ friend without the locks of its coat: what it rests and rolls on.
 the trunk with its clothes, grow out of one another, and keep the order of their keys. Any other two
 are compared at 25 places of what they share of the picture, and the nearer on average covers the other. Where they are
 about as near (12 units, or 24 between a limb and its trunk) their keys decide, so a leg comes out from under the trunk when a friend
-stands and lies along it when it sits. When three cover one another in a ring, the pair with the least at stake gives way. The
+stands and lies along it when it sits. When three cover one another in a ring, the pair with the least at stake gives way.
+A thing that no one part holds (`on: ['phy']` alone), a table or a cup between two paws, is not part of anybody, so depth alone decides for it, without those
+12 units, and it has eight times as much at stake: it lies between a hand and a knee, and changes places with each as the two are as near as each other. The
 tail lies before the whole head or behind it, never in among its fur, ears and
 hair. No order is written down for a view, so a friend may be turned any way at
 all. A wrap seen from below is a ring, with the trunk coming out of it: `steep` on
@@ -413,7 +415,7 @@ film can be shot in any order.
 | `arc(t, a, b, height)`, `leap(a, b, shape)` | the rise of a leap from a to b, and, as a function of time, what the body does in one, with `shape` its pose in the air |
 | `flight(id, { at, from, to, rise, yaw, spin, shape, act })` | a whole jump, turning or not, as a function of time: `{ x, up, pose }` for `Scene.draw` |
 | `hold(id, { hand, at, lets, x, yaw, drift, squirm, shape, act })` | the same for a friend that takes hold of something, is lifted by it and lets go: `{ x, up, pose, weight }` |
-| `walk(id, [[t, { x, yaw, sits }], ...], { takes, act })` | a friend about the house: it gets up, walks, turns, stops, takes a thing in both hands and sits down, as a function of time: `{ x, up, pose }` |
+| `walk(id, [[t, { x, z, yaw, sits }], ...], { takes, act })` | a friend about the house: it gets up, walks, turns, stops, takes a thing in both hands and sits down, as a function of time: `{ x, up, pose }`, and `z` if a key has one |
 | `blend(a, b, k)`, `layer(a, b, ...)` | poses crossed, and poses laid over one another |
 | `gait(gone, { stride, down, bounce, share })` | a run or a skip, with no beginning and no end: legs, arms, trunk and rise by the distance gone; `down` under a half leaves the ground |
 | `trail(speed, spin)` | ears and tail held back by the air, for one that keeps no springs |
@@ -442,6 +444,7 @@ keys say, and leans into its speeding up and its slowing down. Getting up is the
 until the middle of its mass is between its heels and its toes, draws its feet in, pushes, goes a little past its height and comes back; sitting down is the other way round.
 With `takes: { at, up, wide }` it bends its knees until its arms reach a thing `wide` across and `up` off the floor, has a paw on each side of it at `at`,
 and carries it from there on, as near the chest as its own ruff or scarf allows; its arms no longer swing. `walk.thing(t)` is where the thing is, `walk.steps` are the steps.
+With a `z` in any of its keys a friend goes any way over the floor and faces where it goes, for a camera that goes round; without one it goes to and fro across the sheet, three quarters turned, so that its face stays in view.
 
 `new PhyFriends.Scene(host, { width, height, rule, unit })` draws a frame with
 `draw({ name: { friend, pose, x, up, z, size, pin } })`. What is nearer is larger,
@@ -449,14 +452,22 @@ lower and in front. `pin: 'handR'` puts that place of the friend at `x, up`, and
 the rest hangs from it; so does a point `[x, y, z]` of its own. `over` counts an actor as
 so much nearer when it is decided who covers whom, and an actor of `items` is drawn as it
 is, in the sheet's pixels: a line across the sheet, say. `scene.camera = { x, up, zoom }`
-puts that point of the set in the middle of the front rule and closes in on it. A pose's
+puts that point of the set in the middle of the front rule and closes in on it. With a `yaw` or a `pitch`, in degrees, it goes round
+the point `{ x, up, z }`, to the right and up: `scene.camera = { up: 90, yaw: 30, pitch: 40 }`. A pose's
 `squash` flattens a friend on its feet. An actor whose pose has not changed is not drawn again.
 
 What a friend holds is an actor `on: ['phy', 'handL']`, held there by its feet or its `pin`; `on: ['phy']` leaves it at its own `x`, `up` and `z`, as a thing in both hands is. Either is drawn among the parts of the
 one that holds it, each by its depth: a string lies over the arm and the ear, and under the paw that is closed on it.
 
+**One rotation** serves the ground, the friends and the props once the camera has a `yaw` or a `pitch`. `scene.view` is that rotation, and
+`PhyFriends.figure(friend, pose, view)` is the friend seen by it, so what stands on a spot of the ground is drawn on it from every side, to a hundredth of a unit.
+The camera looks from far off through a long lens: nothing is larger for being nearer. `scene.at({ x, up, z })` is where any point of the set
+is on the sheet, `{ x, y, k, z }`, for a page that draws a floor. Without `yaw` and `pitch` a scene is what it was: what is nearer is larger and
+lower, and every friend is seen from straight in front. `demos/desk_diorama.html` is an example.
+
 **A contact** is the few strokes of graphite the scene draws on the sheet wherever a friend touches the ground, in the
-color of the sheet's text and under the friend. Each is shorter the further off the ground what is above it is, and
+color of the sheet's text and under the friend. Every ball, tube and box that comes near the ground has a patch of it, and the strokes start at the near edge of the patch, so they
+go round with the camera. Each is shorter the further off the ground what is above it is, and
 11 units up there are none, so a foot in the air has few or none and the one that carries the weight has its own. An actor's `floor` is how high the ground is under it (0), and `null` means no contact; with a `weight` under 1 the strokes are shorter.
 
 A prop is a friend with `body: null, eyes: null, blush: null`, or a block: a balloon is a

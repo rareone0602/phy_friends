@@ -61,10 +61,7 @@ const CUP = { up: 67, wide: 33 }, ABOVE = -13; // The middle of the cup on the s
 const NS = 'http://www.w3.org/2000/svg', asked = new URLSearchParams(location.search), filmed = asked.has('film');
 
 /** The cup, with two wisps over it for as long as it stands on the stool. */
-const steaming = (t) => {
-  const { cup } = PhyFriends.specs, high = 34 * (1 - smooth(TAKES - 0.5, TAKES + 0.1, t));
-  return high < 4 ? cup : { ...cup, palette: { ...cup.palette, steam: '#b5aea6' }, boxes: [...cup.boxes, ...[-6, 6].map((x) => ({ path: [0, 1, 2, 3, 4].map((i) => [x + 3.4 * Math.sin(i * 1.7 - t * 2.4 + x), -42 - (high * i) / 4, 0]), r: 1.5, fill: 'steam' }))] };
-};
+const steaming = (t) => PhyFriends.steaming(PhyFriends.specs.cup, t, 34 * (1 - smooth(TAKES - 0.5, TAKES + 0.1, t)));
 
 /** All that happens to a friend: `take(t)` is where it is and how, `cup(t)` and `stool` are actors, and `mass(t)` is the middle of its weight. */
 function storyOf(id) {
