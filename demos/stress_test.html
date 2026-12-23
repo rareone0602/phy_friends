@@ -174,7 +174,7 @@ const terry = {
 };
 
 const sway = (t) => swing(t - GRAB, { by: 13, every: 1.45, fades: 2.6 });
-const REACH = [82, -60, 18];
+const REACH = 'hold';
 const phy = {
   yaw: (t) => mix(facing(t, 0, track([0, -24], [2.9, -24], [3.4, 24])(t), -405), -356, smooth(7.58, 7.84, t)),
   way: (t) => ({ ...ring(0, t), up: running(t, 0).up, q: quat.from({ yaw: phy.yaw(t) }) }),
@@ -214,7 +214,7 @@ function seek(t) {
     const at = one.way(t), was = one.way(t - 1 / FPS), moves = at.q.some((v, k) => Math.abs(v - was.q[k]) > 1e-4) || at.x !== was.x || at.up !== was.up || (id === 'phy' && t >= GRAB);
     actors[id] = { ...at, pose: one.pose(moves ? t : Math.max(0, Math.floor(t * FPS + 0.1 + i / 5) / FPS)) };
   });
-  if (t >= GRAB) Object.assign(actors.phy, end, { pin: 'handL' });
+  if (t >= GRAB) { Object.assign(actors.phy, end, { pin: 'handL' }); Object.assign(actors.balloon, { on: ['phy', 'handL'] }); }
   scene.draw(actors);
   const shown = smooth(10.8, 11.2, t).toFixed(2);
   if (roll.shown !== shown) roll.style.opacity = roll.shown = shown;

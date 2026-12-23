@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..'), LIB = path.join(ROOT, 'lib/fwiends');
-for (const part of ['color', 'space', 'contour', 'ball', 'fur', 'tube', 'sheet', 'face', 'figure', 'block', 'cast', 'paint', 'motion', 'physics', 'scene', 'workings', 'wave']) require(path.join(LIB, 'src', part));
+for (const part of ['color', 'space', 'contour', 'ball', 'fur', 'tube', 'sheet', 'face', 'order', 'figure', 'block', 'cast', 'paint', 'motion', 'physics', 'scene', 'workings', 'wave']) require(path.join(LIB, 'src', part));
 require(path.join(LIB, 'characters/cast.js'));
 const PF = globalThis.PhyFriends;
 
@@ -180,6 +180,64 @@ for (const id of present) {
   check(Math.abs(still.ears?.L[1] ?? 0) < 0.5 && Math.abs(still.tail?.pitch ?? 0) < 0.5, `${id}: still swings five seconds after a landing`);
   again(START);
   check(JSON.stringify(again(jump.lands + 0.4)) === JSON.stringify(late), `${id}: hangs differently when a film is shot in another order`);
+}
+
+// An arm that reaches, waves or holds is no noodle: with all that its shoulder gives, it is never much longer than at rest.
+// Whoever holds something is moved by the hand, which stays where that is; the ground has none of the weight once the feet have left it.
+const lengthOf = ({ spine }) => spine.slice(1).reduce((sum, p, i) => sum + Math.hypot(...p.map((v, k) => v - spine[i][k])), 0);
+for (const id of present.filter((id) => PF.specs[id].kind !== 'block')) {
+  const arm = (side, pose) => lengthOf(PF.figure(id, { stand: 1, ...pose }).parts[`arm${side}`].tube);
+  for (const side of ['L', 'R']) for (const to of [...Object.keys(PF.ARMS), [103, 4, 12], [104, -46, 34], [80, -80, 20], [40, 104, 44], [200, 60, 0]]) for (const pose of [{}, { head: { pitch: 28, yaw: 20 } }]) {
+    const long = arm(side, { ...pose, arms: { [side]: { to } } }) / arm(side, pose);
+    check(long < 1.55, `${id}: arm ${side} stretches to ${long.toFixed(2)} times its length on its way to ${to}`);
+  }
+  const drift = (t) => [60 * PF.space.smooth(1, 4, t), 140 * PF.space.smooth(1, 3, t)], held = PF.motion.hold(id, { at: 1, lets: 3.4, drift }), { at, lifts, lets, lands } = held;
+  let [off, long] = [0, 0];
+  for (let i = 0; i <= 30; i++) {
+    const t = at + ((lets - at) * i) / 30, { x, up, pose } = held(t), { ground, at: { handR: [hx, hy] }, parts } = PF.figure(id, pose), [px, py] = held.held(t);
+    off = Math.max(off, Math.hypot(x + hx - px, up + ground - hy - py)); long = Math.max(long, lengthOf(parts.armR.tube) / arm('R'));
+  }
+  check(off < 0.01 && long < 1.55, `${id}: holds on with a hand ${off.toFixed(2)} units off, at the end of an arm of ${long.toFixed(2)} times its length`);
+  check(held(at).weight === 1 && held(lifts + 0.01).weight === 0 && lands > lets && held(lands).weight === 1, `${id}: hangs in the air with weight on the ground, or stands with none`);
+}
+
+// What is clearly nearer covers what is behind it, however a friend is turned and tilted and with a hand up or not. So parts change places
+// only where they are about as near as each other, and none of them pops. (A tail goes before or behind the head as a whole.)
+const LIMB = /^(arm|leg)[LR]$/;
+for (const id of present.filter((id) => PF.specs[id].kind !== 'block')) {
+  let [all, wrong, worst] = [0, 0, ['nothing', 0]];
+  for (let yaw = -180; yaw < 180; yaw += 45) for (const pitch of [-35, 0, 35]) for (const arms of [{}, { R: { to: 'hold' } }]) {
+    const layers = PF.figure(id, { stand: 1, yaw, pitch, arms }).layers.filter(({ n, name }) => n && /^(head|body|tail|(arm|hand|leg|foot)[LR])$/.test(name));
+    layers.forEach((low, i) => layers.slice(i + 1).forEach((over) => {
+      if ((low.body === over.body && !LIMB.test(low.body)) || [low.name, over.name].sort().join() === 'head,tail') return;
+      const found = PF.order.ahead(low, over);
+      if (!found) return;
+      all += found.area;
+      if (found.by > 24) { wrong += found.area; if (found.area > worst[1]) worst = [`${over.name} over ${low.name} at yaw ${yaw}, pitch ${pitch}`, found.area]; }
+    }));
+  }
+  check(wrong < all * 0.01, `${id}: ${((100 * wrong) / all).toFixed(1)}% of what its parts share is covered by the one behind, such as ${worst[0]}`);
+}
+
+// A string goes over the arm and the ear of whoever holds it, and under the paw that is closed on it.
+for (const id of present.filter((id) => PF.specs[id].kind !== 'block')) for (const yaw of [0, 10, 20]) {
+  const thread = PF.figure({ palette: { fur: '#6b6470' }, body: null, eyes: null, blush: null, ground: 0, head: { c: [0, -150, 0], r: [40, 40, 40], cheeks: 0, muzzle: 0 }, extras: [{ on: 'head', path: [[0, -110, 0], [0, -55, 0], [0, 0, 0]], r: [1.5, 1.5], fill: 'fur' }] });
+  const figure = PF.figure(id, { stand: 1, yaw, head: { pitch: 20 }, arms: { R: { to: 'hold' } } }), drawn = PF.order.among(figure, [{ figure: thread, place: 'handR', at: figure.at.handR, scale: [1, 1, 1] }]);
+  let n = 0; const places = {}; for (const { name, n: many } of figure.layers) (places[name] ||= []).push(...figure.items.slice(n, n += many).map((item) => drawn.indexOf(item)));
+  const string = drawn.findLastIndex(({ by }) => by), over = (name) => !places[name]?.length || string > Math.max(...places[name]);
+  check(string > 0 && string < Math.min(...places.handR) && over('armR') && over('earR'), `${id}: the string in its hand is over the paw, or behind the arm or the ear, at yaw ${yaw}`);
+}
+
+// Nor does hair at the back of a head show on the cheeks of whoever looks up. (These two wear its color nowhere else.)
+const inside = ({ d }, [x, y]) => { // Whether a point is in a shape, as near as the corners of its curves tell.
+  let n = 0;
+  for (const loop of d.split(/(?=M)/).map(pointsOf)) loop.forEach(([, ax, ay], i) => { const [, bx, by] = loop[(i + 1) % loop.length]; if (ay <= y !== by <= y && ((bx - ax) * (y - ay)) / (by - ay) + ax > x) n += by > ay ? 1 : -1; });
+  return n !== 0;
+};
+for (const id of ['howdi', 'bardell'].filter((id) => present.includes(id))) for (const pitch of [20, 28, 36, 44]) {
+  const { items, parts: { head: { ball } } } = PF.figure(id, { stand: 1, head: { pitch } }), { fill } = PF.specs[id].hair, ink = PF.inks(PF.specs[id].palette), hair = [ink(fill), ink(`${fill}Shade`)];
+  const shown = [[60, 30], [60, 42], [70, 36]].flatMap(([lon, y]) => [ball.at(lon, y), ball.at(-lon, y)]).map(({ p }) => items.findLast((item) => item.fill && !item.clip && inside(item, ball.frame.at(p))));
+  check(!shown.some((item) => item && hair.includes(item.fill)), `${id}: the hair at the back of its head shows on its cheeks at a pitch of ${pitch}`);
 }
 
 // The sculpting fields: every one of them, on friends that belong to nobody, from any side and with any feeling.

@@ -27,13 +27,14 @@ a page that uses it has a tag for it after that one. Everything up to `cast.js`,
 | `tube.js` | limbs, tails, horns, tufts: a spine with radii; colored zones; marks on the side |
 | `sheet.js` | ears (cups open to the front) and flat plates |
 | `face.js` | eyes, nose, mouth, and the table of feelings |
-| `figure.js` | the skeleton, seated and standing; the parts; what covers what; the edges of shade |
+| `order.js` | what covers what: the parts of a friend, and of what it holds, by how near they are |
+| `figure.js` | the skeleton, seated and standing; the parts; the edges of shade |
 | `block.js` | figures of boxes: Claude, the one friend that is not a house figure, and props with corners |
 | `cast.js` | consent and who knows whom, over `characters/cast.js` |
 | `paint.js` | the pencil filter, the paper cutout, stills and living drawings |
-| `motion.js` | what lies between one pose and the next: keys, tumbles, flights, gaits, what trails behind |
+| `motion.js` | what lies between one pose and the next: keys, tumbles, flights, holding on, gaits, what trails behind |
 | `physics.js` | optional, and not in `load.js`: friends with a weight, that can be lifted, dropped, spun and rolled |
-| `scene.js` | several friends on one sheet, each at its depth |
+| `scene.js` | several friends on one sheet, each at its depth, with what they hold |
 | `workings.js` | the construction: a figure's balls, spines and cups as lines, for the blue pencil |
 | `live.js` | looking, blinking, hi, turning by hand |
 | `wave.js` | a Mexican wave: one leap, shared out along a line of living friends |
@@ -224,8 +225,8 @@ way: any of `shoulder elbow hand hip knee ankle: [x, y, z]` and `foot: { c, r }`
 - a plate, `at` and a `shape` or `points` about it, `face` (degrees outward), `lean`, `thick` (wings, a bow, a brim, a tie);
 - a wrap, `wrap: '<name of a ball>'`, `top`, `hem`, `proud` (a hat's band).
 
-`step` raises an extra over its neighbors, and `key` places one outright (the body is
-0, the neck 30, the head 100 to 116).
+`step` raises an extra over its neighbors, and `key` places one outright among all that is on
+the same head or trunk (the body is 0, the neck 30, the head 100 to 116).
 
 ## Sculpting
 
@@ -356,7 +357,7 @@ of both sides are given as for `L`.
 | `stand` | 0 sits, 1 stands |
 | `crouch`, `lean: { yaw, pitch, roll }` | the trunk sinks by so many units (less than 0 stretches) and leans from the hips. The feet stay where they are and the knees bend |
 | `head: { yaw, pitch, roll }`, `look: [x, y]` | on the neck, and the eyes |
-| `arms: { L, R }` | a named place (`up half cheeks chest`) or a point `[x, y, z]`, or `{ to, k }` for part of the way. The elbow follows |
+| `arms: { L, R }` | a named place (`hold up half cheeks chest`; `hold` is beside the head, with a string in it) or a point `[x, y, z]`, or `{ to, k }` for part of the way. The elbow follows, and the shoulder gives |
 | `legs: { L, R }` | the foot, moved `[out, down, forward, toes up]` from where it stands. The knee follows |
 | `ears` | degrees of droop, or `{ L: [droop, back], R }` |
 | `tail` | degrees of wag, or `{ yaw, pitch, roll, floor }`; it bends along its length, and along the ground if that is `floor` units under the feet |
@@ -377,17 +378,20 @@ turns about its `pivot` by `pose.joints[name]`, as a laptop's lid does, and its 
 among the places under that name. A mark is an outline or a `line` on one lit face (`side`
 1 the front, -1 the back). `soft` rounds the corners: 0.17 for Claude, 0.06 for a prop.
 
-A limb asked to reach further than it is long stretches, as a plush one does.
+A leg asked to reach further than it is long stretches, as a plush one does. An arm does so up to one and a
+half times its length and no more: its shoulder gives first, by 18 units at most, and then the hand stops short. A paw stays out of the head.
 `at` says where things are in the picture: `handL handR footL footR head crown
 scruff seat`, and the loose end of every named tube among the extras; a block has `handL
 handR head crown` and its joints. `box` is `[left, top, right, bottom]` round all of it, fur
 and tail, but not a feeling's pencil mark. `solids` are circles `[x, y, r]` whose hull is the
 friend without the locks of its coat: what it rests and rolls on.
 
-**What covers what** follows from which side of the neck we are on. The head and
-all that is on it lie over the trunk, and from further below than 20 degrees
-under it; each limb, the tail and each extra lies before or behind the trunk by
-its own depth in the picture, and a paw held up in front lies over the ruff. The
+**What covers what** is a matter of depth (`order.js`). A figure is a list of layers, each with a box and a
+`depth(x, y)`: how near its solid is over a point of the picture. The layers of one body, the head with all that is on it or
+the trunk with its clothes, grow out of one another, and keep the order of their keys. Any other two
+are compared at 25 places of what they share of the picture, and the nearer on average covers the other. Where they are
+about as near (12 units, or 24 between a limb and its trunk) their keys decide, so a leg comes out from under the trunk when a friend
+stands and lies along it when it sits. When three cover one another in a ring, the pair with the least at stake gives way. The
 tail lies before the whole head or behind it, never in among its fur, ears and
 hair. No order is written down for a view, so a friend may be turned any way at
 all. A wrap seen from below is a ring, with the trunk coming out of it: `steep` on
@@ -406,7 +410,8 @@ film can be shot in any order.
 | `poses([t, pose, ease], ...)` | whole poses keyed |
 | `moods(t, [[t, feel], ...], side)`, `blinks(t, ...times)` | feelings that cross, each with a mark that comes and goes; blinks |
 | `arc(t, a, b, height)`, `leap(a, b, shape)` | the rise of a leap from a to b, and, as a function of time, what the body does in one, with `shape` its pose in the air |
-| `flight(id, { at, from, to, rise, yaw, spin, shape })` | a whole jump, turning or not, as a function of time: `{ x, up, pose }` for `Scene.draw` |
+| `flight(id, { at, from, to, rise, yaw, spin, shape, act })` | a whole jump, turning or not, as a function of time: `{ x, up, pose }` for `Scene.draw` |
+| `hold(id, { hand, at, lets, x, yaw, drift, squirm, shape, act })` | the same for a friend that takes hold of something, is lifted by it and lets go: `{ x, up, pose, weight }` |
 | `blend(a, b, k)`, `layer(a, b, ...)` | poses crossed, and poses laid over one another |
 | `gait(gone, { stride, down, bounce, share })` | legs, arms, trunk and rise by the distance gone, with planted feet that do not slide; `down` under a half leaves the ground |
 | `trail(speed, spin)` | ears and tail held back by the air, for one that keeps no springs |
@@ -420,6 +425,13 @@ push to the last of the landing. The middle of the mass is the friend's own, in 
 (`PhyFriends.stance(id, pose)` gives it without drawing), so a tuck does not move the path, and planted feet stay where
 they are. The function has its times, `at`, `lands` and `rests`. Claude, who has no knees, is squashed instead. Nothing in the air
 speeds a turn up or slows it: `turns` is for turning on the ground, or on something that can turn a friend.
+`act(t)` is what the friend does of its own accord meanwhile, with its face, its head and its arms.
+
+**Holding on** is the other way round: a hand is where the thing it holds is, and the body follows. `drift(t)` is how far that
+thing has gone, `[across, up]`, from where the hand closes on it at `at`. The feet keep to their place while the friend goes
+up on its toes, and `weight` is the share of it that they still carry (the scene's contact gets shorter with it); after 18 units they
+leave the ground, and the friend hangs from the hand and swings. It lets go at the moment nearest to `lets` from which it lands upright, and
+goes on as a flight from there, as fast as it was going. `hold.held(t)` is where the hand is, and the times are `at`, `lifts`, `lets`, `lands` and `rests`.
 
 `new PhyFriends.Scene(host, { width, height, rule, unit })` draws a frame with
 `draw({ name: { friend, pose, x, up, z, size, pin } })`. What is nearer is larger,
@@ -430,9 +442,12 @@ is, in the sheet's pixels: a line across the sheet, say. `scene.camera = { x, up
 puts that point of the set in the middle of the front rule and closes in on it. A pose's
 `squash` flattens a friend on its feet. An actor whose pose has not changed is not drawn again.
 
+What a friend holds is an actor `on: ['phy', 'handL']`, held there by its feet or its `pin`. It is drawn among the parts of the
+one that holds it, each by its depth: a string lies over the arm and the ear, and under the paw that is closed on it.
+
 **A contact** is the few strokes of graphite the scene draws on the sheet wherever a friend touches the ground, in the
 color of the sheet's text and under the friend. Each is shorter the further off the ground what is above it is, and
-22 units up there are none. An actor's `floor` is how high the ground is under it (0), and `null` means no contact.
+22 units up there are none. An actor's `floor` is how high the ground is under it (0), and `null` means no contact; with a `weight` under 1 the strokes are shorter.
 
 A prop is a friend with `body: null, eyes: null, blush: null`, or a block: a balloon is a
 head with a string, a laptop two boxes and a joint. `demos/stress_test.html` is an example.

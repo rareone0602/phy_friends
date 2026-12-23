@@ -311,7 +311,8 @@ GAP = """(far) => {
   const around = (all) => ({ l: Math.min(...all.map((p) => p.l)), r: Math.max(...all.map((p) => p.r)), t: Math.min(...all.map((p) => p.t)), b: Math.max(...all.map((p) => p.b)) });
   const seen = Object.entries(film.scene.actors).map(([name, group]) => ({ group, id: cast.friends[group.friend] ? group.friend : name })).filter(({ id }) => cast.friends[id]).map(({ group, id }) => {
     const { a: k, d: tall, e, f } = group.transform.baseVal.consolidate().matrix;
-    const parts = [...group.lastElementChild.children].filter((path) => !path.hasAttribute('clip-path')).map((path) => {
+    const own = (path) => !path.hasAttribute('clip-path') && !path.hasAttribute('transform'); // Neither an edge of shade nor a part of what it holds.
+    const parts = [...group.lastElementChild.children].filter(own).map((path) => {
       const box = path.getBBox(), half = path.getAttribute('stroke-width') / 2;
       return { path, half, k, tall, e, f, l: e + k * (box.x - half), r: e + k * (box.x + box.width + half), t: f + tall * (box.y - half), b: f + tall * (box.y + box.height + half) };
     });

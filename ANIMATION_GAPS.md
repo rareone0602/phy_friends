@@ -154,10 +154,10 @@ depth, and arms that rise.
   a zone.
 - Wings are flat plates, so side on they are a sliver.
 
-- The head changes places with the trunk at one angle, 20 degrees from below. In a
-  slow tilt that is a small pop at the chin.
-- Whole friends sort by depth, never part by part, so nobody can hold a string
-  *between* the fingers or be hugged.
+- Two parts change places all at once where they are about as near as each other. In a
+  slow tilt or a tumble that is a small pop, at the chin or where an arm crosses the ruff.
+- What a friend holds is sorted among its parts, but two friends still sort whole, so
+  nobody can be hugged.
 - Limbs have no hands that close, and a foot is one ball. The tail bends but does
   not whip: it has no wave running along it.
 - `main` has much this branch has not: reactions that play by themselves, stroking,
