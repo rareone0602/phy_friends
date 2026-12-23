@@ -413,9 +413,11 @@ film can be shot in any order.
 | `poses([t, pose, ease], ...)` | whole poses keyed |
 | `moods(t, [[t, feel], ...], side)`, `blinks(t, ...times)` | feelings that cross, each with a mark that comes and goes; blinks |
 | `arc(t, a, b, height)`, `leap(a, b, shape)` | the rise of a leap from a to b, and, as a function of time, what the body does in one, with `shape` its pose in the air |
-| `flight(id, { at, from, to, rise, yaw, spin, shape, act })` | a whole jump, turning or not, as a function of time: `{ x, up, pose }` for `Scene.draw` |
-| `hold(id, { hand, at, lets, x, yaw, drift, squirm, shape, act })` | the same for a friend that takes hold of something, is lifted by it and lets go: `{ x, up, pose, weight }` |
+| `steady(f, by)` | a value over time as a steady hand would follow it, for a camera or a thing that drifts: the mean of `f` over `by` seconds before and after |
+| `flight(id, { at, from, to, rise, yaw, spin, shape, act })` | a whole jump, turning or not, as a function of time: `{ x, up, pose }` for `Scene.draw`, and `z` if `from` or `to` is `[x, z]` |
+| `hold(id, { hand, at, lets, x, z, yaw, drift, squirm, shape, act })` | the same for a friend that takes hold of something, is lifted by it and lets go: `{ x, up, pose, weight }` |
 | `walk(id, [[t, { x, z, yaw, sits }], ...], { takes, act })` | a friend about the house: it gets up, walks, turns, stops, takes a thing in both hands and sits down, as a function of time: `{ x, up, pose }`, and `z` if a key has one |
+| `relay([t, way, fade], ...)` | one of these after another, as a single way: each takes over at its time, from where the last one has come to rest |
 | `blend(a, b, k)`, `layer(a, b, ...)` | poses crossed, and poses laid over one another |
 | `gait(gone, { stride, down, bounce, share })` | a run or a skip, with no beginning and no end: legs, arms, trunk and rise by the distance gone; `down` under a half leaves the ground |
 | `trail(speed, spin)` | ears and tail held back by the air, for one that keeps no springs |
@@ -426,16 +428,18 @@ film can be shot in any order.
 speed and its turn; from there to the landing the middle of its mass falls freely, under the one `G`, and it
 turns at one rate; then the legs take both away again. `spin` is `[axis, degrees]`, in all, from the first
 push to the last of the landing. The middle of the mass is the friend's own, in the pose of that moment
-(`PhyFriends.stance(id, pose)` gives it without drawing, and where the feet, the soles and the shoulders are), so a tuck does not move the path, and planted feet stay where
-they are. The function has its times, `at`, `lands` and `rests`. Claude, who has no knees, is squashed instead. Nothing in the air
+(`PhyFriends.stance(id, pose)` gives it without drawing, and where the feet, the soles and the shoulders are), so a tuck does not move the path, and planted feet roll over the spots
+they stand on. The function has its times, `at`, `lands` and `rests`. Claude, who has no knees, is squashed instead. Nothing in the air
 speeds a turn up or slows it: `turns` is for turning on the ground, or on something that can turn a friend.
-`act(t)` is what the friend does of its own accord meanwhile, with its face, its head and its arms.
+`act(t)` is what the friend does of its own accord meanwhile, with its face, its head and its arms. What it feels goes in there too, not on top of the
+flight afterwards: a feeling moves the head and the paws, and those weigh something.
 
 **Holding on** is the other way round: a hand is where the thing it holds is, and the body follows. `drift(t)` is how far that
 thing has gone, `[across, up]`, from where the hand closes on it at `at`. The feet keep to their place while the friend goes
 up on its toes, and `weight` is the share of it that they still carry (the scene's contact gets shorter with it); after 18 units they
-leave the ground, and the friend hangs from the hand and swings. It lets go at the moment nearest to `lets` from which it lands upright, and
+leave the ground and keep clear of it, and the friend hangs from the hand and swings. It lets go at the moment nearest to `lets` from which it lands upright, and
 goes on as a flight from there, as fast as it was going. `hold.held(t)` is where the hand is, and the times are `at`, `lifts`, `lets`, `lands` and `rests`.
+With `lets` at `Infinity` it never lets go. A `z`, for where it stands, and a third value of `drift` take it over the floor, for a camera that goes round.
 
 **On foot** a friend goes by its steps, and the body comes after. `walk` first gives every step a place on the floor, no further
 from the last than a leg can reach, and a time. The foot that has come down there keeps to it: it rolls from the heel to the toes, so the spot of the sole
@@ -463,7 +467,8 @@ one that holds it, each by its depth: a string lies over the arm and the ear, an
 `PhyFriends.figure(friend, pose, view)` is the friend seen by it, so what stands on a spot of the ground is drawn on it from every side, to a hundredth of a unit.
 The camera looks from far off through a long lens: nothing is larger for being nearer. `scene.at({ x, up, z })` is where any point of the set
 is on the sheet, `{ x, y, k, z }`, for a page that draws a floor. Without `yaw` and `pitch` a scene is what it was: what is nearer is larger and
-lower, and every friend is seen from straight in front. `demos/desk_diorama.html` is an example.
+lower, and every friend is seen from straight in front. `scene.paper = { x: [left, right], z: [back, front], every, margin }` lays a sheet of ruled paper on the
+ground. `demos/desk_diorama.html` is an example with the camera in the reader's hand, and `demos/stress_test.html` one with a camera that follows a balloon.
 
 **A contact** is the few strokes of graphite the scene draws on the sheet wherever a friend touches the ground, in the
 color of the sheet's text and under the friend. Every ball, tube and box that comes near the ground has a patch of it, and the strokes start at the near edge of the patch, so they
@@ -471,7 +476,7 @@ go round with the camera. Each is shorter the further off the ground what is abo
 11 units up there are none, so a foot in the air has few or none and the one that carries the weight has its own. An actor's `floor` is how high the ground is under it (0), and `null` means no contact; with a `weight` under 1 the strokes are shorter.
 
 A prop is a friend with `body: null, eyes: null, blush: null`, or a block: a balloon is a
-head with a string, a laptop two boxes and a joint. `demos/stress_test.html` is an example.
+head with a string (`PhyFriends.balloon({ fill, long, slack })`, with its end at 0), a laptop two boxes and a joint.
 
 `tools/render.py film <name> <page>` shoots any page that offers `film = { duration, fps,
 size, keys, part, ready, seek(t), scene }`. With its `scene` there, the paper between
@@ -533,8 +538,11 @@ its path data. So little is written, and what does not change is not done twice:
 - **The horizon of a sculpted head** is looked for at every fourth angle first, with
   its heights read from a table, and into one scratch vector.
 - **The grain is a picture.** A living drawing starts with the noise itself and
-  changes to a picture of it, made once for each size (`Pencil`). A still keeps the
-  noise, so that its SVG stands alone.
+  changes to a picture of it, made once for each size (`Pencil`). The picture is an
+  `<image>` one sheet below the drawing, out of sight, that the filter moves up over it:
+  one the filter loads itself (`feImage`) goes to the graphics card anew for every
+  frame, and costs a large scene a third of its frame rate. A still keeps the noise, so that
+  its SVG stands alone.
 - **Elements are used again.** `repaint` sets only the attributes that have changed,
   and shapes cut by the same path share a clip. In a `Scene`, a friend that has not
   moved by a twentieth of a degree is not drawn.

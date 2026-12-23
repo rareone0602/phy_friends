@@ -147,8 +147,16 @@ for (const id of present) {
 }
 
 // A friend in the air falls freely. The middle of its mass, taken from the solids that are drawn, keeps to one parabola under the
-// one gravity, and it turns at one speed from the push to the landing; on the ground its feet stay where they stand. When it
-// has landed, what hangs loose swings on past where it rests, and then is still.
+// one gravity, and it turns at one speed from the push to the landing; on the ground its feet roll over the spots they stand on, and none
+// of those slides. When it has landed, what hangs loose swings on past where it rests, and then is still.
+/** A friend at a time of its way, with where its limbs are. */
+const stoodOn = (id, way) => (t) => { const actor = way(t); return { ...actor, up: actor.up || 0, z: way.deep?.(t) ?? actor.z ?? 0, ...PF.stance(id, actor.pose) }; };
+/** The spot of a sole that is lowest, and where such a spot is in the set: across, over the ground and near. */
+const lowest = ({ soles }, name) => { const { frame: { m }, r } = soles[name], size = Math.hypot(...r.map((v, i) => v * m[1][i])); return r.map((v, i) => (v * v * m[1][i]) / size); };
+const spotAt = ({ x, up, z, ground, soles }, name, by) => { const { frame, c } = soles[name], p = frame.at(c.map((v, i) => v + by[i])); return [x + p[0], up + ground - p[1], z + p[2]]; };
+/** How far the spot that a foot stood on has gone since, and how far the feet slide in all, at the most, on a way from one time to another. */
+const slid = (was, now, name) => { const by = lowest(was, name), [a, b] = [was, now].map((one) => spotAt(one, name, by)); return Math.hypot(b[0] - a[0], b[2] - a[2]); };
+const slides = (stood, from, to) => { const all = Array.from({ length: 41 }, (_, i) => stood(from + ((to - from) * i) / 40)); return Math.max(...['L', 'R'].map((name) => all.slice(1).reduce((sum, now, i) => sum + slid(all[i], now, name), 0))); };
 for (const id of present) {
   const { flight, G } = PF.motion, { quat } = PF.space, house = PF.specs[id].kind !== 'block', START = 1, FAR = 420;
   const both = (p) => ({ L: p, R: p }), shape = house ? { arms: both([40, 104, 44]), legs: both([0, -28, 24, 10]), head: { pitch: -14 } } : {};
@@ -157,7 +165,7 @@ for (const id of present) {
     const { x, up, pose } = jump(t), { parts, ground, at } = PF.figure(id, pose), sum = [0, 0, 0], feet = ['footL', 'footR'].map((name) => parts[name]?.ball).filter(Boolean);
     for (const name of ['head', 'body', 'handL', 'handR', 'footL', 'footR']) if (parts[name]?.ball) { const { ball } = parts[name], w = ball.r[0] * ball.r[1] * ball.r[2], c = ball.frame.at(ball.c); sum[0] += w * c[0]; sum[1] += w * c[1]; sum[2] += w; }
     const [mx, my] = house ? [sum[0] / sum[2], sum[1] / sum[2]] : at.mass;
-    return { x: x + mx, high: up + ground - my, q: pose.q, feet: feet.map((ball) => x + ball.frame.at(ball.c)[0]), low: up + ground - Math.max(...feet.flatMap((ball) => ball.silhouette().map(([, y]) => y))) };
+    return { x: x + mx, high: up + ground - my, q: pose.q, low: up + ground - Math.max(...feet.flatMap((ball) => ball.silhouette().map(([, y]) => y))) };
   };
   const N = 24, air = Array.from({ length: N + 1 }, (_, i) => seen(START + 1e-6 + ((long - 2e-6) * i) / N)), [a, b] = [air[0], air[N]];
   const off = Math.max(...air.map(({ x, high }, i) => { const u = i / N; return Math.hypot(x - (a.x + (b.x - a.x) * u), high - (a.high + (b.high - a.high) * u + (G / 2) * long * long * u * (1 - u))); }));
@@ -167,7 +175,7 @@ for (const id of present) {
   if (!house) continue;
   check(air.every(({ low }) => low > -1), `${id}: a foot goes through the ground in the air`);
   for (const [from, to] of [[START - 0.6, START], [jump.lands, jump.rests]]) {
-    const stood = Array.from({ length: 13 }, (_, i) => seen(from + ((to - from) * i) / 12)), slip = Math.max(...stood.map(({ feet }) => Math.max(...feet.map((x, i) => Math.abs(x - stood[0].feet[i])))));
+    const stood = Array.from({ length: 13 }, (_, i) => seen(from + ((to - from) * i) / 12)), slip = slides(stoodOn(id, jump), from, to);
     check(slip < 1 && stood.every(({ low }) => Math.abs(low) < 1.5), `${id}: its feet slide by ${slip.toFixed(1)} units, or leave the ground, from ${from.toFixed(2)} s`);
   }
   const hung = PF.physics.loosen(id, jump), late = hung(jump.lands + 0.4), swings = (get) => { // The peaks after the landing, each on the other side of rest from the last.
@@ -199,6 +207,8 @@ for (const id of present.filter((id) => PF.specs[id].kind !== 'block')) {
     off = Math.max(off, Math.hypot(x + hx - px, up + ground - hy - py)); long = Math.max(long, lengthOf(parts.armR.tube) / arm('R'));
   }
   check(off < 0.01 && long < 1.55, `${id}: holds on with a hand ${off.toFixed(2)} units off, at the end of an arm of ${long.toFixed(2)} times its length`);
+  const slip = slides(stoodOn(id, held), at - 0.6, lifts);
+  check(slip < 1, `${id}: its feet slide by ${slip.toFixed(1)} units as it goes up on its toes`);
   check(held(at).weight === 1 && held(lifts + 0.01).weight === 0 && lands > lets && held(lands).weight === 1, `${id}: hangs in the air with weight on the ground, or stands with none`);
 }
 
@@ -231,22 +241,17 @@ for (const id of present.filter((id) => PF.specs[id].kind !== 'block')) for (con
 
 // On foot: whoever gets up leans until its weight is over its feet, and only then do the legs push; a foot that is down does not slide until it is
 // lifted, whether its friend sets off, goes on, stops, turns, stands up or sits down; and what it carries is between its paws, in front of all that it wears.
-/** A friend at a time of its walk, with where its limbs are. */
-const stoodOn = (id, way) => (t) => { const actor = way(t); return { ...actor, z: way.deep(t), ...PF.stance(id, actor.pose) }; };
 /** How far a foot that is down slides at the most in a walk, how far it is off the ground, and how low the lowest of those in the air goes. */
 function footing(id, way) {
   const stood = stoodOn(id, way), { steps } = way;
-  /** The spot of a sole that is lowest, and where it is in the set: across, over the ground and near. */
-  const spot = ({ soles }, name) => { const { frame: { m }, r } = soles[name], size = Math.hypot(...r.map((v, i) => v * m[1][i])); return r.map((v, i) => (v * v * m[1][i]) / size); };
-  const put = ({ x, z, ground, soles }, name, by) => { const { frame, c } = soles[name], p = frame.at(c.map((v, i) => v + by[i])); return [x + p[0], ground - p[1], z + p[2]]; };
   let [slip, off, low] = [0, 0, 1e9];
   steps.forEach(({ side, lifts, lands }, i) => {
     const name = side > 0 ? 'L' : 'R', until = steps.slice(i + 1).find((step) => step.side === side)?.lifts ?? lands + 0.3, N = Math.max(8, Math.ceil((until - lands) * 60)), air = stood((lifts + lands) / 2);
-    low = Math.min(low, put(air, name, spot(air, name))[1]);
+    low = Math.min(low, spotAt(air, name, lowest(air, name))[1]);
     let far = 0, was = stood(lands + 1e-6);
     for (let n = 1; n <= N; n++) {
-      const now = stood(lands + 1e-6 + ((until - lands - 2e-6) * n) / N), by = spot(was, name), [a, b] = [put(was, name, by), put(now, name, by)];
-      far += Math.hypot(b[0] - a[0], b[2] - a[2]); off = Math.max(off, Math.abs(a[1])); was = now;
+      const now = stood(lands + 1e-6 + ((until - lands - 2e-6) * n) / N);
+      far += slid(was, now, name); off = Math.max(off, Math.abs(spotAt(was, name, lowest(was, name))[1])); was = now;
     }
     slip = Math.max(slip, far);
   });
@@ -441,6 +446,8 @@ if (PF.specs.claude) {
   check(arc(0.5, 1, 2, 80) === 0 && arc(1.5, 1, 2, 80) === 80 && arc(2.5, 1, 2, 80) === 0, 'arc: not on the ground before and after');
   const felt = moods(1.08, [[0, 'happy'], [1, 'dizzy']], -1), shares = Object.fromEntries(felt.feel);
   check(Math.abs(shares.happy + shares.dizzy - 1) < 1e-9 && shares.dizzy > 0.4 && felt.mark.side === -1 && !moods(-1, [[0, 'happy']]).mark.k, 'moods: one feeling does not cross the next');
+  const { steady } = PF.motion, line = steady((t) => [3 * t, 4])(2), step = steady((t) => (t < 0 ? 0 : 1), 0.4);
+  check(Math.abs(line[0] - 6) < 1e-9 && Math.abs(line[1] - 4) < 1e-9 && step(-0.5) === 0 && Math.abs(step(0) - 0.5) < 0.1 && step(0.5) === 1, 'steady: an even way is not kept, or a jump is not spread over the time it is given');
   check(blinks(1) === 0 && blinks(1.075, 0.2, 1) === 1 && blinks(1.5, 0.2, 1) === 0, 'blinks: the eyes do not shut and open');
   check(hang(0.2, { squirm: 1, beat: 4 }).legs.L[2] !== hang(0.2, { squirm: 1 }).legs.L[2], 'hang: the feet have one beat only');
 }
@@ -520,6 +527,13 @@ if (PF.specs.claude) {
     check(from.length > 5 && wide < 50 && deep < 50, `scene: ${from.length} strokes of a contact, up to ${wide.toFixed(0)} units across and ${deep.toFixed(0)} deep from whoever stands there, at yaw ${camera.yaw}, pitch ${camera.pitch}`);
   }
 
+  // And so does the sheet of paper, corner by corner.
+  Object.assign(scene, { paper: { x: [-100, 120], z: [-60, 90], every: 30 }, floor: node(), camera: VIEWS[5] });
+  scene.draw({});
+  const edge = numbers(scene.laid.match(/d="([^"]*)Z"/)[1]), corners = [[-100, -60], [120, -60], [120, 90], [-100, 90]].flatMap(([x, z]) => { const p = scene.at({ x, z }); return [p.x, p.y]; });
+  check(edge.length === 8 && edge.every((v, i) => Math.abs(v - corners[i]) < 0.06), 'scene: the sheet of paper does not lie on the ground');
+  scene.paper = null;
+
   // All the way round a friend, from above and from below, whatever is nearer is over the rest. At a desk, where paws lie on things and legs are under them, next to
   // nothing is covered by what is behind it; and a thing that stands clear of a friend changes places with each part of it where the two are as near as each other.
   for (const id of ['phy', 'howdi', 'yuda', 'yuanyuan', 'terry'].filter((id) => present.includes(id))) {
@@ -546,6 +560,79 @@ if (PF.specs.claude) {
     const beside = round(5, [-16, 12, 40], { stand: 1 }, { books: { x: 100, up: 30 } });
     check(beside.most < 8, `${id}: what stands beside it changes places with it ${beside.most.toFixed(1)} units late: ${beside.worst}`);
     if (process.env.SAY) console.log(id, desk, beside);
+  }
+
+  // `demos/stress_test.html`, a film with five friends in it, by the measures of a body and of one camera: its own script, run with as much of a page as it needs.
+  // Whoever has no foot on the ground is on a flight or a hold; there the mass falls freely and the friend turns at one speed; a foot that is down stays where it is, no arm is drawn out,
+  // whoever stands is drawn on their spot of the paper, and strangers keep a strip of it between them.
+  if (present.includes('phy')) { // Once, however the friends are shared out among runs of this file.
+    for (const id of ['yuda', 'yuanyuan', 'howdi', 'terry']) if (!PF.specs[id]) require(path.join(LIB, 'characters', id, `${id}.js`));
+    const { Scene, motion: { G }, space: { quat, mix } } = PF, any = () => ({ ...node(), style: {}, classList: { add() {} }, getBoundingClientRect: () => ({ width: 1280, height: 720 }), addEventListener() {} });
+    PF.Scene = function (host, options) { return Object.assign(Object.create(Scene.prototype), { focus: 1200, actors: {}, camera: {}, set: node(), ground: node(), floor: node(), id: 'film', sheet() {} }, options); };
+    Object.assign(globalThis.document, { getElementById: any, createElement: any, body: any(), fonts: { ready: new Promise(() => {}) } });
+    require(path.join(LIB, 'src/physics.js')); require(path.join(LIB, 'props.js'));
+    const script = fs.readFileSync(path.join(ROOT, 'demos/stress_test.html'), 'utf8').match(/<script>\n([\s\S]*?)<\/script>/)[1], media = () => ({ matches: false, addEventListener() {} });
+    const { cast, film, taken } = new Function('location', 'matchMedia', `${script}\nreturn { cast, film, taken };`)({ search: '?film' }, media), { scene, duration } = film, say = (...words) => { if (process.env.SAY) console.log(...words); };
+    PF.Scene = Scene;
+
+    for (const [id, one] of Object.entries(cast)) {
+      const ways = one.moves.keys?.map(([, way]) => way) ?? [one.moves], at = stoodOn(id, (t) => taken(one, t)), middle = ({ x, up, z, ground, mass }) => [x + mass[0], up + ground - mass[1], z + mass[2]];
+      const falls = ways.filter(({ lands }) => lands).map(({ at, lets = at, lands }) => [lets, lands]), hangs = ways.filter(({ lifts }) => lifts).map(({ lifts, lets }) => [lifts, lets]);
+      for (const [from, to] of falls) {
+        const N = 24, long = to - from, seen = Array.from({ length: N + 1 }, (_, i) => at(from + 1e-6 + ((long - 2e-6) * i) / N)), path = seen.map(middle), [a, b] = [path[0], path[N]];
+        const off = Math.max(...path.map((p, i) => Math.hypot(...p.map((v, k) => v - mix(a[k], b[k], i / N) - (k === 1 ? (G / 2) * long * long * (i / N) * (1 - i / N) : 0)))));
+        const speeds = seen.slice(1).map(({ pose }, i) => (Math.hypot(...quat.log(quat.mul(pose.q, quat.back(seen[i].pose.q)))) * N) / long), [least, most] = [Math.min(...speeds), Math.max(...speeds)];
+        say(id, `in the air from ${from.toFixed(2)} to ${to.toFixed(2)} s, ${off.toFixed(4)} units off a free fall, turning at ${least.toFixed(1)} to ${most.toFixed(1)} degrees a second`);
+        check(off < 0.01, `film: the middle of ${id} leaves its free fall by ${off.toFixed(2)} units after ${from.toFixed(2)} s`);
+        check(most < 1 || most / least < 1.001, `film: ${id} turns at ${least.toFixed(0)} to ${most.toFixed(0)} degrees a second in the air`);
+      }
+      const down = (now, name) => Math.abs(spotAt(now, name, lowest(now, name))[1]) < 0.35, gone = { L: 0, R: 0 };
+      let [slip, adrift, was, under] = [0, null, at(0), 0];
+      for (let i = 1; i <= duration * 60; i++) {
+        const t = i / 60, now = at(t), on = ['L', 'R'].filter((name) => down(now, name));
+        for (const name of ['L', 'R']) { gone[name] = on.includes(name) && down(was, name) ? gone[name] + slid(was, now, name) : 0; slip = Math.max(slip, gone[name]); under = Math.min(under, spotAt(now, name, lowest(now, name))[1]); }
+        if (now.pose.stand > 0.99 && !on.length && ![...falls, ...hangs].some(([from, to]) => t > from - 0.02 && t < to + 0.02)) adrift ??= t;
+        was = now;
+      }
+      say(id, `a foot that is down slides by ${slip.toFixed(2)} units at the most`);
+      check(slip < 1, `film: a foot of ${id} that is down slides by ${slip.toFixed(2)} units`);
+      check(under > -1.6, `film: a foot of ${id} goes ${(-under).toFixed(1)} units through the paper`);
+      check(adrift === null, `film: ${id} has no foot on the ground at ${adrift?.toFixed(2)} s, and neither leaps nor hangs`);
+    }
+
+    // As it is drawn, ten times a second.
+    const names = Object.keys(cast), arm = ({ parts }, side) => lengthOf(parts[`arm${side}`].tube), ROUND = Array.from({ length: 48 }, (_, i) => [Math.cos((i * Math.PI) / 24), Math.sin((i * Math.PI) / 24)]);
+    const reach = Object.fromEntries(names.map((id) => [id, 0])); let [off, near, pair, flat] = [0, 1e9, '', null];
+    for (let i = 0; i <= duration * 10; i++) {
+      film.seek(i / 10);
+      if (!scene.camera.yaw && !scene.camera.pitch) flat ??= i / 10;
+      const outlines = {};
+      for (const id of names) {
+        const { figure } = scene.actors[id], [left, top, wide, tall] = scene.actors[id].getAttribute('transform').match(/-?[\d.]+/g).map(Number), now = stoodOn(id, (t) => taken(cast[id], t))(i / 10);
+        const rest = arm(PF.figure(id, { stand: now.pose.stand }), 'L');
+        for (const side of ['L', 'R']) reach[id] = Math.max(reach[id], arm(figure, side) / rest);
+        for (const name of ['L', 'R']) {
+          const by = lowest(now, name), [x, up, z] = spotAt(now, name, by), { ball } = figure.parts[`foot${name}`], [px, py] = ball.frame.at(now.soles[name].c.map((v, k) => v + by[k])), there = scene.at({ x, up, z });
+          if (Math.abs(up) < 0.35) off = Math.max(off, Math.hypot(left + px * wide - there.x, top + py * tall - there.y) / there.k);
+        }
+        outlines[id] = figure.items.filter(({ clip }) => !clip).flatMap(({ d }) => pointsOf(d)).map(([, x, y]) => [(left + x * wide) / wide, (top + y * tall) / wide]);
+      }
+      names.forEach((a, n) => names.slice(n + 1).filter((b) => !PF.cast.know(a, b)).forEach((b) => {
+        // The widest strip of paper that lies straight between them.
+        const [p, q] = [outlines[a], outlines[b]], gap = Math.max(...ROUND.map(([u, v]) => {
+          let [far, first] = [-1e9, 1e9];
+          for (const [x, y] of p) far = Math.max(far, x * u + y * v);
+          for (const [x, y] of q) first = Math.min(first, x * u + y * v);
+          return first - far;
+        }));
+        if (gap < near) [near, pair] = [gap, `${a} and ${b} at ${i / 10} s`];
+      }));
+    }
+    say('all', `${off.toFixed(4)} units off the paper; arms of ${names.map((id) => `${id} ${reach[id].toFixed(2)}`).join(', ')} times their length; ${near.toFixed(1)} units between ${pair}`);
+    check(flat === null, `film: the camera sees the floor from the side at ${flat} s, and so not as it sees the friends`);
+    check(off < 0.05, `film: a foot is drawn ${off.toFixed(2)} units off the spot of the paper that it is on`);
+    for (const id of names) check(reach[id] < 1.55, `film: an arm of ${id} stretches to ${reach[id].toFixed(2)} times its length`);
+    check(near >= 40, `film: ${near.toFixed(0)} units between strangers, ${pair}`);
   }
   delete globalThis.document;
 }

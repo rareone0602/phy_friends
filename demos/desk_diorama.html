@@ -12,7 +12,6 @@
 /* The plate lies on the page's own rules: it is a whole number of them tall. */
 .plate { position: relative; cursor: grab; touch-action: pan-y; } .plate.held { cursor: grabbing; } .plate:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: -14px; }
 .plate svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.floor { fill: none; stroke: var(--rule); stroke-width: 1.4; stroke-linecap: round; } .floor .page { fill: var(--paper); stroke: var(--ink-3); stroke-linejoin: round; } .floor .through { fill: none; stroke-dasharray: 2 6; } .floor .margin { stroke: var(--margin); }
 .blue { pointer-events: none; fill: none; stroke: var(--blue-pencil); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } .blue .faint { stroke-opacity: .75; stroke-dasharray: 1 5; }
 
 .bar { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1.6em; margin: 0; --lift: 9px; position: relative; top: var(--sit); }
@@ -51,7 +50,7 @@ const { track, layer, blinks, moods, during } = PhyFriends.motion, { loosen } = 
 const { friends, host } = PhyFriends.cast, FIVE = ['phy', 'howdi', 'yuda', 'yuanyuan', 'terry'];
 const VIEWS = { 'eye level': [0, 0], 'three-quarter': [-32, 16], 'from above': [24, 46], 'from below': [-28, -16] }, LEAST = -18, MOST = 48; // Each as [yaw, pitch], and how far the camera goes down and up.
 const LOOP = 14, TOP = 50; // The seconds after which the friend does it all again, and the height of the desk.
-const DESK = { x: 0, z: 104 }, MUG = { x: 52, z: 100 }, BOOKS = { x: -94, z: 104 }, LAMP = { x: 112, z: 92 }, SHEET = { x: 168, back: -100, front: 176 };
+const DESK = { x: 0, z: 104 }, MUG = { x: 52, z: 100 }, BOOKS = { x: -94, z: 104 }, LAMP = { x: 112, z: 92 }, SHEET = { x: [-168, 168], z: [-100, 176], margin: -134 };
 const NS = 'http://www.w3.org/2000/svg', asked = new URLSearchParams(location.search), filmed = asked.has('film'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 /** What a friend does at the desk, `t` seconds into it: it writes, looks up at the reader, sees to its mug, and goes back to its lines. */
@@ -76,22 +75,17 @@ const setAt = (sits, t) => ({
 
 const plate = document.getElementById('plate'), [round, views, who, shows, credit] = ['round', 'views', 'who', 'shows', 'credit'].map((id) => document.getElementById(id));
 const handle = (id) => (id === host ? 'rareone0602' : friends[id].credit.handle);
-let scene, floor, blue, sits;
+let scene, blue, sits;
 
-/** A new sheet of `tall` pixels, with a layer for the paper on the floor under everything and one of blue pencil over it. */
+/** A new sheet of `tall` pixels, with a layer of blue pencil over everything. */
 function lay(tall, rule, unit, label) {
   plate.style.height = `${tall}px`;
   scene = new PhyFriends.Scene(plate, { width: plate.clientWidth, height: tall, rule, unit, label });
-  floor = scene.svg.insertBefore(document.createElementNS(NS, 'g'), scene.svg.querySelector('.pf-contact')); floor.setAttribute('class', 'floor');
+  scene.paper = SHEET;
   blue = scene.svg.appendChild(document.createElementNS(NS, 'g')); blue.setAttribute('class', 'blue');
 }
 
-const line = (points, kind = '') => `<path class="${kind}" d="M${points.map(([x, z, up = 0]) => { const p = scene.at({ x, z, up }); return `${p.x.toFixed(1)} ${p.y.toFixed(1)}`; }).join('L')}${kind.startsWith('page') ? 'Z' : ''}"/>`;
-/** The sheet of paper on the floor. From below one looks through it. */
-function paper() {
-  const { x, back, front } = SHEET, rules = Array.from({ length: Math.floor((front - back - 40) / 24) + 1 }, (_, i) => back + 40 + 24 * i);
-  return line([[-x, back], [x, back], [x, front], [-x, front]], scene.camera.pitch < 0 ? 'page through' : 'page') + rules.map((z) => line([[-x, z], [x, z]])).join('') + line([[34 - x, back], [34 - x, front]], 'margin');
-}
+const line = (points, kind = '') => `<path class="${kind}" d="M${points.map(([x, z, up = 0]) => { const p = scene.at({ x, z, up }); return `${p.x.toFixed(1)} ${p.y.toFixed(1)}`; }).join('L')}"/>`;
 /** A cross on the floor under each foot, the seat and the legs of the desk, and one on the desk under each thing on it. */
 function workings(id) {
   const { soles } = PhyFriends.stance(id), feet = Object.values(soles).map(({ frame, c }) => { const [x, , z] = frame.at(c); return [x, z]; }), legs = [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => [DESK.x + 124 * i, DESK.z + 43 * j]);
@@ -103,7 +97,7 @@ function workings(id) {
 function draw(t, [yaw, pitch]) {
   scene.camera = { yaw, pitch, up: 104 - 0.9 * pitch, z: 40, zoom: 1 - 0.0022 * Math.max(0, pitch) };
   scene.draw(setAt(sits, t));
-  floor.innerHTML = paper(); blue.innerHTML = shows.checked ? workings(who.value) : '';
+  blue.innerHTML = shows.checked ? workings(who.value) : '';
 }
 
 /** Puts a friend at the desk, as large as fits. */

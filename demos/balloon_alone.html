@@ -25,6 +25,7 @@
 </style>
 <script src="../lib/fwiends/load.js"></script>
 <script src="../lib/fwiends/src/physics.js"></script>
+<script src="../lib/fwiends/props.js"></script>
 </head>
 <body>
 <script src="../lib/style/site/graphite.js"></script>
@@ -57,14 +58,6 @@ const { friends, host } = PhyFriends.cast, FIVE = ['phy', 'howdi', 'yuda', 'yuan
 const AT = 1.6, LETS = 3.9, END = 6.2, X = -28; // When the hand closes, about when it opens, when the film ends, and where the friend stands.
 const STRING = 94, NS = 'http://www.w3.org/2000/svg', asked = new URLSearchParams(location.search), filmed = asked.has('film');
 
-/** A balloon on a string, whose end is at 0, that hangs in a wave of `slack` units or is pulled straight. */
-const balloon = (slack) => ({
-  palette: { fur: '#e58a72', string: '#6b6470' }, body: null, eyes: null, blush: null, ground: 0, head: { c: [0, -STRING - 54, 0], r: [44, 51, 44], cheeks: 0, muzzle: 0 },
-  extras: [
-    { on: 'head', at: [0, -STRING - 6, 0], r: [7, 5, 7], fill: 'fur', key: 90 },
-    { on: 'head', path: [0, 1, 2, 3, 4].map((i) => [slack * [0, 1, -1, 0.7, 0][i], (-STRING * (4 - i)) / 4, 0]), r: [1.5, 1.5], fill: 'string', key: 80 },
-  ],
-});
 /** How far the end of the string is from where it is taken, [across, up]: it drifts in, lifts what it has, and `s` seconds after it has lost it is off. */
 const drift = (t, s = 0) => {
   const far = 1 - EASE.out(clamp(t / AT, 0, 1));
@@ -86,7 +79,7 @@ function storyOf(id) {
     return { ...actor, pose: layer(actor.pose, loose(t), feels, { blink: blinks(t, 0.3, 1.2) }) };
   };
   const string = (t) => {
-    const s = Math.max(0, t - lets), taut = smooth(AT, AT + 0.25, t) * (1 - smooth(0, 0.2, s)), pose = { roll: (1 - taut) * 5 * Math.sin(t * 2.6) }, friend = balloon((1 - taut) * (4 + 5 * smooth(0, 0.4, s) * Math.sin(t * 9)));
+    const s = Math.max(0, t - lets), taut = smooth(AT, AT + 0.25, t) * (1 - smooth(0, 0.2, s)), pose = { roll: (1 - taut) * 5 * Math.sin(t * 2.6) }, friend = PhyFriends.balloon({ long: STRING, slack: (1 - taut) * (4 + 5 * smooth(0, 0.4, s) * Math.sin(t * 9)) });
     const [x, high] = drift(t, s), [x0, high0] = drift(AT), [hx, hy] = way.held(AT);
     return t >= AT && t <= lets ? { friend, pose, on: ['friend', 'handR'] } : { friend, pose, x: hx + x - x0, up: hy + high - high0, over: 1, floor: null };
   };

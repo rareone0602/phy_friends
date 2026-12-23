@@ -5,242 +5,223 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>phy goes up</title>
+<meta name="description" content="a balloon drifts over five friends, and phy takes hold of it">
+<link rel="icon" href="../lib/style/site/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../lib/style/site/phy.css">
 <style>
-/* The rules of the sheet are drawn at its own size, 40 to its width, so that everybody stands on one at any width. */
-#sheet { container-type: size; position: relative; aspect-ratio: 16 / 9; width: 100%; overflow: hidden; outline: 1px solid var(--rule); }
-#sheet svg { --row: 2.5cqw; display: block; width: 100%; height: 100%; background:
-  repeating-linear-gradient(transparent 0 calc(var(--row) - 1px), var(--rule) calc(var(--row) - 1px) var(--row)), var(--paper); }
-#roll { display: none; } /* The film's credits, since nobody can follow a link in a video. The page has its own in small print. */
-body.film, body.film main { margin: 0; padding: 0; max-width: none; } body.film main p { display: none; }
-body.film #sheet { position: fixed; inset: 0; aspect-ratio: auto; }
-body.film #roll { display: block; opacity: 0; }
-#roll span { position: absolute; top: 608px; transform: translateX(-50%); text-align: center; white-space: nowrap; font-size: 20px; color: var(--ink-2); }
-#roll b { display: block; font-weight: 300; font-size: 36px; color: var(--ink); }
-#roll b, #roll i { position: relative; top: var(--sit); }
+/* A sheet of ruled paper on a table, and the table is a shade darker than the paper. It leaves room for the button under it. */
+.plate { position: relative; margin-top: var(--L); max-width: max(20em, (100svh - 11 * var(--L)) * 16 / 9); aspect-ratio: 16 / 9; overflow: hidden; background: color-mix(in oklab, var(--paper), var(--ink) 7%); container-type: size; }
+.plate svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+#said { position: absolute; left: 6.2%; top: 11%; margin: 0; line-height: 1; white-space: nowrap; font-size: 5.4cqw; color: var(--ink); opacity: 0; pointer-events: none; }
+#roll { position: absolute; inset: 0; margin: 0; pointer-events: none; opacity: 0; }
+#roll span { position: absolute; transform: translateX(-50%); text-align: center; white-space: nowrap; line-height: 1.15; font-size: 1.5cqw; color: var(--ink-2); }
+#roll b { display: block; font-weight: 300; font-size: 2.7cqw; color: var(--ink); }
+.bar { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1.6em; margin: 0; --lift: 9px; position: relative; top: var(--sit); }
+.bar input[type=range] { flex: 1 1 12em; max-width: 26em; height: var(--L); margin: 0; align-self: center; -webkit-appearance: none; appearance: none; background: var(--mark-line) 0 50% / 100% 8px no-repeat; cursor: ew-resize; }
+.bar input::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; border: 2px solid var(--blue-pencil); border-radius: 50%; background: var(--paper); }
+.bar input::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border: 2px solid var(--blue-pencil); border-radius: 50%; background: var(--paper); }
+.film :is(header, .bar, footer) { display: none; } .film main { padding: 0; max-width: none; } .film { overflow: hidden; } .film .plate { position: fixed; inset: 0; margin: 0; max-width: none; aspect-ratio: auto; } /* A film is the sheet alone. */
 </style>
-<script src="../lib/fwiends/load.js" data-only="yuda,terry,phy,howdi,yuanyuan"></script>
+<script src="../lib/fwiends/load.js" data-only="yuda,yuanyuan,phy,howdi,terry"></script>
 <script src="../lib/fwiends/src/physics.js"></script>
+<script src="../lib/fwiends/props.js"></script>
 </head>
 <body>
-<main><div id="sheet"></div><p><button type="button" id="play">play</button> <span class="small" id="credits"></span></p></main>
+<script src="../lib/style/site/graphite.js"></script>
+<header>
+  <h1>phy goes up</h1>
+  <p class="intro">Holding on was the mistake.</p>
+</header>
+<main>
+  <div class="plate" id="plate"></div>
+  <p class="bar">
+    <button type="button" class="btn" id="play">play</button>
+    <input type="range" id="moment" min="0" step="0.01" aria-label="the moment of the film">
+  </p>
+</main>
+<footer><ul id="credits"></ul></footer>
 <script>
 /*
- * Twelve and a half seconds for Yuda, Terry, phy, Howdi and YuanYuan, who sit in that order.
- *
- *   1   0.0 to  3.8  Yuda stands, skips and turns a slanted somersault, tucked, and lands dizzy
- *   2   3.0 to  5.3  Howdi bows with his tail going, and springs into a layout: over sideways with a whole twist, at full stretch
- *   3   5.0 to  6.6  YuanYuan answers with a barrel roll, and lands dizzy
- *   4   5.9 to  7.8  Terry and phy run round one another and greet with a five through the air. Howdi has seen a balloon
- *   5   7.8 to 12.5  the balloon carries phy off over Howdi, who looks up after them, hops for it, and looks up so far that
- *                    he sits down. All wave
- *
- * Yuda, Terry, Howdi and YuanYuan are strangers, so each keeps to a place of its own and only phy crosses anyone. Nobody
- * touches: no two owners have opted in (characters/cast.js), so the five stops short and a balloon does the lifting.
+ * Fifteen seconds for Yuda, YuanYuan, phy, Howdi and Terry, on a sheet of paper on the floor. A balloon drifts across it, and
+ * the camera goes with the balloon: Yuda turns over in the air beside the string, YuanYuan bats it on, and phy takes hold of it.
+ * phy goes up. Howdi hops after them, Yuda walks along below, YuanYuan can hardly look. phy lets go and comes down on their feet;
+ * Terry gets up to wave the balloon off, and another one takes that paw along.
+ * Whatever is in the air is on a `flight` or a `hold`, whoever is on foot is on a `walk`, and one camera sees floor and friends.
  */
-const { quat, clamp, mix, smooth, RAD } = PhyFriends.space;
-const { track, turns, poses, during, moods, blinks, arc, leap, blend, layer, gait, gaze, swing, hang } = PhyFriends.motion, { loosen } = PhyFriends.physics;
-const DURATION = 12.5, FPS = 30, GRAB = 7.86; // When phy has hold of the string.
-const LATE = 0.11; // Seconds by which a look follows what it follows.
+const { track, steady, during, layer, moods, blinks, walk, flight, hold, relay, gaze, EASE } = PhyFriends.motion, { loosen } = PhyFriends.physics, { quat, clamp, mix, smooth, add } = PhyFriends.space;
+const DURATION = 14.8, FPS = 30;
+const LEAPS = 2.35, BATS = 3.95, GRABS = 5.5, LETS = 8.9, TAKEN = 11.35; // Yuda leaps, YuanYuan bats at the string, phy has it, phy no longer has it, and Terry has another.
 
-PhyFriends.define('balloon', { // A prop is a friend with no body and no face.
-  palette: { fur: '#e58a72', string: '#6b6470' }, body: null, eyes: null, blush: null,
-  head: { r: [47, 55, 47], cheeks: 0, muzzle: 0 },
-  extras: [
-    { on: 'head', at: [0, 47, 0], r: [8, 6, 8], fill: 'fur', key: 90 },
-    { on: 'head', name: 'string', path: [[0, 50, 0], [3, 75, 0], [-3, 101, 0], [0, 124, 0]], r: [1.5, 1.5], fill: 'string', key: 80 },
-  ],
-});
-
+const CHIN = 6; // Degrees that everybody holds the head up, since the camera looks down on them.
 const both = (arm) => ({ L: arm, R: arm });
-const hung = {}; // What hangs loose on each of them, on springs that run through the film once.
-const loose = (id, t, give) => (hung[id] ||= loosen(id, cast[id].way, { give }))(t);
-/** The turn of the head of somebody at `me`, whose body faces `yaw`, from [time, whom] pairs: the look goes from each to the next. */
-const watch = (t, me, yaw, ...list) => list.reduce((was, [from, whom]) => {
-  const k = was ? smooth(from, from + 0.3, t) : 1;
-  if (!k) return was;
-  const look = gaze(me, whom(t - LATE), yaw, { most: 36 }); // No further, so that both eyes stay in sight.
-  return k === 1 ? look : { yaw: mix(was.yaw, look.yaw, k), pitch: mix(was.pitch, look.pitch, k) };
-}, null);
-const heeding = ({ yaw, pitch }, k) => ({ yaw: yaw * k, pitch: pitch * k });
-const reel = (t, a, b) => { // Coming round after it: a circle that dies away.
-  const k = during(t, a, b, 0.2) * Math.exp(-(t - a) * 0.7), w = (t - a) * 9.5;
-  return { head: { roll: 15 * k * Math.sin(w), yaw: 15 * k * Math.cos(w), pitch: 6 * k * Math.cos(w) }, lean: { roll: 7 * k * Math.sin(w - 0.7), pitch: 5 * k * Math.cos(w - 0.7) } };
+/** The turn of the head of somebody at `me`, whose body faces `yaw`, from [time, whom, share] keys: the look goes from each to the next. */
+const watch = (t, me, yaw, ...list) => {
+  let now = { yaw: 0, pitch: CHIN };
+  for (const [from, whom, share = 1] of list) {
+    const k = smooth(from, from + 0.3, t);
+    if (!k) break;
+    const look = whom ? gaze(me, whom(t - 0.1), yaw, { most: 33 }) : { yaw: 0, pitch: 0 };
+    now = { yaw: mix(now.yaw, look.yaw * share, k), pitch: mix(now.pitch, CHIN + look.pitch * share, k) };
+  }
+  return now;
 };
-/** Waving, with one paw or two. */
-const wave = (t, from, late, sides = 'LR') => {
-  const k = smooth(from, from + 0.24, t), arm = (way) => ({ to: [116, 16 + way * 12 * Math.sin(t * 13 + late), 34], k });
-  return k ? { arms: { ...(sides.includes('L') && { L: arm(1) }), ...(sides.includes('R') && { R: arm(-1) }) } } : {};
-};
-const TUCK = { legs: { L: [-2, -30, 26, 10], R: [2, -26, 22, 10] }, arms: both([20, 100, 46]), head: { pitch: -14 } };
 
-// ---- Yuda: a skip and a somersault
+/** All that somebody does of their own accord: what the hands and the eyes are at, what they feel, and their blinks. A movement has to know, for a face weighs something too. */
+const lives = (one) => (t) => layer(one.act(t), one.feels(t), { blink: blinks(t, ...one.blinks) });
+
+// ---- The balloon, and where everybody is for those who look at them
+
+/** The way of the end of its string, from which the place it is taken at is taken off: it comes in from the left, down to YuanYuan, and is batted on to phy; and then it has phy. */
+const drifts = steady(track([-0.5, [-980, 420, 30]], [1.1, [-740, 366, 40], 'line'], [2.3, [-590, 350, 60], 'line'], [2.9, [-480, 300, 60], 'line'], [3.45, [-420, 206, 60], 'line'], [BATS, [-384, 160, 62], 'line'], [BATS + 0.35, [-262, 170, 110], 'line'], [4.6, [-226, 184, 150], 'line'], [5, [-186, 206, 190], 'line'],
+  [GRABS, [-123, 192, 214], 'line'], [6, [-119, 214, 214], 'line'], [7.1, [-60, 380, 214], 'line'], [8, [-40, 462, 214], 'line'], [9.4, [-120, 480, 214], 'line'], [12, [-120, 480, 214], 'line']), 0.2);
+const gone = (s) => [-46 * s, 420 * (s - 0.35 * (1 - Math.exp(-s / 0.35))), 0]; // Without phy, up it goes.
+/** Where it is, to within a hand's breadth: near enough to look at. */
+const balloon = (t) => add(drifts(Math.min(t, LETS)), gone(Math.max(0, t - LETS)));
+const comes = steady(track([8.6, [420, 560, -40]], [10.2, [250, 350, -20], 'line'], [TAKEN, [0, 0, 0], 'line'], [TAKEN + 0.6, [2, 20, 0], 'line'], [13, [-14, 116, 0], 'line'], [15.4, [-50, 286, 0], 'line'], [17, [-50, 330, 0], 'line']), 0.35), other = (t) => add(comes(t), comes(TAKEN), -1); // The second one, from where Terry takes it.
+
+const seenAt = ([x, up, z]) => ({ x, up, z }), theBalloon = (t) => seenAt(add(balloon(t), [0, 130, 0])), theString = (t) => seenAt(balloon(t));
+const add2 = (p, up) => ({ ...p, up: p.up + up });
+const yudaAt = (t) => ({ x: track([LEAPS, -650], [LEAPS + 0.8, -588, 'line'])(t), up: 190 + 180 * during(t, LEAPS, LEAPS + 0.8, 0.35), z: 30 });
+const phyAt = (t) => (t < GRABS ? { x: 10, up: 150, z: 150 } : t < LETS ? seenAt(add(balloon(t), [100, 0, 0])) : { x: 0, up: mix(480, 190, EASE.in(clamp((t - LETS) / 0.5, 0, 1))), z: 190 });
+const terryAt = (t) => ({ x: 634, up: 170 + Math.max(0, other(t)[1]) * smooth(TAKEN, TAKEN + 0.1, t), z: 10 });
+const the = (x, up, z) => () => ({ x, up, z }), reader = the(0, 170, 900);
+
+// ---- Yuda: up, over, and past it
 
 const yuda = {
-  up: 1.98, down: 2.94, x0: -778,
-  x: track([0.6, -778], [0.78, -766], [1.52, -691, 'line'], [1.72, -682, 'out'], [1.98, -680], [2.94, -652, 'line']),
-  turn: turns([0, { yaw: 14 }], [0.42, { yaw: 20 }], [0.66, { yaw: 76 }], [2.03, { yaw: 76 }], [2.86, null, 'soft', [[1, 0.12, 0.3], -360]], [3.35, { yaw: 24 }], [8, { yaw: 30 }]),
-  steps: (t) => gait(yuda.x(t) - yuda.x0, { stride: 66, down: 0.36, bounce: 34, lift: 22, share: during(t, 0.62, 1.66, 0.14) }),
-  way: (t) => ({ x: yuda.x(t), up: arc(t, yuda.up, yuda.down, 285) + yuda.steps(t).up + arc(t, 11.2, 11.52, 34) + arc(t, 11.7, 12.02, 34), z: 0, q: yuda.turn(t) }),
-  leap: leap(1.98, 2.94, TUCK),
-  pose(t) {
-    const look = watch(t, this.way(t), 30, [0, howdi.way], [5.1, yuanyuan.way], [6.1, terry.way], [8.1, aloft]);
-    const heed = t < 7 ? smooth(3.75, 4, t) : track([7.86, 1], [8.1, 0.1], [8.26, 0.1], [8.38, 1.3, 'out'], [8.6, 1])(t); // Looks away, and back too far.
-    return layer(
-      { stand: track([0.1, 0], [0.42, 1])(t), crouch: 14 * during(t, 0.08, 0.5, 0.2) - 5 * during(t, 8.28, 8.56) + 11 * during(t, 11.04, 11.24, 0.08) + 13 * during(t, 11.5, 11.74, 0.1) + 9 * during(t, 12, 12.2, 0.08), lean: { pitch: -12 * during(t, 0.1, 0.45) } },
-      t > 0.6 && t < 1.7 ? { ...this.steps(t), up: 0 } : {}, this.leap(t), reel(t, 3, 3.9), loose('yuda', t),
-      { q: this.turn(t), head: heeding(look, heed), blink: blinks(t, 0.22, 3.86, 6.9, 8.18, 11.5) }, wave(t, 9.5, 0.8),
-      moods(t, [[0, 'plain'], [3, 'dizzy'], [3.78, 'plain'], [4.8, 'pleased'], [5.6, 'plain'], [8.28, 'surprised'], [9.4, 'happy']], -1),
-    );
+  act(t) {
+    const look = watch(t, { x: -640, up: 190, z: 20 }, 20, [0.25, theBalloon], [LEAPS - 0.2, theBalloon, 0.6], [LEAPS + 0.05, null], [3.5, theBalloon], [4.6, phyAt], [11.7, theBalloon], [13, terryAt]);
+    return { head: look, arms: { L: { to: [96, 26, 30], k: during(t, LEAPS - 0.02, LEAPS + 1, 0.18) }, R: { to: [98, 20, 24], k: during(t, LEAPS - 0.1, LEAPS + 1.05, 0.16) } } };
   },
+  feels: (t) => moods(t, [[-1, 'plain'], [0.45, 'curious'], [1.5, 'plain'], [LEAPS + 0.95, 'pleased'], [4.7, 'plain'], [6.5, 'surprised'], [7.6, 'plain'], [9.7, 'happy'], [11, 'plain'], [13.05, 'surprised']], -1),
+  blinks: [0.2, 1.9, 4.4, 6.1, 8.4, 11.6],
 };
+yuda.moves = relay(
+  [-1, walk('yuda', [[0, { x: -705, z: -20, yaw: 22, sits: true }], [0.45, {}], [1.3, { sits: false }], [1.95, { x: -650, z: 30, yaw: 16 }]], { act: lives(yuda) })],
+  [1.95, flight('yuda', { at: LEAPS, from: [-650, 30], to: [-588, 30], rise: 190, yaw: 16, spin: [[0.12, 0.2, 1], 360], shape: { legs: { L: [10, -14, 14, -6], R: [14, -8, 6, -14] } }, act: lives(yuda) })],
+  [4.4, walk('yuda', [[0, { x: -588, z: 30, yaw: 16 }], [6.9, {}], [7.8, { x: -586, z: 80, yaw: 22 }]], { act: lives(yuda) })],
+);
 
-// ---- Howdi: a bow, and a layout with a twist; and later, somebody to look up at
-
-const BOW = { crouch: 2, lean: { pitch: -70 }, arms: both([24, -7, 100]), head: { pitch: 50 }, tail: { pitch: 30 } }; // The hands on the rule, and the rump up.
-const STAR = { crouch: -10, arms: both([102, 34, 4]), legs: { L: [20, 2, 0, -30], R: [20, 2, 0, -30] }, head: { pitch: 8 } };
-const NARROW = { crouch: -12, arms: both([10, 86, 48]), legs: { L: [-10, 4, 0, -34], R: [-10, 4, 0, -34] } };
-const howdi = {
-  up: 3.72, down: 4.74,
-  x: track([3.72, 305], [4.74, 272, 'line']),
-  yaw: track([2.86, -26], [3.1, -58], [3.42, -58], [3.64, -14], [3.74, -14], [4.66, 382], [6.05, 382], [6.45, 336], [9.4, 336], [9.9, 350]),
-  turn: (t) => quat.mul(quat.about([0, 0, 1], -360 * smooth(howdi.up - 0.02, howdi.down - 0.06, t)), quat.from({ yaw: howdi.yaw(t) })),
-  way: (t) => ({ x: howdi.x(t), up: arc(t, howdi.up, howdi.down, 325) + arc(t, 8.66, 8.96, 46) + arc(t, 9.06, 9.36, 46), z: 0, q: howdi.turn(t) }),
-  leap: poses([2.86, {}], [3.12, BOW], [3.44, BOW], [3.62, { crouch: 24, lean: { pitch: -16 }, arms: both([60, 100, -34]), head: { pitch: 16 } }], [3.76, { crouch: -12, arms: both([82, 0, 18]), legs: both([0, 10, -8, -34]) }],
-    [3.96, STAR], [4.16, NARROW], [4.36, NARROW], [4.56, STAR], [4.74, { arms: both([96, 50, 8]), legs: both([8, 2, 4, 6]) }], [4.86, { crouch: 27, lean: { pitch: -12 }, arms: both([94, 78, 14]), legs: both([8, 0, 0, 0]) }], [5.18, {}]),
-  /** Looking up: two hops for it, and then so far back that he sits down. */
-  back: poses([8.5, {}], [8.64, { crouch: 15, arms: both([62, 96, -20]) }], [8.72, { crouch: -9, arms: { L: [92, 50, 10], R: [104, -46, 34] } }], [8.94, { crouch: -6, arms: { L: [92, 50, 10], R: [104, -38, 34] } }], [9.02, { crouch: 15, arms: both([80, 60, 0]) }],
-    [9.12, { crouch: -9, arms: both([104, -46, 34]) }], [9.34, { crouch: -6, arms: both([104, -38, 34]) }], [9.44, { crouch: 13, arms: both([84, 50, 0]) }], [9.66, { lean: { pitch: 9 }, arms: both([80, 66, 0]) }], [9.92, { lean: { pitch: 13 }, arms: both([84, 56, -4]) }], [10.22, { lean: { pitch: 23 }, arms: both([98, 34, -8]) }],
-    [10.38, { lean: { pitch: 16 }, arms: both([96, 20, 10]) }], [10.6, { lean: { pitch: 5 }, arms: both([74, 104, 2]) }], [11, { lean: { pitch: 4 } }]),
-  pose(t) {
-    const facing = this.yaw(t) - 360 * smooth(4, 4.4, t), look = watch(t, this.way(t), facing, [0, yuda.way], [4.8, yuanyuan.way], [6.2, balloon], [6.75, phy.way], [7.4, balloon], [8, aloft]);
-    const teeter = during(t, 9.84, 10.3, 0.14), seated = smooth(10.22, 10.36, t), wag = during(t, 3.02, 3.62, 0.1) + 0.8 * during(t, 4.9, 5.7, 0.2) + 0.8 * smooth(10.9, 11.1, t);
-    return layer(
-      { stand: track([2.6, 0], [2.9, 1])(t) * (1 - seated), crouch: 12 * during(t, 2.58, 2.94, 0.18) + 9 * during(t, 10.3, 10.54, 0.1), squash: 0.1 * during(t, 10.3, 10.52, 0.09) },
-      this.leap(t), this.back(t), loose('howdi', t),
-      { q: this.turn(t), head: heeding(look, smooth(0, 0.3, t) * (1 - during(t, 2.9, 4.86, 0.16))), tail: { yaw: 24 * wag * Math.sin(t * 24) }, lean: { roll: 7 * teeter * Math.sin((t - 9.84) * 21) }, blink: blinks(t, 0.9, 2.72, 5.9, 7.2, 10.33, 11.9) },
-      { head: { pitch: 9 * smooth(8.1, 8.5, t) } }, wave(t, 11.05, 1.4),
-      moods(t, [[0, 'plain'], [2.08, 'surprised'], [2.7, 'plain'], [3.06, 'pleased'], [3.66, 'plain'], [4.84, 'happy'], [5.62, 'plain'], [6.3, 'curious'], [7.5, 'plain'], [8.02, 'surprised'], [8.5, 'plain'], [10.3, 'surprised'], [10.95, 'happy']], (t > 6 && t < 7.8) || t > 10 ? -1 : 1),
-    );
-  },
-};
-
-// ---- YuanYuan: a barrel roll
+// ---- YuanYuan: a paw is enough
 
 const yuanyuan = {
-  up: 5.06, down: 5.92,
-  turn: turns([0, { yaw: -26 }], [4.76, { yaw: -26 }], [5.1, { yaw: -18 }], [5.86, null, 'soft', [[0.25, 0.3, 1], 360]], [6.26, { yaw: -20 }], [8, { yaw: -26 }]),
-  way: (t) => ({ x: 606, up: arc(t, yuanyuan.up, yuanyuan.down, 240), z: 0, q: yuanyuan.turn(t) }),
-  leap: leap(5.06, 5.92, TUCK),
-  pose(t) {
-    const look = watch(t, this.way(t), -24, [0, yuda.way], [2.9, howdi.way], [6, phy.way], [8.05, aloft]);
-    return layer(
-      { stand: track([4.36, 0], [4.68, 1])(t), crouch: 12 * during(t, 4.34, 4.72, 0.18) }, this.leap(t), reel(t, 5.96, 6.76), loose('yuanyuan', t),
-      { q: this.turn(t), blink: blinks(t, 1.1, 2.62, 4.5, 6.74, 8.6, 11), head: heeding(look, smooth(0, 0.3, t) * (1 - during(t, 4.8, 6.8, 0.2))) }, wave(t, 9.75, 2, 'R'),
-      moods(t, [[0, 'plain'], [2.12, 'surprised'], [2.75, 'plain'], [3.9, 'surprised'], [4.55, 'plain'], [5.96, 'dizzy'], [6.7, 'plain'], [8.14, 'surprised'], [9, 'pleased'], [9.7, 'happy']]),
-    );
+  act(t) {
+    const look = watch(t, { x: -285, up: 150, z: -30 }, 10, [0.7, theBalloon], [1.2, yudaAt], [3.3, theString], [GRABS, phyAt], [10.8, theBalloon], [12.7, terryAt]);
+    const bat = during(t, BATS - 0.62, BATS + 0.42, 0.2), hit = smooth(BATS - 0.14, BATS, t), hides = during(t, 6.5, 8.7, 0.24), [x, up, z] = drifts(t);
+    const string = [clamp(-282 - x, 16, 102), 186 - up - 16, clamp(z + 10, 40, 100)]; // As near to it as a paw goes.
+    return { head: look, lean: { yaw: 16 * bat * (smooth(BATS, BATS + 0.3, t) - 0.4), pitch: -5 * bat }, arms: { R: { to: [100, -14, 34].map((v, i) => mix(v, string[i], hit)), k: bat }, L: { to: 'cheeks', k: hides } } };
   },
+  feels: (t) => moods(t, [[-1, 'plain'], [LEAPS + 0.35, 'surprised'], [3.2, 'plain'], [BATS + 0.1, 'pleased'], [5.4, 'plain'], [6.4, 'surprised'], [9.55, 'laugh'], [10.6, 'plain'], [12.8, 'curious']], 1),
+  blinks: [0.9, 3.35, 5.2, 7.9, 11.5],
 };
+yuanyuan.moves = walk('yuanyuan', [[0, { x: -285, z: -30, yaw: 10, sits: true }], [2.7, {}], [3.5, { sits: false }]], { act: lives(yuanyuan) });
 
-// ---- Terry and phy: round one another
+// ---- Howdi: after them, twice, and then he has to sit down
 
-const RING = { x: -212, rx: 122, rz: 88, from: 5.96, to: 7.36 };
-const ring = (start, t) => {
-  const a = (start + 2 * smooth(RING.from, RING.to, t)) * Math.PI, base = Math.atan2(-RING.rx * Math.sin(a), RING.rz * Math.cos(a)) / RAD;
-  return { x: RING.x + RING.rx * Math.cos(a), z: RING.rz * Math.sin(a), heading: base + 360 * Math.round((360 * start - a / RAD - base) / 360) };
+const howdi = {
+  act(t) {
+    const look = watch(t, { x: 305, up: 170, z: -20 }, -16, [0.9, yudaAt], [3.5, theString], [4.7, phyAt], [10.9, theBalloon], [12.9, terryAt]);
+    const up = Math.max(during(t, 7.5, 7.98, 0.12), during(t, 8.3, 8.98, 0.12));
+    return { head: look, arms: both({ to: [90, 26, 30], k: up }) };
+  },
+  feels: (t) => moods(t, [[-1, 'plain'], [LEAPS + 0.5, 'surprised'], [3.3, 'plain'], [4.4, 'curious'], [5.4, 'plain'], [6.05, 'surprised'], [6.9, 'plain'], [9.4, 'surprised'], [10.5, 'pleased'], [11.6, 'plain'], [13, 'happy']], 1),
+  blinks: [0.5, 1.7, 3.8, 5.7, 7, 10.3, 12.4],
 };
-const GONE = [0]; // The ground covered along the ring, by hundredths of the way.
-for (let i = 1; i <= 100; i++) { const [a, b] = [i - 1, i].map((k) => ring(1, mix(RING.from, RING.to, k / 100))); GONE.push(GONE[i - 1] + Math.hypot(b.x - a.x, b.z - a.z)); }
-const gone = (t) => { const u = clamp((t - RING.from) / (RING.to - RING.from), 0, 1) * 100, i = Math.min(99, Math.floor(u)); return mix(GONE[i], GONE[i + 1], u - i); };
-const facing = (t, start, before, after) => mix(mix(before, ring(start, t).heading, smooth(5.76, 6.16, t)), after, smooth(7.16, 7.49, t));
-const running = (t, late) => gait(gone(t) + late, { stride: 138, down: 0.4, bounce: 22, lift: 20, share: during(t, 5.94, 7.38, 0.16) });
-const runs = (t) => t > 5.89 && t < 7.44;
-const five = (t) => during(t, 7.34, 7.7, 0.12), FIVE = [92, 34, 34];
+howdi.moves = relay(
+  [-1, walk('howdi', [[0, { x: 305, z: -30, yaw: -16, sits: true }], [6.2, {}], [7.05, { sits: false }]], { act: lives(howdi) })],
+  [7.08, flight('howdi', { at: 7.5, from: [299, -11], to: [299, -11], rise: 44, yaw: -16, act: lives(howdi) })],
+  [7.94, flight('howdi', { at: 8.34, from: [299, -11], to: [299, -11], rise: 96, yaw: -16, act: lives(howdi) })],
+  [9.3, walk('howdi', [[0, { x: 299, z: -11, yaw: -16 }], [9.42, {}], [10.12, { sits: true }]], { act: lives(howdi) })],
+);
+
+// ---- Terry: gets up last, to wave
 
 const terry = {
-  yaw: (t) => mix(facing(t, 1, track([0, -26], [2.9, -26], [3.4, 24])(t), -315), -330, smooth(8.4, 8.8, t)),
-  way: (t) => ({ ...ring(1, t), up: running(t, 30).up + arc(t, 7.96, 8.26, 40), q: quat.from({ yaw: terry.yaw(t) }) }),
-  pose(t) {
-    const yaw = this.yaw(t), look = watch(t, this.way(t), yaw, [0, yuda.way], [3, howdi.way], [5, yuanyuan.way], [5.8, phy.way], [7.9, aloft]), start = during(t, 7.96, 8.32, 0.1);
-    return layer(
-      { stand: track([5.54, 0], [5.86, 1])(t), crouch: 12 * during(t, 5.52, 5.92, 0.18) + 10 * during(t, 7.82, 7.98, 0.07) + 14 * during(t, 8.24, 8.49, 0.1) },
-      runs(t) ? { ...running(t, 30), up: 0 } : {}, loose('terry', t, 1.15),
-      { yaw, head: look, blink: blinks(t, 0.7, 3.2, 5.2, 7.52, 9.1, 10.9) },
-      five(t) ? { arms: { L: { to: FIVE, k: five(t) } } } : {}, start ? { arms: both({ to: [82, 52, 14], k: start }), legs: both([8 * start, 0, 0, -20 * start]) } : {},
-      wave(t, 9.6, 3.1, 'L'), { lean: { roll: 5 * smooth(9.6, 9.9, t) * Math.sin(t * 6.5) } },
-      moods(t, [[0, 'plain'], [2.05, 'surprised'], [2.75, 'plain'], [4.84, 'pleased'], [5.5, 'plain'], [7.4, 'happy'], [7.84, 'plain'], [7.88, 'surprised'], [9.5, 'happy']], -1),
-    );
+  act(t) {
+    const look = watch(t, { x: 634, up: 150, z: 0 }, -22, [1.3, yudaAt], [3.6, theString], [4.9, phyAt], [10.1, theBalloon], [TAKEN + 0.2, (t) => ({ x: 750, up: 420 + other(t)[1], z: 80 })], [TAKEN + 1.3, the(634, -200, 500)], [TAKEN + 2.2, reader]);
+    const waves = during(t, 9.75, TAKEN + 0.3, 0.25);
+    return { head: look, arms: { L: { to: [102 + 8 * Math.sin(t * 13), -2 + 4 * Math.cos(t * 13), 28], k: waves }, R: { to: [84, 88, 14], k: smooth(TAKEN + 0.2, TAKEN + 0.5, t) } } };
   },
+  feels: (t) => moods(t, [[-1, 'plain'], [LEAPS + 0.6, 'surprised'], [3.5, 'plain'], [6.6, 'surprised'], [7.5, 'plain'], [9.7, 'happy'], [11, 'plain'], [TAKEN + 0.3, 'surprised'], [TAKEN + 2.1, 'pleased']], 1),
+  blinks: [1.1, 3.3, 5, 7.7, 9.2, 11.1],
 };
+terry.held = hold('terry', { hand: 'L', at: TAKEN, lets: Infinity, x: 634, z: 24, yaw: 6, drift: other, act: lives(terry) });
+terry.moves = relay([-1, walk('terry', [[0, { x: 634, z: 0, yaw: -22, sits: true }], [8.3, {}], [9.2, { sits: false }], [9.9, { x: 634, z: 24, yaw: 6 }]], { act: lives(terry) })], [TAKEN - 0.4, terry.held, 0.34]);
 
-const sway = (t) => swing(t - GRAB, { by: 13, every: 1.45, fades: 2.6 });
-const REACH = 'hold';
+// ---- phy: takes hold of it
+
 const phy = {
-  yaw: (t) => mix(facing(t, 0, track([0, -24], [2.9, -24], [3.4, 24])(t), -405), -356, smooth(7.58, 7.84, t)),
-  way: (t) => ({ ...ring(0, t), up: running(t, 0).up, q: quat.from({ yaw: phy.yaw(t) }) }),
-  pose(t) {
-    const yaw = this.yaw(t), up = smooth(GRAB, GRAB + 0.16, t), steps = running(t, 0), rate = (sway(t + 0.03) - sway(t - 0.03)) / 0.06;
-    const look = watch(t, t < GRAB ? this.way(t) : aloft(t), yaw, [0, yuda.way], [3, howdi.way], [5, yuanyuan.way], [5.8, terry.way], [7.45, (s) => { const { x, up: high } = balloon(s); return { x, up: high + 210 }; }], [8.7, (s) => ({ x: 300, up: aloft(s).up + 30 })], [10, (s) => ({ ...aloft(s), z: 400 })]);
-    const reach = smooth(7.62, GRAB - 0.03, t), squirm = during(t, 8.2, 9.1, 0.2) + 0.25 * smooth(9.1, 9.3, t);
-    return layer(
-      { stand: track([5.59, 0], [5.9, 1])(t), crouch: 12 * during(t, 5.56, 5.96, 0.18) },
-      runs(t) ? { ...steps, up: 0 } : {}, up ? blend({}, hang(t, { rate, squirm }), up) : loose('phy', t),
-      { yaw, roll: up * (-20 + sway(t)), head: { ...look, roll: up * (9 - 0.35 * sway(t)) } }, up ? { ears: { L: [9 * up - rate * 0.06, -6 * up], R: [9 * up + rate * 0.06, -6 * up] } } : {},
-      { arms: { L: reach ? { to: REACH, k: reach } : steps.arms.L, R: five(t) ? { to: FIVE, k: five(t) } : up ? { to: [44, 88 + 7 * Math.sin(t * 19) * squirm, 34], k: up } : steps.arms.R }, blink: blinks(t, 1.35, 3.1, 4.9, 6.84, 8.5, 10.4) },
-      wave(t, 9.9, 0, 'R'),
-      moods(t, [[0, 'plain'], [2.05, 'surprised'], [2.75, 'plain'], [4.84, 'pleased'], [5.5, 'plain'], [7.5, 'curious'], [7.88, 'surprised'], [8.6, 'shy'], [9.3, 'laugh'], [9.9, 'happy']]),
-    );
+  act(t) {
+    const look = watch(t, { x: 0, up: 180, z: 170 }, -8, [1.5, yudaAt], [3.1, theString], [LETS - 2.9, (t) => add2(theString(t), 200), 0.7], [6.8, the(0, -320, 500)], [7.7, (t) => add2(theString(t), 180), 0.8], [LETS + 0.05, the(0, -200, 500)], [9.9, reader], [10.7, theBalloon], [12.05, terryAt, 0.6]);
+    return { head: look, arms: { L: { to: [90, 84, 14], k: during(t, 6, LETS + 0.1, 0.3) } } };
   },
+  feels: (t) => moods(t, [[-1, 'plain'], [LEAPS + 0.42, 'surprised'], [3.2, 'curious'], [4.3, 'plain'], [6.02, 'surprised'], [7.3, 'pleased'], [LETS + 0.02, 'surprised'], [9.8, 'laugh'], [10.8, 'plain'], [12.1, 'curious'], [13, 'surprised']], 1),
+  blinks: [1.3, 3.9, 5.05, 7.6, 10.75, 11.9],
 };
+phy.held = hold('phy', { hand: 'R', at: GRABS, lets: LETS, x: -15, z: 190, yaw: -8, drift: (t) => add(drifts(t), drifts(GRABS), -1), act: (t) => (t > GRABS ? lives(phy)(t) : { ...lives(phy)(t), head: { yaw: -14, pitch: 10 } }) });
+phy.moves = relay(
+  [-1, walk('phy', [[0, { x: 45, z: 40, yaw: -12, sits: true }], [3.1, {}], [3.95, { sits: false }], [4.95, { x: -15, z: 190, yaw: -8 }]], { act: lives(phy) })],
+  [4.98, phy.held],
+  [10.6, walk('phy', [[0, { x: phy.held.to[0], z: phy.held.to[1], yaw: -8 }], [12.1, {}], [12.8, { yaw: 24 }]], { act: lives(phy) })],
+);
 
-/** The end of the balloon's string: it comes down to phy's hand, and from then on it is phy who follows it. */
-let hold = { x: 20, up: 200 };
-function balloon(t) {
-  const near = smooth(5.3, GRAB - 0.05, t), rise = Math.max(0, t - GRAB);
-  return { x: hold.x + 90 * (1 - near) + 10 * Math.sin((1 - near) * 9) + 380 * smooth(1, 3.1, rise) + 8 * Math.sin(rise * 1.9), up: hold.up + 760 * (1 - near) + 362 * smooth(0, 1.6, rise) + 7 * Math.sin(rise * 2.4), z: 0 };
+// ---- The set
+
+const cast = { yuda, yuanyuan, phy, howdi, terry };
+for (const [id, one] of Object.entries(cast)) one.loose = loosen(id, one.moves, id === 'terry' ? { give: 1.15 } : {});
+/** Somebody at a time, as an actor. */
+const taken = (one, t) => { const actor = one.moves(t); return { ...actor, pose: layer(actor.pose, one.loose(t)) }; };
+/** A balloon as an actor, from where its string ends, whom it has between two moments, and its colour. */
+function aloft(t, end, id, hand, from, to, fill) {
+  const s = Math.max(0, t - to), taut = smooth(from, from + 0.25, t) * (1 - smooth(0, 0.2, s)), friend = PhyFriends.balloon({ fill, long: 112, slack: (1 - taut) * (5 + 3 * Math.sin(t * 5)) }), pose = { roll: (1 - taut) * 6 * Math.sin(t * 2.6) };
+  return t >= from && t <= to ? { friend, pose, on: [id, hand] } : { friend, pose, ...seenAt(end), over: 1, floor: null };
 }
-/** Where phy is, for those who look, once the balloon has them. */
-const aloft = (t) => { const { x, up } = balloon(t); return { x: x - 50, up: up - 130, z: 0 }; };
 
-const cast = { yuda, terry, phy, howdi, yuanyuan };
-const scene = new PhyFriends.Scene(document.getElementById('sheet'), { width: 1280, height: 720, rule: 607, unit: 0.717, label: 'Yuda somersaults, Howdi turns over at full stretch, YuanYuan rolls, Terry and phy run round one another, and a balloon carries phy off over Howdi, who looks up so far that he sits down' });
-scene.camera = { x: -40 };
-{ const at = phy.way(GRAB), hand = PhyFriends.figure('phy', phy.pose(GRAB)); hold = { x: at.x + hand.at.handL[0], up: hand.ground - hand.at.handL[1] }; }
+/** The camera goes with the balloon: [x, up, z] of what it looks at, how close, and from where. */
+const shots = steady(track([0, [-14, 262, 0, 0.77, 11, 15]], [0.6, [-24, 262, 0, 0.78, 10, 15]], [2, [-590, 268, 0, 1.12, 6, 14]], [3.1, [-540, 268, 0, 1.14, 2, 14]], [4, [-250, 190, 60, 1.6, -4, 15]], [5.1, [-44, 200, 190, 1.54, -8, 14]], [5.95, [-36, 206, 190, 1.54, -10, 13]],
+  [7.3, [46, 330, 0, 0.84, -6, 12]], [8.8, [48, 330, 0, 0.86, 2, 12]], [9.7, [100, 206, 100, 1.4, 6, 15]], [10.6, [130, 206, 100, 1.4, 8, 15]], [11.7, [420, 232, 60, 1.34, 10, 14]], [12.2, [420, 240, 60, 1.34, 10, 14]], [13.3, [34, 272, 0, 0.85, 2, 13]], [16, [34, 272, 0, 0.85, 0, 13]]), 0.5);
 
-const roll = document.getElementById('sheet').appendChild(Object.assign(document.createElement('p'), { id: 'roll' }));
+const plate = document.getElementById('plate'), [play, moment, credits] = ['play', 'moment', 'credits'].map((id) => document.getElementById(id));
+const scene = new PhyFriends.Scene(plate, { width: 1280, height: 720, rule: 360, unit: 1, label: 'A balloon drifts over five friends. Yuda turns over in the air beside it, YuanYuan bats at it, and phy takes hold of it and is carried off. Howdi hops after them. phy lets go, and another balloon carries Terry off' });
+scene.paper = { x: [-880, 860], z: [-230, 400], every: 54, margin: -790 };
+
+const filmed = /film/.test(location.search), said = plate.appendChild(Object.assign(document.createElement('p'), { id: 'said', className: 'hand' }));
+const roll = plate.appendChild(Object.assign(document.createElement('div'), { id: 'roll' }));
+const look = (t) => { const [x, up, z, zoom, yaw, pitch] = shots(t); scene.camera = { x, up, z, zoom, yaw, pitch }; };
 function seek(t) {
-  const end = balloon(t), actors = { balloon: { ...end, z: -0.5, pin: 'string', pose: { roll: 0.4 * sway(t - 0.1) } } };
-  Object.entries(cast).forEach(([id, one], i) => { // Whoever keeps to their place and only looks on is drawn as often as the film has frames, each in turn, so that a play stays quick.
-    const at = one.way(t), was = one.way(t - 1 / FPS), moves = at.q.some((v, k) => Math.abs(v - was.q[k]) > 1e-4) || at.x !== was.x || at.up !== was.up || (id === 'phy' && t >= GRAB);
-    actors[id] = { ...at, pose: one.pose(moves ? t : Math.max(0, Math.floor(t * FPS + 0.1 + i / 5) / FPS)) };
-  });
-  if (t >= GRAB) { Object.assign(actors.phy, end, { pin: 'handL' }); Object.assign(actors.balloon, { on: ['phy', 'handL'] }); }
+  look(t);
+  const actors = Object.fromEntries(Object.entries(cast).map(([id, one]) => [id, taken(one, t)]));
+  actors.balloon = aloft(t, add(phy.held.held(Math.min(t, phy.held.lets)), gone(Math.max(0, t - phy.held.lets))), 'phy', 'handR', GRABS, phy.held.lets, '#e58a72');
+  if (t > 9) actors.other = aloft(t, add(terry.held.held(TAKEN), other(t)), 'terry', 'handL', TAKEN, 99, '#8fb0a0');
   scene.draw(actors);
-  const shown = smooth(10.8, 11.2, t).toFixed(2);
-  if (roll.shown !== shown) roll.style.opacity = roll.shown = shown;
+  roll.style.opacity = smooth(13.45, 13.85, t).toFixed(2);
+  const words = t < 3 ? (filmed ? ['phy goes up', 1 - smooth(1.1, 1.6, t)] : ['', 0]) : ['so does Terry', smooth(13, 13.4, t)]; // The page has the first line as its title.
+  if (said.textContent !== words[0]) said.textContent = words[0];
+  said.style.opacity = words[1].toFixed(2);
+  moment.value = t;
 }
 
-const friends = Object.keys(cast).map((id) => [id, PhyFriends.cast.friends[id]]);
-document.getElementById('credits').innerHTML = `with ${friends.map(([, { name, credit }]) => `${name} (<a href="${credit.href}">${credit.handle}</a>)`).join(', ')}`;
-roll.innerHTML = friends.map(([id, { name, credit }]) => `<span style="left: ${(scene.at({ x: cast[id].way(id === 'phy' ? 0 : DURATION).x }).x / 12.8).toFixed(2)}%"><b class="hand">${name}</b>${id === 'phy' ? 'rareone0602' : credit.handle}</span>`).join('');
+const { friends, host } = PhyFriends.cast, handle = (id) => (id === host ? 'rareone0602' : friends[id].credit.handle);
+credits.innerHTML = Object.keys(cast).map((id) => `<li>${friends[id].name} ${id === host ? 'is' : 'belongs to'} <a href="${friends[id].credit.href}">${handle(id)}</a></li>`).join('');
+moment.max = DURATION;
+look(DURATION); // The names go under the friends as they are at the end.
+roll.innerHTML = Object.entries(cast).map(([id, one]) => { const { x, z } = one.moves(DURATION), at = scene.at({ x: id === 'terry' ? 634 : x, z: 0 }); return `<span style="left: ${(at.x / 12.8).toFixed(2)}%; top: 90.5%"><b class="hand">${friends[id].name}</b>${handle(id)}</span>`; }).join('');
+
+let playing = 0;
+const stop = () => { cancelAnimationFrame(playing); playing = 0; };
+play.onclick = () => {
+  stop();
+  const from = performance.now(), tick = (now) => { const t = clamp((now - from) / 1000, 0, DURATION); seek(t); playing = t < DURATION ? requestAnimationFrame(tick) : 0; };
+  playing = requestAnimationFrame(tick);
+};
+moment.oninput = () => { stop(); seek(Number(moment.value)); };
+if (filmed) document.body.classList.add('film');
+seek(matchMedia('(prefers-reduced-motion: reduce)').matches ? DURATION : 0); // Whoever asks for less motion has the last frame until they play it.
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => scene.sheet());
 
 const film = {
   duration: DURATION, fps: FPS, seek, scene, size: [1280, 720], ready: document.fonts.ready.then(() => new Promise((done) => { setTimeout(done, 900); })), // The pencil's grain has been made by then.
-  keys: [
-    [0.1, '1 all sit'], [1.1, '1 Yuda skips'], [2.03, '1 leaps'], [2.45, '1 upside down'],
-    [3.1, '2 Yuda dizzy, Howdi bows'], [3.42, '2 Howdi, tail going'], [3.92, '2 at full stretch'], [4.1, '2 on his side'],
-    [4.24, '2 twists, upside down'], [4.4, '2 on the way back up'], [4.56, '2 a star'], [5, '2 lands'],
-    [5.4, '3 YuanYuan rolls'], [5.6, '3 upside down'], [6.2, '3 dizzy'], [6.4, '4 phy in front of Terry'],
-    [6.58, '4 Howdi sees a balloon'], [7.52, '4 five through the air'], [8.2, '5 lifted off'], [8.82, '5 Howdi hops for phy'],
-    [9.22, '5 and again'], [10.18, '5 leans too far back'], [10.42, '5 sits down'], [12.2, '5 all wave'],
-  ],
-};
-if (/film/.test(location.search)) document.body.className = 'film';
-seek(matchMedia('(prefers-reduced-motion: reduce)').matches ? DURATION : 0);
-document.getElementById('play').onclick = () => {
-  const from = film.from = performance.now();
-  const tick = (now) => { const t = (now - from) / 1000; if (film.from !== from) return; seek(clamp(t, 0, DURATION)); if (t < DURATION) requestAnimationFrame(tick); };
-  requestAnimationFrame(tick);
+  part: '', keys: [[0.1, 'five on a sheet'], [2.7, 'Yuda goes over'], [BATS, 'YuanYuan bats at it'], [5.7, 'phy has it'], [7.2, 'phy goes up'], [8.6, 'Howdi hops'], [9.4, 'phy comes down'], [12, 'Terry has another'], [14.4, 'and so does Terry']],
 };
 </script>
 </body>

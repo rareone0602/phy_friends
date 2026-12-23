@@ -148,6 +148,22 @@ of the skeleton (`sit`, `standing`). A head's outline now runs the same way roun
 its tufts', which had cut a line through the far eye. Claude's boxes have bowed edges,
 depth, and arms that rise.
 
+**The film again.** `stress_test.html` has since been shot anew, as "phy goes up", with Yuda, YuanYuan, phy, Howdi and Terry, and with
+nothing of its own that moves a body: every leap is a `flight`, both balloons are a `hold`, whoever walks, gets up or sits down is on a `walk`, and `relay` joins them.
+`tools/test.js` measures it as it measures the library. In numbers, for the version before and this one:
+
+| | before | now |
+|---|---|---|
+| the middle of the mass in the air, off its best free fall | 49 to 58 units | under 0.01 |
+| gravity | 1,450 to 1,650 | 2,600 for all |
+| speed of a turn in the air | 0 to 844 degrees a second within one leap | one speed for each |
+| longest arm, for its length at rest | 2.9 times | 1.5 |
+| a foot that is down slides by | up to 146 units | under 1 |
+| a foot is drawn off its spot of the floor by | up to 37 units | under 0.02 |
+
+Shooting it found four faults in the library, which are mended there: a foot that tipped on to its toes slid instead of rolling, whoever was lifted dragged a foot through the
+floor, whoever let go changed their speed of turning for a fifth of a second, and the picture of the grain was sent to the graphics card for every frame.
+
 **Still open**
 
 - Marks lie on balls and tubes, not on ears: a stripe down the back of an ear has to be
@@ -159,7 +175,7 @@ depth, and arms that rise.
 - What a friend holds is sorted among its parts, but two friends still sort whole, so
   nobody can be hugged.
 - Only a scene whose camera has a `yaw` or a `pitch` is one space, with one rotation for the ground, the friends and the props
-  and `walk` going any way over the floor. The films here keep the older camera, in which each friend is seen from straight in front.
+  and `flight`, `hold` and `walk` going any way over the floor. `stress_test.html` is shot with that camera; the other three films keep the older one, in which each friend is seen from straight in front.
 - The camera that goes round has no perspective: nothing is larger for being nearer.
 - Limbs have no hands that close, and a foot is one ball. The tail bends but does
   not whip: it has no wave running along it.
