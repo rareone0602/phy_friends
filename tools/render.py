@@ -222,8 +222,9 @@ def sheet(chrome, still):
     chrome.evaluate("Sheet.begun.then(async () => { for (let n = 0; n < 150 && (Sheet.busy || Sheet.strings.size); n++) await new Promise((done) => setTimeout(done, 100)); })")
     blank = chrome.evaluate("Sheet.crowd.filter(({ canvas }) => !canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((v) => v)).map(({ id }) => id)")
     problems += [f'{i} is not drawn' for i in blank]
-    if (frames := min(chrome.evaluate(FRAMES_JS % 700) for _ in range(3))) > 2:  # A blink takes two, now and then.
-        problems.append(f'{frames} frames are asked for in 0.7 s, though nothing moves')
+    wait(chrome, 9500)  # For nine seconds after the reader's last move somebody may still blink.
+    if frames := chrome.evaluate(FRAMES_JS % 1200):
+        problems.append(f'{frames} frames are asked for in 1.2 s, though the sheet is left alone')
     rang = chrome.evaluate("(async () => { Sheet.pluck(Sheet.size.first, 300, 1); const n = Sheet.strings.size; await new Promise((done) => setTimeout(done, 2600)); return [n, Sheet.strings.size]; })()")
     if rang != ([0, 0] if still else [1, 0]):
         problems.append(f'a rule that is plucked rings {rang[0]} strings, and {rang[1]} after it has died away')
