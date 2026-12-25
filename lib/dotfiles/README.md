@@ -2,16 +2,15 @@
 
 phy's setup, the same on every machine where it can be: the editor, Claude
 Code's status line, its instructions and house-style skill, and the settings
-recommended for Claude Code. The inks in `claude/statusline.py`, and the
-data colours in the skill, are the kit's, copied by hand; the editor keeps
-Vim's own colours.
+recommended for Claude Code. The inks in `claude/statusline.py` are the kit's,
+copied by hand; the editor keeps Vim's own colours.
 
 | file | on a machine |
 |---|---|
 | `vimrc` | linked as `~/.vimrc`: Vim 9.1 nearly as it comes, in its own `habamax` colours, with four-space indents and the undo and swap files kept private under `~/.local/state/vim/` |
 | `claude/statusline.py` | linked as `~/.claude/statusline.py`: who, where, which model, and a meter for each limit |
 | `claude/CLAUDE.md` | linked as `~/.claude/CLAUDE.md`, which every session loads: anything visual follows the style guide, through the skill |
-| `claude/skills/phy-style/` | each file linked into `~/.claude/skills/phy-style/`: the skill a session loads before making anything visual or reporting to phy. `SKILL.md` says where the rules are, and how phy likes work done and reported; `phy_kit.py` caches the guide, the figures' styles and the face, and inlines the kit into a Claude artifact, whose policy blocks the published stylesheet; `template.src.html` is an artifact's starting page |
+| `claude/skills/phy-style/` | each file linked into `~/.claude/skills/phy-style/`: the skill a session loads before making anything visual or reporting to phy. `SKILL.md` says where the rules are; `phy_kit.py` caches the guide, the figures' styles and the face, and inlines the kit into a Claude artifact, whose policy blocks the published stylesheet; `template.src.html` is an artifact's starting page |
 | `claude/settings.json` | not linked: the settings recommended for `~/.claude/settings.json` |
 
 ## Setting up a machine

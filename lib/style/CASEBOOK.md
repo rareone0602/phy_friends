@@ -2,7 +2,7 @@
 
 phy's finished pieces, newest first: what each is, its idea in one sentence
 and a link. It records what has been done, so that the next piece can do
-something else (`STYLE.md` §1, §5); nothing in it is a rule. Before calling a
+something else (`STYLE.md` §1); nothing in it is a rule. Before calling a
 piece finished, state its idea in one sentence: if the sentence also fits the
 last piece of the same kind here, think again. The hand, the voice and the
 quiet ground stay out of the sentence, since they are meant to repeat.
