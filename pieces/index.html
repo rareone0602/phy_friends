@@ -43,7 +43,7 @@
   /* `--of` is how many of its units each needs across. */
   .studies { display: flex; margin-top: calc(var(--L) * 2); }
   .studies a { flex: var(--of) 1 0; min-width: 0; }
-  .studies .name { font-size: 24px; } .studies :is(.name, .line) { margin-right: 24px; }
+  .studies .name { font-size: 24px; } .studies :is(.name, .line) { margin-right: 24px; max-width: calc(100% - 24px); }
   .studies .study { display: block; width: 100%; }
 
   @media (max-width: 1180px) {
