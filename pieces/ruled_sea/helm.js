@@ -24,9 +24,10 @@
         + `<svg class="over tally" viewBox="0 0 74 150" aria-hidden="true">${TALLY.map((d) => `<path d="${d}"/>`).join('')}</svg><p class="over said hand" aria-hidden="true"></p><div class="over named hand" aria-hidden="true"><b></b><span></span></div>`
         + '<div class="over corner"><button type="button" class="hear" aria-pressed="true">sound</button> <button type="button" class="ashore">back</button></div>' });
       const $ = (name) => el.querySelector(name);
-      Object.assign(this, { sound, announcer, home, canvas: $('canvas'), tally: $('.tally'), said: $('.said'), name: $('.named'), held: new Set(), grip: null, frame: 0, met: new Set(), pace: RS.pace(RS.touch ? 1.0e6 : 1.6e6) });
+      Object.assign(this, { sound, announcer, home, canvas: $('canvas'), tally: $('.tally'), said: $('.said'), name: $('.named'), held: new Set(), grip: null, frame: 0, met: new Set() });
       document.body.append(el);
-      this.voyage = new RS.Voyage(this.canvas, { lie, calm, ui: this.ui(), sound: filmed ? null : sound });
+      this.voyage = new RS.Voyage(this.canvas, { lie, calm, ui: this.ui(), sound: filmed ? null : sound, waits: filmed });
+      this.pace = RS.pace(RS.touch ? 1.0e6 : 1.6e6, this.voyage.hurries ? 0.35 : 1);
       $('.ashore').onclick = back;
       $('.hear').onclick = ({ currentTarget: hear }) => { const on = hear.getAttribute('aria-pressed') !== 'true'; hear.setAttribute('aria-pressed', on); sound.wake(); sound.set(on); };
       this.listen();
@@ -96,14 +97,15 @@
     async begin(id) {
       const { el, voyage } = this;
       cancelAnimationFrame(this.frame); this.held.clear(); this.grip = null;
-      el.hidden = false; el.classList.remove('away', 'shown'); this.fit(); voyage.begin(id);
+      el.hidden = false; el.classList.remove('away', 'shown'); this.fit(); voyage.begin(id); await RS.made(voyage.gl);
       for (let i = 0; i < 3; i++) { this.draw(1e-3, 1); await new Promise((done) => { requestAnimationFrame(done); }); } // Whoever has the boat is drawn before anything is seen of it.
       el.classList.add('shown'); this.canvas.focus({ preventScroll: true });
       if (filmed) { this.film(); return; }
       let was = performance.now();
       const tick = (now) => {
-        const took = now - was, dt = Math.min(0.05, Math.max(0.001, took / 1000)); was = now;
-        this.step(dt); this.draw(dt, 1); if (this.pace.took(took)) this.fit();
+        const took = now - was, dt = Math.min(0.05, Math.max(0.001, took / 1000)), { drew } = voyage;
+        if (took < 9) { this.frame = requestAnimationFrame(tick); return; } // Sixty a second will do, or a few more, on a screen that shows a hundred and twenty.
+        was = now; this.step(dt); this.draw(dt, 1); if (!drew && this.pace.took(took)) this.fit(); // A frame that waited for a drawing says nothing about the pixels.
         this.frame = voyage.mode === 'sheet' ? 0 : requestAnimationFrame(tick); // Once the sheet lies flat there is nothing to draw.
       };
       this.frame = requestAnimationFrame(tick);
@@ -113,7 +115,7 @@
     async end() {
       cancelAnimationFrame(this.frame); this.frame = 0; this.el.classList.add('away'); this.el.classList.remove('shown'); this.held.clear(); this.say(''); this.sound.mood({ swell: 0, storm: 0, rain: 0, moon: 0, front: 1, speed: 0, sheet: true });
       await new Promise((done) => { setTimeout(done, 720); });
-      if (this.el.classList.contains('away')) this.el.hidden = true;
+      if (this.el.classList.contains('away')) { this.el.hidden = true; this.voyage.furl(); }
     }
 
     /** The rules of all of them, each in its own hand, as canvases (sea.js). */

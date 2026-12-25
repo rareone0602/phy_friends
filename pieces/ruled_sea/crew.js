@@ -15,10 +15,10 @@
 
   /** One friend's sheet: two pictures side by side on a canvas, and the way its solids face. */
   class Sheet {
-    constructor(gl, id) {
+    constructor(gl, id, soft) {
       Object.assign(this, { gl, id, size: 0 });
       this.canvas = document.createElement('canvas');
-      this.pen = this.canvas.getContext('2d');
+      this.pen = this.canvas.getContext('2d', { willReadFrequently: soft }); // Without a graphics card a canvas that pretends to be on one is ten times as slow.
       this.picture = RS.texture(gl, { size: [2, 1] });
       this.ways = RS.texture(gl, { size: [1, 1] });
       this.lamp = [0, 0, 0]; // Where its light is, in the friend's units.
@@ -26,7 +26,7 @@
 
     /** Draws a pose, seen from the `view`, with the lantern hanging from its left paw if it has one to hold, on a sheet of `size` pixels. */
     draw(pose, view, lantern = 0, size = 512) {
-      if (size !== this.size) Object.assign(this.canvas, { width: 2 * size, height: this.size = size });
+      if (size !== this.size) { const n = Math.max(32, size / 8); Object.assign(this.canvas, { width: 2 * size, height: this.size = size }); Object.assign(this, { across: new Float32Array(n * n * 3), data: new Uint8Array(n * n * 4) }); }
       const { gl, pen, canvas } = this, k = size / SHEET[2], fig = figure(this.id, pose, view);
       let n = 0;
       const layers = fig.layers.map((layer) => ({ ...layer, items: fig.items.slice(n, n += layer.n) }));
@@ -66,7 +66,7 @@
 
     /** Which way each place of the drawing faces, on a grid an eighth as fine: that of the uppermost solid there. */
     face(layers) {
-      const { gl } = this, NORMALS = this.size / 8, data = new Uint8Array(NORMALS * NORMALS * 4), step = SHEET[2] / NORMALS, across = new Float32Array(NORMALS * NORMALS * 3);
+      const { gl, across, data } = this, NORMALS = Math.sqrt(data.length / 4), step = SHEET[2] / NORMALS;
       for (let j = 0, i = 0; j < NORMALS; j++) for (let l = 0; l < NORMALS; l++, i += 3) { // Beyond its solids, a drawing faces outward.
         const x = SHEET[0] + (l + 0.5) * step, y = SHEET[1] + (j + 0.5) * step - 10, n = Math.hypot(x, y, 70);
         across[i] = x / n; across[i + 1] = y / n; across[i + 2] = 70 / n;
@@ -197,7 +197,7 @@
       this.friend = RS.program(gl, FRIEND.vertex, FRIEND.fragment); this.boat = RS.program(gl, BOAT.vertex, BOAT.fragment);
       const shape = (program, data, parts) => {
         const all = gl.createVertexArray(), stride = parts.reduce((sum, [, n]) => sum + n, 0) * 4; gl.bindVertexArray(all); RS.buffer(gl, data);
-        let from = 0; for (const [name, n] of parts) { const at = program.place(name); if (at >= 0) { gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, n, gl.FLOAT, false, stride, from); } from += n * 4; }
+        let from = 0; for (const [name, n] of parts) { const at = program.place(name); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, n, gl.FLOAT, false, stride, from); from += n * 4; }
         gl.bindVertexArray(null); return all;
       };
       this.square = shape(this.friend, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), [['aCorner', 2]]);

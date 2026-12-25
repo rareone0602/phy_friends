@@ -91,24 +91,20 @@
   RS.grain = function grain(gl, size = 512) {
     let seed = 11;
     const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    const sheet = (across, down) => { // Noise of so many cells each way, smooth between them.
-      const cells = Float32Array.from({ length: across * down }, random), ease = (t) => t * t * (3 - 2 * t);
-      return (x, y) => {
-        const u = (x / size) * across, v = (y / size) * down, i = Math.floor(u), j = Math.floor(v), p = ease(u - i), q = ease(v - j), at = (a, b) => cells[(b % down) * across + (a % across)];
-        return (at(i, j) * (1 - p) + at(i + 1, j) * p) * (1 - q) + (at(i, j + 1) * (1 - p) + at(i + 1, j + 1) * p) * q;
-      };
+    const sum = new Float32Array(size * size * 4), ease = (t) => t * t * (3 - 2 * t);
+    const sheet = (color, share, across, down) => { // Noise of so many cells each way, smooth between them. Where the cells of a row lie is worked out once for all the rows.
+      const cells = new Float32Array(across * down), left = new Uint16Array(size), right = new Uint16Array(size), part = new Float32Array(size);
+      for (let i = 0; i < cells.length; i++) cells[i] = random();
+      for (let x = 0; x < size; x++) { const u = (x / size) * across, i = Math.floor(u); left[x] = i; right[x] = (i + 1) % across; part[x] = ease(u - i); }
+      for (let y = 0, at = color; y < size; y++) {
+        const v = (y / size) * down, j = Math.floor(v), q = ease(v - j), above = j * across, below = ((j + 1) % down) * across;
+        for (let x = 0; x < size; x++, at += 4) { const l = left[x], r = right[x], p = part[x]; sum[at] += 255 * share * ((cells[above + l] * (1 - p) + cells[above + r] * p) * (1 - q) + (cells[below + l] * (1 - p) + cells[below + r] * p) * q); }
+      }
     };
-    const long = sheet(14, 220), short = sheet(30, 410), tooth = sheet(300, 300), fine = sheet(512, 512), press = sheet(7, 7), patch = sheet(19, 19);
-    const data = new Uint8Array(size * size * 4);
-    for (let y = 0, i = 0; y < size; y++) for (let x = 0; x < size; x++, i += 4) {
-      data[i] = 255 * (0.6 * long(x, y) + 0.4 * short(x, y));
-      data[i + 1] = 255 * (0.55 * tooth(x, y) + 0.45 * fine(x, y));
-      data[i + 2] = 255 * (0.65 * press(x, y) + 0.35 * patch(x, y));
-      data[i + 3] = 255;
-    }
+    sheet(0, 0.6, 14, 220); sheet(0, 0.4, 30, 410); sheet(1, 0.55, 300, 300); sheet(1, 0.45, 512, 512); sheet(2, 0.65, 7, 7); sheet(2, 0.35, 19, 19);
     const handle = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, handle);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(sum));
     gl.generateMipmap(gl.TEXTURE_2D);
     for (const [name, value] of [[gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, name, value);
     return handle;
@@ -182,12 +178,12 @@
   class Ripples {
     constructor(gl) {
       this.gl = gl;
-      this.program = RS.program(gl, FLAT, RIPPLE);
       this.at = [0, 0]; this.drops = []; this.owed = 0; this.count = 0;
       const float = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
       this.sides = float ? [0, 1].map(() => RS.target(gl, { size: [RIPPLES, RIPPLES], format: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] })) : null;
       if (this.sides && !this.sides.every(({ whole }) => whole)) this.sides = null; // Without them the water only swells.
       this.still = RS.texture(gl, { size: [1, 1] });
+      this.program = RS.program(gl, FLAT, RIPPLE);
     }
     get picture() { return this.sides ? this.sides[0].texture : this.still; }
     /** Something touches the water at (x, z), `wide` across: it goes down by `deep`. */
@@ -265,7 +261,8 @@
 
       // Light on the water: from the sky, and from each lamp that is near. A lamp far off lies on it only in glints.
       float sky = clamp(dot(n, uSun), 0.0, 1.0), lit = 0.0, most = 0.0, glint = 0.0; int whose = -1;
-      vec3 rough = normalize(n + 0.16 * vec3(texture(uGrain, vPage * 0.021 + uTime * 0.004).b - 0.5, 0.0, texture(uGrain, vPage.yx * 0.027 - uTime * 0.005).b - 0.5));
+      vec3 rough = n;
+      if (uNight > 0.0) rough = normalize(n + 0.16 * vec3(texture(uGrain, vPage * 0.021 + uTime * 0.004).b - 0.5, 0.0, texture(uGrain, vPage.yx * 0.027 - uTime * 0.005).b - 0.5));
       if (night > 0.0) for (int i = 0; i < uLit; i++) { // Only those that are lit, and near enough to be seen on the water.
         float reach = uLamp[i].w;
         vec3 to = uLamp[i].xyz - vAt; float d = dot(to, to);
@@ -332,12 +329,14 @@
     }`;
 
   class Sea {
-    constructor(gl, across = 160) {
+    /** `across` is how many cells the mesh has each way. */
+    constructor(gl, across) {
       this.gl = gl;
+      this.grain = RS.grain(gl); this.ripples = new Ripples(gl); this.ink = RS.texture(gl, { size: [1, 1] });
       this.program = RS.program(gl, VERTEX, FRAGMENT);
       const grid = new Float32Array((across + 1) ** 2 * 2), index = new Uint32Array(across * across * 6);
       for (let j = 0, n = 0; j <= across; j++) for (let i = 0; i <= across; i++) { grid[n++] = (i / across) * 2 - 1; grid[n++] = (j / across) * 2 - 1; }
-      for (let j = 0, n = 0; j < across; j++) for (let i = 0; i < across; i++) { const a = j * (across + 1) + i, b = a + across + 1; index.set([a, b, a + 1, a + 1, b, b + 1], n); n += 6; }
+      for (let j = 0; j < across; j++) for (let i = 0; i < across; i++) { const a = j * (across + 1) + i, b = a + across + 1; index.set([a, b, a + 1, a + 1, b, b + 1], index.length - 6 * across * (j + 1) + 6 * i); } // The nearest rows first, so that what a crest hides is not drawn.
       this.count = index.length;
       this.shape = gl.createVertexArray();
       gl.bindVertexArray(this.shape);
@@ -346,10 +345,9 @@
       gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
       RS.buffer(gl, index, gl.ELEMENT_ARRAY_BUFFER);
       gl.bindVertexArray(null);
-      this.grain = RS.grain(gl); this.ripples = new Ripples(gl); this.ink = RS.texture(gl, { size: [1, 1] });
     }
 
-    /** Writes on the page, or draws: a canvas laid over [x, z, across, down] of it. */
+    /** Writes on the page, or draws: a canvas laid over [x, z, across, down] of it. Without one the page is blank again. */
     write(canvas) { const { gl } = this; gl.deleteTexture(this.ink); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); this.ink = RS.texture(gl, { source: canvas, mip: true }); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); }
 
     draw(values) {

@@ -4984,8 +4984,12 @@ PhyFriends.define('claude', {
 (function (RS) {
   'use strict';
 
-  RS.context = (canvas) => canvas.getContext('webgl2', { antialias: false, depth: false, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+  const BESIDE = 'KHR_parallel_shader_compile'; // It has to be asked for before the first program is made.
+  RS.context = (canvas) => { const gl = canvas.getContext('webgl2', { antialias: false, depth: false, alpha: true, preserveDrawingBuffer: false }); gl?.getExtension(BESIDE); return gl; };
 
+  RS.soft = (gl) => { const info = gl.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); };
+
+  const making = new Set(); // Programs that nobody has used yet.
   RS.program = function program(gl, vertex, fragment, defines = {}) {
     const head = `#version 300 es\nprecision highp float;\nprecision highp int;\n${Object.entries(defines).map(([k, v]) => `#define ${k} ${v}\n`).join('')}`;
     const compile = (kind, source) => {
@@ -4994,25 +4998,33 @@ PhyFriends.define('claude', {
       gl.compileShader(shader);
       return shader;
     };
-    const handle = gl.createProgram(), parts = [compile(gl.VERTEX_SHADER, vertex), compile(gl.FRAGMENT_SHADER, fragment)];
+    const handle = gl.createProgram(), parts = [compile(gl.VERTEX_SHADER, vertex), compile(gl.FRAGMENT_SHADER, fragment)], places = [...new Set(vertex.match(/\ba[A-Z]\w*/g))];
     for (const part of parts) gl.attachShader(handle, part);
+    places.forEach((name, i) => gl.bindAttribLocation(handle, i, name));
     gl.linkProgram(handle);
-    if (!gl.getProgramParameter(handle, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error([...parts.map((part) => gl.getShaderInfoLog(part)), gl.getProgramInfoLog(handle)].filter(Boolean).join('\n'));
-    const uniforms = {}, count = gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS);
-    for (let i = 0; i < count; i++) {
-      const { name, type, size } = gl.getActiveUniform(handle, i), short = name.replace(/\[0\]$/, '');
-      uniforms[short] = { at: gl.getUniformLocation(handle, name), type, size };
-    }
+    making.add(handle);
+    let uniforms = null;
+    const read = () => {
+      making.delete(handle);
+      if (!gl.getProgramParameter(handle, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error([...parts.map((part) => gl.getShaderInfoLog(part)), gl.getProgramInfoLog(handle)].filter(Boolean).join('\n'));
+      const count = gl.getProgramParameter(handle, gl.ACTIVE_UNIFORMS); uniforms = {};
+      for (let i = 0; i < count; i++) {
+        const { name, type, size } = gl.getActiveUniform(handle, i), short = name.replace(/\[0\]$/, '');
+        uniforms[short] = { at: gl.getUniformLocation(handle, name), type, size };
+      }
+    };
     const put = {
       [gl.FLOAT]: (u, v) => (u.size > 1 ? gl.uniform1fv(u.at, v) : gl.uniform1f(u.at, v)), [gl.FLOAT_VEC2]: (u, v) => gl.uniform2fv(u.at, v), [gl.FLOAT_VEC3]: (u, v) => gl.uniform3fv(u.at, v), [gl.FLOAT_VEC4]: (u, v) => gl.uniform4fv(u.at, v),
       [gl.INT]: (u, v) => (u.size > 1 ? gl.uniform1iv(u.at, v) : gl.uniform1i(u.at, v)), [gl.SAMPLER_2D]: (u, v) => gl.uniform1i(u.at, v), [gl.FLOAT_MAT4]: (u, v) => gl.uniformMatrix4fv(u.at, false, v), [gl.FLOAT_MAT3]: (u, v) => gl.uniformMatrix3fv(u.at, false, v),
     };
     return {
-      handle, uniforms, place: (name) => gl.getAttribLocation(handle, name),
-      use() { gl.useProgram(handle); return this; },
+      handle, place: (name) => places.indexOf(name),
+      use() { if (!uniforms) read(); gl.useProgram(handle); return this; },
       set(values) { for (const name in values) { const u = uniforms[name]; if (u) put[u.type](u, values[name]); } return this; },
     };
   };
+
+  RS.made = async (gl) => { const beside = gl.getExtension(BESIDE); if (beside) while (!gl.isContextLost() && [...making].some((handle) => !gl.getProgramParameter(handle, beside.COMPLETION_STATUS_KHR))) await new Promise((done) => { requestAnimationFrame(done); }); };
 
   RS.buffer = (gl, data, kind = gl.ARRAY_BUFFER) => { const buffer = gl.createBuffer(); gl.bindBuffer(kind, buffer); gl.bufferData(kind, data, gl.STATIC_DRAW); return buffer; };
 
@@ -5035,26 +5047,27 @@ PhyFriends.define('claude', {
     return { texture, frame, size: options.size, whole };
   };
 
-  RS.glass = function glass(gl, most = 4) {
-    const frame = gl.createFramebuffer(), color = gl.createRenderbuffer(), depth = gl.createRenderbuffer(), samples = Math.min(most, gl.getParameter(gl.MAX_SAMPLES)); let size = [0, 0];
+  RS.glass = function glass(gl) {
+    const frame = gl.createFramebuffer(), color = gl.createRenderbuffer(), depth = gl.createRenderbuffer(); let size = [0, 0];
     return {
       open(w, h) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
         if (w === size[0] && h === size[1]) return;
         size = [w, h];
-        for (const [buffer, format, at] of [[color, gl.RGBA8, gl.COLOR_ATTACHMENT0], [depth, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]]) { gl.bindRenderbuffer(gl.RENDERBUFFER, buffer); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, buffer); }
+        for (const [buffer, format, at] of [[color, gl.RGBA8, gl.COLOR_ATTACHMENT0], [depth, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]]) { gl.bindRenderbuffer(gl.RENDERBUFFER, buffer); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 2, format, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, buffer); }
       },
       show() { gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); gl.blitFramebuffer(0, 0, ...size, 0, 0, ...size, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); },
     };
   };
 
-  RS.pace = function pace(most) {
-    let share = 1, late = 16, since = 0, patience = 3;
+  RS.pace = function pace(most, share = 1) {
+    let late = 16, since = 0, patience = 3;
     return {
       ratio(wide, tall) { return Math.min(globalThis.devicePixelRatio || 1, Math.sqrt(most / (wide * tall))) * share; },
       took(ms) {
-        late += (Math.min(ms, 100) - late) * 0.04; since += ms / 1000;
-        if (late > 21 && share > 0.5 && since > 0.6) { share = Math.max(0.5, share * 0.82); patience = Math.min(60, patience * 2); } else if (late < 18 && share < 1 && since > patience) share = Math.min(1, share / 0.82); else return false;
+        late += (Math.min(ms, 100) - late) * 0.05; since += ms / 1000;
+        const least = late > 36 ? 0.3 : 0.5; // A phone that saves its battery shows thirty frames a second, however coarse they are.
+        if (late > 21 && share > least && since > 0.6) { share = Math.max(least, share * Math.min(0.85, Math.sqrt(17 / late))); patience = Math.min(60, patience * 2); } else if (late < 18 && share < 1 && since > patience) share = Math.min(1, share / 0.82); else return false;
         late = 17; since = 0;
         return true;
       },
@@ -5142,24 +5155,20 @@ PhyFriends.define('claude', {
   RS.grain = function grain(gl, size = 512) {
     let seed = 11;
     const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    const sheet = (across, down) => { // Noise of so many cells each way, smooth between them.
-      const cells = Float32Array.from({ length: across * down }, random), ease = (t) => t * t * (3 - 2 * t);
-      return (x, y) => {
-        const u = (x / size) * across, v = (y / size) * down, i = Math.floor(u), j = Math.floor(v), p = ease(u - i), q = ease(v - j), at = (a, b) => cells[(b % down) * across + (a % across)];
-        return (at(i, j) * (1 - p) + at(i + 1, j) * p) * (1 - q) + (at(i, j + 1) * (1 - p) + at(i + 1, j + 1) * p) * q;
-      };
+    const sum = new Float32Array(size * size * 4), ease = (t) => t * t * (3 - 2 * t);
+    const sheet = (color, share, across, down) => { // Noise of so many cells each way, smooth between them. Where the cells of a row lie is worked out once for all the rows.
+      const cells = new Float32Array(across * down), left = new Uint16Array(size), right = new Uint16Array(size), part = new Float32Array(size);
+      for (let i = 0; i < cells.length; i++) cells[i] = random();
+      for (let x = 0; x < size; x++) { const u = (x / size) * across, i = Math.floor(u); left[x] = i; right[x] = (i + 1) % across; part[x] = ease(u - i); }
+      for (let y = 0, at = color; y < size; y++) {
+        const v = (y / size) * down, j = Math.floor(v), q = ease(v - j), above = j * across, below = ((j + 1) % down) * across;
+        for (let x = 0; x < size; x++, at += 4) { const l = left[x], r = right[x], p = part[x]; sum[at] += 255 * share * ((cells[above + l] * (1 - p) + cells[above + r] * p) * (1 - q) + (cells[below + l] * (1 - p) + cells[below + r] * p) * q); }
+      }
     };
-    const long = sheet(14, 220), short = sheet(30, 410), tooth = sheet(300, 300), fine = sheet(512, 512), press = sheet(7, 7), patch = sheet(19, 19);
-    const data = new Uint8Array(size * size * 4);
-    for (let y = 0, i = 0; y < size; y++) for (let x = 0; x < size; x++, i += 4) {
-      data[i] = 255 * (0.6 * long(x, y) + 0.4 * short(x, y));
-      data[i + 1] = 255 * (0.55 * tooth(x, y) + 0.45 * fine(x, y));
-      data[i + 2] = 255 * (0.65 * press(x, y) + 0.35 * patch(x, y));
-      data[i + 3] = 255;
-    }
+    sheet(0, 0.6, 14, 220); sheet(0, 0.4, 30, 410); sheet(1, 0.55, 300, 300); sheet(1, 0.45, 512, 512); sheet(2, 0.65, 7, 7); sheet(2, 0.35, 19, 19);
     const handle = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, handle);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(sum));
     gl.generateMipmap(gl.TEXTURE_2D);
     for (const [name, value] of [[gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, name, value);
     return handle;
@@ -5225,12 +5234,12 @@ PhyFriends.define('claude', {
   class Ripples {
     constructor(gl) {
       this.gl = gl;
-      this.program = RS.program(gl, FLAT, RIPPLE);
       this.at = [0, 0]; this.drops = []; this.owed = 0; this.count = 0;
       const float = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
       this.sides = float ? [0, 1].map(() => RS.target(gl, { size: [RIPPLES, RIPPLES], format: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] })) : null;
       if (this.sides && !this.sides.every(({ whole }) => whole)) this.sides = null; // Without them the water only swells.
       this.still = RS.texture(gl, { size: [1, 1] });
+      this.program = RS.program(gl, FLAT, RIPPLE);
     }
     get picture() { return this.sides ? this.sides[0].texture : this.still; }
     touch(x, z, wide, deep) { if (this.drops.length < DROPS) this.drops.push([x, z, wide, -deep]); }
@@ -5302,7 +5311,8 @@ PhyFriends.define('claude', {
       float night = fall(uNight, hatch) * smoothstep(-0.10, 0.10, atSea(vPage.y) - 0.5 + (hatch - 0.5) * 0.9);
 
       float sky = clamp(dot(n, uSun), 0.0, 1.0), lit = 0.0, most = 0.0, glint = 0.0; int whose = -1;
-      vec3 rough = normalize(n + 0.16 * vec3(texture(uGrain, vPage * 0.021 + uTime * 0.004).b - 0.5, 0.0, texture(uGrain, vPage.yx * 0.027 - uTime * 0.005).b - 0.5));
+      vec3 rough = n;
+      if (uNight > 0.0) rough = normalize(n + 0.16 * vec3(texture(uGrain, vPage * 0.021 + uTime * 0.004).b - 0.5, 0.0, texture(uGrain, vPage.yx * 0.027 - uTime * 0.005).b - 0.5));
       if (night > 0.0) for (int i = 0; i < uLit; i++) { // Only those that are lit, and near enough to be seen on the water.
         float reach = uLamp[i].w;
         vec3 to = uLamp[i].xyz - vAt; float d = dot(to, to);
@@ -5366,12 +5376,13 @@ PhyFriends.define('claude', {
     }`;
 
   class Sea {
-    constructor(gl, across = 160) {
+    constructor(gl, across) {
       this.gl = gl;
+      this.grain = RS.grain(gl); this.ripples = new Ripples(gl); this.ink = RS.texture(gl, { size: [1, 1] });
       this.program = RS.program(gl, VERTEX, FRAGMENT);
       const grid = new Float32Array((across + 1) ** 2 * 2), index = new Uint32Array(across * across * 6);
       for (let j = 0, n = 0; j <= across; j++) for (let i = 0; i <= across; i++) { grid[n++] = (i / across) * 2 - 1; grid[n++] = (j / across) * 2 - 1; }
-      for (let j = 0, n = 0; j < across; j++) for (let i = 0; i < across; i++) { const a = j * (across + 1) + i, b = a + across + 1; index.set([a, b, a + 1, a + 1, b, b + 1], n); n += 6; }
+      for (let j = 0; j < across; j++) for (let i = 0; i < across; i++) { const a = j * (across + 1) + i, b = a + across + 1; index.set([a, b, a + 1, a + 1, b, b + 1], index.length - 6 * across * (j + 1) + 6 * i); } // The nearest rows first, so that what a crest hides is not drawn.
       this.count = index.length;
       this.shape = gl.createVertexArray();
       gl.bindVertexArray(this.shape);
@@ -5380,7 +5391,6 @@ PhyFriends.define('claude', {
       gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
       RS.buffer(gl, index, gl.ELEMENT_ARRAY_BUFFER);
       gl.bindVertexArray(null);
-      this.grain = RS.grain(gl); this.ripples = new Ripples(gl); this.ink = RS.texture(gl, { size: [1, 1] });
     }
 
     write(canvas) { const { gl } = this; gl.deleteTexture(this.ink); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); this.ink = RS.texture(gl, { source: canvas, mip: true }); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); }
@@ -5422,17 +5432,17 @@ PhyFriends.define('claude', {
   const SHEET = [-205, -245, 400]; // The left, the top and the side of the sheet a friend is drawn on, in its own units: a paw may be raised, and hold a lantern.
 
   class Sheet {
-    constructor(gl, id) {
+    constructor(gl, id, soft) {
       Object.assign(this, { gl, id, size: 0 });
       this.canvas = document.createElement('canvas');
-      this.pen = this.canvas.getContext('2d');
+      this.pen = this.canvas.getContext('2d', { willReadFrequently: soft }); // Without a graphics card a canvas that pretends to be on one is ten times as slow.
       this.picture = RS.texture(gl, { size: [2, 1] });
       this.ways = RS.texture(gl, { size: [1, 1] });
       this.lamp = [0, 0, 0]; // Where its light is, in the friend's units.
     }
 
     draw(pose, view, lantern = 0, size = 512) {
-      if (size !== this.size) Object.assign(this.canvas, { width: 2 * size, height: this.size = size });
+      if (size !== this.size) { const n = Math.max(32, size / 8); Object.assign(this.canvas, { width: 2 * size, height: this.size = size }); Object.assign(this, { across: new Float32Array(n * n * 3), data: new Uint8Array(n * n * 4) }); }
       const { gl, pen, canvas } = this, k = size / SHEET[2], fig = figure(this.id, pose, view);
       let n = 0;
       const layers = fig.layers.map((layer) => ({ ...layer, items: fig.items.slice(n, n += layer.n) }));
@@ -5471,7 +5481,7 @@ PhyFriends.define('claude', {
     }
 
     face(layers) {
-      const { gl } = this, NORMALS = this.size / 8, data = new Uint8Array(NORMALS * NORMALS * 4), step = SHEET[2] / NORMALS, across = new Float32Array(NORMALS * NORMALS * 3);
+      const { gl, across, data } = this, NORMALS = Math.sqrt(data.length / 4), step = SHEET[2] / NORMALS;
       for (let j = 0, i = 0; j < NORMALS; j++) for (let l = 0; l < NORMALS; l++, i += 3) { // Beyond its solids, a drawing faces outward.
         const x = SHEET[0] + (l + 0.5) * step, y = SHEET[1] + (j + 0.5) * step - 10, n = Math.hypot(x, y, 70);
         across[i] = x / n; across[i + 1] = y / n; across[i + 2] = 70 / n;
@@ -5595,7 +5605,7 @@ PhyFriends.define('claude', {
       this.friend = RS.program(gl, FRIEND.vertex, FRIEND.fragment); this.boat = RS.program(gl, BOAT.vertex, BOAT.fragment);
       const shape = (program, data, parts) => {
         const all = gl.createVertexArray(), stride = parts.reduce((sum, [, n]) => sum + n, 0) * 4; gl.bindVertexArray(all); RS.buffer(gl, data);
-        let from = 0; for (const [name, n] of parts) { const at = program.place(name); if (at >= 0) { gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, n, gl.FLOAT, false, stride, from); } from += n * 4; }
+        let from = 0; for (const [name, n] of parts) { const at = program.place(name); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, n, gl.FLOAT, false, stride, from); from += n * 4; }
         gl.bindVertexArray(null); return all;
       };
       this.square = shape(this.friend, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), [['aCorner', 2]]);
@@ -5923,11 +5933,12 @@ PhyFriends.define('claude', {
   const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 
   class Voyage {
-    constructor(canvas, { lie, calm = false, ui = {}, sound = null }) {
+    constructor(canvas, { lie, calm = false, ui = {}, sound = null, waits = false }) {
       this.canvas = canvas; this.calm = calm; this.ui = ui; this.sound = sound; this.lie = lie;
       const gl = this.gl = RS.context(canvas);
       if (!gl) throw new Error('This browser has no WebGL 2.');
-      this.glass = RS.glass(gl, (globalThis.devicePixelRatio || 1) > 1.4 ? 2 : 4); this.sea = new RS.Sea(gl); this.crew = new RS.Crew(gl, this.sea.grain); this.weather = new RS.Weather(gl, this.sea.grain);
+      this.soft = RS.soft(gl); this.hurries = this.soft && !waits; // The processor draws a coarser sea, and so several times as many frames.
+      this.glass = RS.glass(gl); this.sea = new RS.Sea(gl, this.hurries ? 64 : 160); this.crew = new RS.Crew(gl, this.sea.grain); this.weather = new RS.Weather(gl, this.sea.grain);
       this.ids = cast.order.filter((id) => FLEET[id] && PF.specs[id]);
       this.sheets = {};
       this.inks = Object.fromEntries(this.ids.map((id) => [id, { ink: RS.inkOf(id), sheet: RS.sheetOf(id), hand: RS.HANDS.indexOf(FLEET[id].hand) }]));
@@ -5941,14 +5952,14 @@ PhyFriends.define('claude', {
       const id = this.ids.includes(captain) ? captain : cast.host;
       Object.assign(this, { seed: 20261223, mode: 'push', since: 0, clock: 0, lit: 0, far: 0, mood: { swell: 0, night: 0, storm: 0, rain: 0, moon: 0, stars: 0, wild: 0 }, front: -1e4, morning: 0, great: 0, crestZ: 0, owned: 0, focus: null, lastFocus: null, named: null, flash: null, last: null, lifted: false, hinted: false, queue: null, moonrise: false, plans: [], close: 0, idle: 0, first: null, drive: null, lane: 1 });
       this.weather.bits = []; this.steer = [0, 0];
-      this.near = null; this.turned = this.side = this.risen = 0;
+      this.rests = 0; this.near = null; this.turned = this.side = this.risen = 0;
       const { seats, middle, rule, size, dusk, across } = this.sheet = this.lie();
       this.ownInks = new Float32Array(this.ids.flatMap((id) => RS.inkOf(id, dusk)));
       this.boats = this.ids.map((who, i) => ({ id: who, i, col: i % across, row: Math.floor(i / across), x: 0, z: 0, vx: 0, vz: 0, y: 0, vy: 0, up: UP, heading: 0, size: 1, fold: 1, met: null, glow: 0, raise: 0, lifts: 0, seed: (i * 7.31) % 6.28, yaw: 0, drawn: -9, home: null, looks: [0, 0], shy: this.chance() }));
       const c = this.captain = this.boats.find((b) => b.id === id);
       Object.assign(c, { met: 0, x: seats[id][0], z: seats[id][1], size, fold: 0, glow: dusk ? 1 : 0 });
       this.from = c.z; this.floats = across > 3 ? FLOATS.wide : FLOATS.tall; this.order = [c.x, c.z - this.floats.ahead];
-      this.sea.write(this.sheet.write(id)); // What is on the sheet goes to sea with it.
+      this.sea.write(this.sheet.write(id)); this.inked = true; // What is on the sheet goes to sea with it.
       this.inkAt = [middle[0] - this.wide / 2 / rule, middle[1] - this.tall / 2 / rule, this.wide / rule, this.tall / rule];
       this.sea.ripples.touch(c.x, c.z, 3, 1.4); this.sound?.splash();
       this.ui.begin?.(id);
@@ -5987,6 +5998,7 @@ PhyFriends.define('claude', {
       this.clock += dt; this.since += dt; this.idle += dt;
       const { mood, captain: c } = this;
       if (this.mode === 'push' || this.mode === 'sea') this.far = Math.max(this.far, this.from - c.z);
+      if (this.inked && this.far > 110) { this.inked = false; this.sea.write(null); } // It is out of sight, and as large as the window.
       this.moods(dt); this.story(dt); this.sail(dt); this.look(dt); this.wake(dt);
       const due = this.plans.filter(([at]) => at <= this.clock); this.plans = this.plans.filter(([at]) => at > this.clock); for (const [, does] of due) does();
       this.weather.step(dt, (x, z) => RS.under(x, z, this.water).y);
@@ -6254,18 +6266,26 @@ PhyFriends.define('claude', {
       return { b, hull, matrix: [...X.map((v) => v * k * mix(0.68, 1, fold)), 0, ...up.map((v) => v * k * fold), 0, ...Z.map((v) => v * k * mix(0.1, 1, fold)), 0, ...hull, 1], view: [row(side, 1), row(tall, -1), row(back, 1)], at: origin, right: side.map((v) => v * (1 + squash * 0.5)), up: tall.map((v) => v * (1 - squash)), back, away: Math.hypot(...add(cam.eye, middle, -1)), size: k };
     }
 
+    furl() {
+      const { gl, canvas, sheets } = this;
+      for (const { picture, ways, canvas: drawn } of Object.values(sheets)) { gl.deleteTexture(picture); gl.deleteTexture(ways); drawn.width = 0; }
+      this.sheets = {}; this.sea.write(null); canvas.width = canvas.height = 1; this.glass.open(1, 1); gl.flush();
+    }
+
     draw(dt, most = 1) {
       const { gl, canvas, mood, sea, crew, weather, boats, captain: c } = this, cam = this.camera(dt), dots = canvas.width / this.wide;
       const placed = boats.filter((b) => b === c || b.home).map((b) => this.place(b)), water = this.water;
       for (const p of placed) p.night = mood.night * RS.atSea(p.b.z, this.front);
       const seen = placed.filter((p) => { const [x, y, w] = this.project(p.at); return w > 0.5 && w < 260 && x > -240 && x < this.wide + 240 && y > -260 && y < this.tall + 260; });
 
-      const due = seen.map((p) => { const every = p.b === c ? 0.085 : p.away < 27 ? 0.10 : p.away < 48 ? 0.20 : p.away < 90 ? 0.55 : 1.2, busy = p.b.met !== null && this.clock - p.b.met < 5 ? 0.55 : 1; return [(this.clock - p.b.drawn) / (every * busy), p]; }).filter(([k, p]) => k >= 1 || !this.sheets[p.b.id]).sort((a, b) => b[0] - a[0]);
+      const from = performance.now(), due = most === 1 && from < this.rests ? [] : seen.map((p) => { const every = p.b === c ? 0.085 : p.away < 27 ? 0.10 : p.away < 48 ? 0.20 : p.away < 90 ? 0.55 : 1.2, busy = p.b.met !== null && this.clock - p.b.met < 5 ? 0.55 : 1; return [(this.clock - p.b.drawn) / (every * busy), p]; }).filter(([k, p]) => k >= 1 || !this.sheets[p.b.id]).sort((a, b) => b[0] - a[0]);
       due.slice(0, Math.max(most, placed.some((p) => !this.sheets[p.b.id]) ? 2 : 0)).forEach(([, p]) => {
-        const { b } = p, sheet = (this.sheets[b.id] ||= new RS.Sheet(gl, b.id));
-        sheet.draw(this.pose(b), p.view, b.id !== 'claude' && b.glow > 0.04 ? 1.2 * smooth(0, 0.6, b.glow) : 0, (7.4 * p.size * canvas.height) / (2 * Math.tan(cam.lens / 2) * p.away) > 270 ? 512 : 256);
+        const { b } = p, sheet = (this.sheets[b.id] ||= new RS.Sheet(gl, b.id, this.soft));
+        const high = (7.4 * p.size * canvas.height) / (2 * Math.tan(cam.lens / 2) * p.away); // Of its sheet on the canvas, in pixels.
+        sheet.draw(this.pose(b), p.view, b.id !== 'claude' && b.glow > 0.04 ? 1.2 * smooth(0, 0.6, b.glow) : 0, high < 100 ? 128 : high < 270 ? 256 : high < 400 ? 384 : 512);
         b.drawn = this.clock;
       });
+      this.drew = due.length > 0; if (this.drew) this.rests = 3 * performance.now() - 2 * from;
 
       let lit = 0; const alone = this.mode === 'crest' ? smooth(1, 6, this.since) : this.mode === 'dawn' ? 1 : 0; // From the top of the swell each light is one of its own, until they all go up.
       for (const p of placed) {
@@ -6318,9 +6338,10 @@ PhyFriends.define('claude', {
         + `<svg class="over tally" viewBox="0 0 74 150" aria-hidden="true">${TALLY.map((d) => `<path d="${d}"/>`).join('')}</svg><p class="over said hand" aria-hidden="true"></p><div class="over named hand" aria-hidden="true"><b></b><span></span></div>`
         + '<div class="over corner"><button type="button" class="hear" aria-pressed="true">sound</button> <button type="button" class="ashore">back</button></div>' });
       const $ = (name) => el.querySelector(name);
-      Object.assign(this, { sound, announcer, home, canvas: $('canvas'), tally: $('.tally'), said: $('.said'), name: $('.named'), held: new Set(), grip: null, frame: 0, met: new Set(), pace: RS.pace(RS.touch ? 1.0e6 : 1.6e6) });
+      Object.assign(this, { sound, announcer, home, canvas: $('canvas'), tally: $('.tally'), said: $('.said'), name: $('.named'), held: new Set(), grip: null, frame: 0, met: new Set() });
       document.body.append(el);
-      this.voyage = new RS.Voyage(this.canvas, { lie, calm, ui: this.ui(), sound: filmed ? null : sound });
+      this.voyage = new RS.Voyage(this.canvas, { lie, calm, ui: this.ui(), sound: filmed ? null : sound, waits: filmed });
+      this.pace = RS.pace(RS.touch ? 1.0e6 : 1.6e6, this.voyage.hurries ? 0.35 : 1);
       $('.ashore').onclick = back;
       $('.hear').onclick = ({ currentTarget: hear }) => { const on = hear.getAttribute('aria-pressed') !== 'true'; hear.setAttribute('aria-pressed', on); sound.wake(); sound.set(on); };
       this.listen();
@@ -6387,14 +6408,15 @@ PhyFriends.define('claude', {
     async begin(id) {
       const { el, voyage } = this;
       cancelAnimationFrame(this.frame); this.held.clear(); this.grip = null;
-      el.hidden = false; el.classList.remove('away', 'shown'); this.fit(); voyage.begin(id);
+      el.hidden = false; el.classList.remove('away', 'shown'); this.fit(); voyage.begin(id); await RS.made(voyage.gl);
       for (let i = 0; i < 3; i++) { this.draw(1e-3, 1); await new Promise((done) => { requestAnimationFrame(done); }); } // Whoever has the boat is drawn before anything is seen of it.
       el.classList.add('shown'); this.canvas.focus({ preventScroll: true });
       if (filmed) { this.film(); return; }
       let was = performance.now();
       const tick = (now) => {
-        const took = now - was, dt = Math.min(0.05, Math.max(0.001, took / 1000)); was = now;
-        this.step(dt); this.draw(dt, 1); if (this.pace.took(took)) this.fit();
+        const took = now - was, dt = Math.min(0.05, Math.max(0.001, took / 1000)), { drew } = voyage;
+        if (took < 9) { this.frame = requestAnimationFrame(tick); return; } // Sixty a second will do, or a few more, on a screen that shows a hundred and twenty.
+        was = now; this.step(dt); this.draw(dt, 1); if (!drew && this.pace.took(took)) this.fit(); // A frame that waited for a drawing says nothing about the pixels.
         this.frame = voyage.mode === 'sheet' ? 0 : requestAnimationFrame(tick); // Once the sheet lies flat there is nothing to draw.
       };
       this.frame = requestAnimationFrame(tick);
@@ -6403,7 +6425,7 @@ PhyFriends.define('claude', {
     async end() {
       cancelAnimationFrame(this.frame); this.frame = 0; this.el.classList.add('away'); this.el.classList.remove('shown'); this.held.clear(); this.say(''); this.sound.mood({ swell: 0, storm: 0, rain: 0, moon: 0, front: 1, speed: 0, sheet: true });
       await new Promise((done) => { setTimeout(done, 720); });
-      if (this.el.classList.contains('away')) this.el.hidden = true;
+      if (this.el.classList.contains('away')) { this.el.hidden = true; this.voyage.furl(); }
     }
 
     strips(how) { const { voyage: { gl, ownInks: inks, ownHands: hands } } = this; return RS.strips(gl, { inks, hands, ...how }); }

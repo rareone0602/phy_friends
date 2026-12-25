@@ -30,12 +30,13 @@
   const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 
   class Voyage {
-    /** `lie()` says how the sheet lies in the window: { rule, middle, seats: { id: [x, z] }, across, apart, size, span, dusk, paper: { day, rule, margin }, write() }, in rules from its margin line. */
-    constructor(canvas, { lie, calm = false, ui = {}, sound = null }) {
+    /** `lie()` says how the sheet lies in the window: { rule, middle, seats: { id: [x, z] }, across, apart, size, span, dusk, paper: { day, rule, margin }, write() }, in rules from its margin line, and `waits` whether a camera waits for every frame. */
+    constructor(canvas, { lie, calm = false, ui = {}, sound = null, waits = false }) {
       this.canvas = canvas; this.calm = calm; this.ui = ui; this.sound = sound; this.lie = lie;
       const gl = this.gl = RS.context(canvas);
       if (!gl) throw new Error('This browser has no WebGL 2.');
-      this.glass = RS.glass(gl, (globalThis.devicePixelRatio || 1) > 1.4 ? 2 : 4); this.sea = new RS.Sea(gl); this.crew = new RS.Crew(gl, this.sea.grain); this.weather = new RS.Weather(gl, this.sea.grain);
+      this.soft = RS.soft(gl); this.hurries = this.soft && !waits; // The processor draws a coarser sea, and so several times as many frames.
+      this.glass = RS.glass(gl); this.sea = new RS.Sea(gl, this.hurries ? 64 : 160); this.crew = new RS.Crew(gl, this.sea.grain); this.weather = new RS.Weather(gl, this.sea.grain);
       this.ids = cast.order.filter((id) => FLEET[id] && PF.specs[id]);
       this.sheets = {};
       this.inks = Object.fromEntries(this.ids.map((id) => [id, { ink: RS.inkOf(id), sheet: RS.sheetOf(id), hand: RS.HANDS.indexOf(FLEET[id].hand) }]));
@@ -50,14 +51,14 @@
       const id = this.ids.includes(captain) ? captain : cast.host;
       Object.assign(this, { seed: 20261223, mode: 'push', since: 0, clock: 0, lit: 0, far: 0, mood: { swell: 0, night: 0, storm: 0, rain: 0, moon: 0, stars: 0, wild: 0 }, front: -1e4, morning: 0, great: 0, crestZ: 0, owned: 0, focus: null, lastFocus: null, named: null, flash: null, last: null, lifted: false, hinted: false, queue: null, moonrise: false, plans: [], close: 0, idle: 0, first: null, drive: null, lane: 1 });
       this.weather.bits = []; this.steer = [0, 0];
-      this.near = null; this.turned = this.side = this.risen = 0;
+      this.rests = 0; this.near = null; this.turned = this.side = this.risen = 0;
       const { seats, middle, rule, size, dusk, across } = this.sheet = this.lie();
       this.ownInks = new Float32Array(this.ids.flatMap((id) => RS.inkOf(id, dusk)));
       this.boats = this.ids.map((who, i) => ({ id: who, i, col: i % across, row: Math.floor(i / across), x: 0, z: 0, vx: 0, vz: 0, y: 0, vy: 0, up: UP, heading: 0, size: 1, fold: 1, met: null, glow: 0, raise: 0, lifts: 0, seed: (i * 7.31) % 6.28, yaw: 0, drawn: -9, home: null, looks: [0, 0], shy: this.chance() }));
       const c = this.captain = this.boats.find((b) => b.id === id);
       Object.assign(c, { met: 0, x: seats[id][0], z: seats[id][1], size, fold: 0, glow: dusk ? 1 : 0 });
       this.from = c.z; this.floats = across > 3 ? FLOATS.wide : FLOATS.tall; this.order = [c.x, c.z - this.floats.ahead];
-      this.sea.write(this.sheet.write(id)); // What is on the sheet goes to sea with it.
+      this.sea.write(this.sheet.write(id)); this.inked = true; // What is on the sheet goes to sea with it.
       this.inkAt = [middle[0] - this.wide / 2 / rule, middle[1] - this.tall / 2 / rule, this.wide / rule, this.tall / rule];
       this.sea.ripples.touch(c.x, c.z, 3, 1.4); this.sound?.splash();
       this.ui.begin?.(id);
@@ -103,6 +104,7 @@
       this.clock += dt; this.since += dt; this.idle += dt;
       const { mood, captain: c } = this;
       if (this.mode === 'push' || this.mode === 'sea') this.far = Math.max(this.far, this.from - c.z);
+      if (this.inked && this.far > 110) { this.inked = false; this.sea.write(null); } // It is out of sight, and as large as the window.
       this.moods(dt); this.story(dt); this.sail(dt); this.look(dt); this.wake(dt);
       const due = this.plans.filter(([at]) => at <= this.clock); this.plans = this.plans.filter(([at]) => at > this.clock); for (const [, does] of due) does();
       this.weather.step(dt, (x, z) => RS.under(x, z, this.water).y);
@@ -386,7 +388,17 @@
       return { b, hull, matrix: [...X.map((v) => v * k * mix(0.68, 1, fold)), 0, ...up.map((v) => v * k * fold), 0, ...Z.map((v) => v * k * mix(0.1, 1, fold)), 0, ...hull, 1], view: [row(side, 1), row(tall, -1), row(back, 1)], at: origin, right: side.map((v) => v * (1 + squash * 0.5)), up: tall.map((v) => v * (1 - squash)), back, away: Math.hypot(...add(cam.eye, middle, -1)), size: k };
     }
 
-    /** Draws a frame. Those nearest are drawn anew the most often, `most` of them at a time; the rest keep the drawing they have, and only move. */
+    /** Gives back the memory of the pictures, until the next voyage. */
+    furl() {
+      const { gl, canvas, sheets } = this;
+      for (const { picture, ways, canvas: drawn } of Object.values(sheets)) { gl.deleteTexture(picture); gl.deleteTexture(ways); drawn.width = 0; }
+      this.sheets = {}; this.sea.write(null); canvas.width = canvas.height = 1; this.glass.open(1, 1); gl.flush();
+    }
+
+    /**
+     * Draws a frame. Those nearest are drawn anew the most often, `most` of them at a time; the rest keep the drawing they have, and only move. One at a time, the
+     * drawings rest for twice as long as the last one took, so that a slow machine has slower friends on a sea that still runs. `drew` says whether there was one.
+     */
     draw(dt, most = 1) {
       const { gl, canvas, mood, sea, crew, weather, boats, captain: c } = this, cam = this.camera(dt), dots = canvas.width / this.wide;
       const placed = boats.filter((b) => b === c || b.home).map((b) => this.place(b)), water = this.water;
@@ -394,12 +406,14 @@
       const seen = placed.filter((p) => { const [x, y, w] = this.project(p.at); return w > 0.5 && w < 260 && x > -240 && x < this.wide + 240 && y > -260 && y < this.tall + 260; });
 
       // Drawings that are due.
-      const due = seen.map((p) => { const every = p.b === c ? 0.085 : p.away < 27 ? 0.10 : p.away < 48 ? 0.20 : p.away < 90 ? 0.55 : 1.2, busy = p.b.met !== null && this.clock - p.b.met < 5 ? 0.55 : 1; return [(this.clock - p.b.drawn) / (every * busy), p]; }).filter(([k, p]) => k >= 1 || !this.sheets[p.b.id]).sort((a, b) => b[0] - a[0]);
+      const from = performance.now(), due = most === 1 && from < this.rests ? [] : seen.map((p) => { const every = p.b === c ? 0.085 : p.away < 27 ? 0.10 : p.away < 48 ? 0.20 : p.away < 90 ? 0.55 : 1.2, busy = p.b.met !== null && this.clock - p.b.met < 5 ? 0.55 : 1; return [(this.clock - p.b.drawn) / (every * busy), p]; }).filter(([k, p]) => k >= 1 || !this.sheets[p.b.id]).sort((a, b) => b[0] - a[0]);
       due.slice(0, Math.max(most, placed.some((p) => !this.sheets[p.b.id]) ? 2 : 0)).forEach(([, p]) => {
-        const { b } = p, sheet = (this.sheets[b.id] ||= new RS.Sheet(gl, b.id));
-        sheet.draw(this.pose(b), p.view, b.id !== 'claude' && b.glow > 0.04 ? 1.2 * smooth(0, 0.6, b.glow) : 0, (7.4 * p.size * canvas.height) / (2 * Math.tan(cam.lens / 2) * p.away) > 270 ? 512 : 256);
+        const { b } = p, sheet = (this.sheets[b.id] ||= new RS.Sheet(gl, b.id, this.soft));
+        const high = (7.4 * p.size * canvas.height) / (2 * Math.tan(cam.lens / 2) * p.away); // Of its sheet on the canvas, in pixels.
+        sheet.draw(this.pose(b), p.view, b.id !== 'claude' && b.glow > 0.04 ? 1.2 * smooth(0, 0.6, b.glow) : 0, high < 100 ? 128 : high < 270 ? 256 : high < 400 ? 384 : 512);
         b.drawn = this.clock;
       });
+      this.drew = due.length > 0; if (this.drew) this.rests = 3 * performance.now() - 2 * from;
 
       // Every lamp is where the drawing has it.
       let lit = 0; const alone = this.mode === 'crest' ? smooth(1, 6, this.since) : this.mode === 'dawn' ? 1 : 0; // From the top of the swell each light is one of its own, until they all go up.

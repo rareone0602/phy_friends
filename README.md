@@ -45,7 +45,7 @@ step, as the kit's README says.
 | `lib/style/CASEBOOK.md` | phy's finished pieces, one line each: what it is, its idea in one sentence and a link, so that the next piece can do something else |
 | `lib/dotfiles/` | phy's setup, one set of files for every machine (its README says how to set one up): `vimrc`; Claude Code's recommended settings, its status line, its instructions and the `phy-style` skill (`claude/`); and `install.sh`, which links all but the settings from a clone of their own, so that a `git pull` updates them |
 | `pieces/sheet.js`, `sticker.js`, `disc.js` | what the pages do: the sheet, with its strings, the close-up and the addresses; a picture to keep, of phy alone; and the disc |
-| `pieces/ruled_sea/` | the sea: a page of notebook paper swells, and all of the fwiends are out on it with a lantern each, in the order in which they sit on the sheet. `helm.js` is the reader's hand on it |
+| `pieces/ruled_sea/` | the sea: a page of notebook paper swells, and all of the fwiends are out on it with a lantern each, in the order in which they sit on the sheet. `helm.js` is the reader's hand on it. A machine that cannot keep up gets a coarser sea and slower friends, and not a slower sea |
 | `pieces/goes_up.js`, `relay.js`, `plate.js`, `pieces.css` | the two films as they are drawn, and what a film needs. No page loads them: `render.py film` shoots them |
 | `pieces/*.html` | the old addresses of the pieces, each of which leads to where the piece has gone |
 | `tools/render.py` | the command line: draws the friends, shoots the site's pages and films, and runs every check (headless Chrome, Pillow, and ffmpeg for a film) |
