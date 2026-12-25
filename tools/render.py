@@ -259,8 +259,11 @@ def play(chrome, still):
     chrome.evaluate('film.ready.then(() => 0)')
     was = chrome.evaluate(shape)
     chrome.evaluate(press)
-    wait(chrome, 1200)
-    problems = [] if chrome.evaluate(shape) != was else ['it does not run when it is asked to']
+    ran = []
+    for _ in range(2):  # The disc looks the same after a whole turn.
+        wait(chrome, 600)
+        ran.append(chrome.evaluate(shape) != was)
+    problems = [] if any(ran) else ['it does not run when it is asked to']
     chrome.evaluate(press)
     wait(chrome, 2800)  # A camera in the reader's hand comes to rest, and whoever was in the air has landed.
     was = chrome.evaluate(shape)
