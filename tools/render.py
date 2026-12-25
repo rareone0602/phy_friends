@@ -262,7 +262,7 @@ def play(chrome, still):
     wait(chrome, 1200)
     problems = [] if chrome.evaluate(shape) != was else ['it does not run when it is asked to']
     chrome.evaluate(press)
-    wait(chrome, 1500)  # A camera in the reader's hand comes to rest.
+    wait(chrome, 2800)  # A camera in the reader's hand comes to rest, and whoever was in the air has landed.
     was = chrome.evaluate(shape)
     wait(chrome, 400)
     if still and chrome.evaluate(shape) != was:

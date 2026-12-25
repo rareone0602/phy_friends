@@ -85,7 +85,7 @@
         wake();
       };
     }
-    const play = (on = true) => { playing = null; bar.setAttribute('d', ''); if (on) playing = { x: -(WIDE / 2) * spread - 60, played: new Set(), ready: new Set() }; };
+    const play = (on = true) => { playing = null; bar.setAttribute('d', ''); if (!on) for (const { body } of notes) if (body.mood) body.mood.to = Math.min(body.mood.to, body.time + 0.3); if (on) playing = { x: -(WIDE / 2) * spread - 60, played: new Set(), ready: new Set() }; };
     /** Moves the bar line on, and has everybody it comes to leap. It is where it is by its own clock, so a slow frame plays no wrong time. */
     function bars(dt) {
       if (!playing) return;
