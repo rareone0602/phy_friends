@@ -2,8 +2,7 @@
 
 phy's CSS library: a sheet of lined notebook paper and everything drawn on it,
 for any page in the house style. `STYLE.md` §3 says what it is for; this
-says how to use it. `style.html` shows every part at work, with the dial to
-turn. A page links the kit where it is published, so that it changes as the
+says how to use it. `style.html` shows it at work. A page links the kit where it is published, so that it changes as the
 style does; an app that must run offline or from its own machine keeps a copy
 instead, in step with the kit (see [Keeping step](#keeping-step)).
 
@@ -124,7 +123,7 @@ The tokens, in `notebook.css`, on the paper and on the dark sheet:
 `papers.css`, loaded after the kit, gives a piece other sheets. One attribute
 picks a sheet, on `<html>` as the page's paper, or on any other element as a
 sheet laid on the page, which keeps its own paper and inks whatever the
-page's, as a character does. `style.html` shows each.
+page's, as a character does. `style.html` shows most of them.
 
 | `data-paper` | the sheet | its lines |
 |---|---|---|

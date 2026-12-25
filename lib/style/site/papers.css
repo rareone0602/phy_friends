@@ -1,5 +1,5 @@
 /* Papers: other sheets for a piece, each with its own inks, as the page's paper or laid on it (STYLE.md §3). Load it
-   after notebook.css and pencil.css (or phy.css). README.md says how to use it; style.html shows every sheet.
+   after notebook.css and pencil.css (or phy.css). README.md says how to use it; style.html shows most of the sheets.
 
    One attribute picks a sheet, and one more may change its lines:
      data-paper="name"    On <html>, the page's own paper. On any other element, a sheet laid on the page, which keeps
