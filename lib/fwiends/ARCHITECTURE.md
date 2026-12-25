@@ -460,18 +460,20 @@ the rest hangs from it; so does a point `[x, y, z]` of its own. `over` counts an
 so much nearer when it is decided who covers whom, and an actor of `items` is drawn as it
 is, in the sheet's pixels: a line across the sheet, say. `scene.camera = { x, up, zoom }`
 puts that point of the set in the middle of the front rule and closes in on it. With a `yaw` or a `pitch`, in degrees, it goes round
-the point `{ x, up, z }`, to the right and up: `scene.camera = { up: 90, yaw: 30, pitch: 40 }`. A pose's
+the point `{ x, up, z }`, to the right and up: `scene.camera = { up: 90, yaw: 30, pitch: 40 }`. Those two lock where it looks straight down, so a camera in
+a reader's hand has a quaternion instead, `{ up: 90, q }`, how the set is turned before it. `quat.dragged(q, dx, dy, by)` is what a drag makes of one, the same at a pole and upside down as anywhere, and
+the angles of a pose are never taken back out of it. A pose's
 `squash` flattens a friend on its feet. An actor whose pose has not changed is not drawn again.
 
 What a friend holds is an actor `on: ['phy', 'handL']`, held there by its feet or its `pin`; `on: ['phy']` leaves it at its own `x`, `up` and `z`, as a thing in both hands is. Either is drawn among the parts of the
 one that holds it, each by its depth: a string lies over the arm and the ear, and under the paw that is closed on it.
 
-**One rotation** serves the ground, the friends and the props once the camera has a `yaw` or a `pitch`. `scene.view` is that rotation, and
+**One rotation** serves the ground, the friends and the props once the camera has a `yaw`, a `pitch` or a `q`. `scene.view` is that rotation, and
 `PhyFriends.figure(friend, pose, view)` is the friend seen by it, so what stands on a spot of the ground is drawn on it from every side, to a hundredth of a unit.
 The camera looks from far off through a long lens: nothing is larger for being nearer. `scene.at({ x, up, z })` is where any point of the set
-is on the sheet, `{ x, y, k, z }`, for a page that draws a floor. Without `yaw` and `pitch` a scene is what it was: what is nearer is larger and
+is on the sheet, `{ x, y, k, z }`, for a page that draws a floor. Without any of them a scene is what it was: what is nearer is larger and
 lower, and every friend is seen from straight in front. `scene.paper = { x: [left, right], z: [back, front], every, margin }` lays a sheet of ruled paper on the
-ground. `pieces/desk.html` is an example with the camera in the reader's hand, and `pieces/goes_up.html` one with a camera that follows a balloon.
+ground. `pieces/desk.html` and `stage.html` are examples with the camera in the reader's hand (`Pieces.round`), and `pieces/goes_up.html` one with a camera that follows a balloon.
 
 **A contact** is the few strokes of graphite the scene draws on the sheet wherever a friend touches the ground, in the
 color of the sheet's text and under the friend. Every ball, tube and box that comes near the ground has a patch of it, and the strokes start at the near edge of the patch, so they
@@ -611,10 +613,10 @@ reader would, and `tools/render.py site` shoots them.
 - Two parts that are about as near as each other change places all at once: a small pop, in a slow tilt or a
   tumble, at the chin or where an arm crosses the ruff.
 - What a friend holds is sorted among its parts, but two friends sort whole, so nobody can be hugged.
-- Only a scene whose camera has a `yaw` or a `pitch` is one space, in which `flight`, `hold` and `walk` go any way
+- Only a scene whose camera has a `yaw`, a `pitch` or a `q` is one space, in which `flight`, `hold` and `walk` go any way
   over the floor; that camera has no perspective. `pieces/friends_round.html`, `relay.html` and `other_end.html` keep
   the older one, in which each friend is seen from straight in front.
-- No hand closes, a foot is one ball, and the tail bends but does not whip.
+- No hand closes, and a foot is one ball.
 
 ## Working on a friend
 
