@@ -36,7 +36,7 @@
   }
 
   Pieces.define('stage', {
-    verb: 'go round it', who: cast.order.filter((id) => cast.agreed(id, 'gallery')), fit: { across: 440, over: 415, ground: 0.56, shape: 0.94 }, hand,
+    verb: 'go round it', who: cast.order.filter((id) => cast.agreed(id, 'gallery')), fit: { across: 440, over: 415, ground: 0.52, shape: 0.94 }, hand,
     controls: `<span class="picks">${picks('does', 'what it does', DOES, 'leaps')}${picks('feels', 'how it feels', FEELS, 'happy')}${picks('with', 'what it has', WITH, 'a balloon')}</span><span class="views actions"></span><button type="button" class="btn quiet sticker">save as a sticker</button>`,
   }, ({ host, wide, tall, rule, unit }) => {
     const scene = new PhyFriends.Scene(host, { width: wide, height: tall, rule, unit, label: 'a friend on a sheet of paper' }), DURATION = 9;
@@ -57,7 +57,7 @@
       if (feels) Object.assign(pose, { feel: feels, strength: 1 });
       if (holds?.held) pose.arms = { ...pose.arms, L: block ? 30 : { to: [104, 44, 34] } };
       const friend = { friend: who, up, pose }, thing = holds && { friend: holds.friend, ...(holds.held ? { pin: [0, 0, 0], floor: null } : { x: -96 - holds.half, z: 10 }) };
-      scene.camera = { q, up: 118 - 60 * down, zoom: 0.8 };
+      scene.camera = { q, up: 140 - 70 * down, zoom: 0.78 };
       if (thing && !block) thing.on = holds.held ? ['friend', 'handL'] : ['friend']; else if (holds?.held) { const { ground, at } = PhyFriends.figure(who, pose), [x, y, z] = at.handL; Object.assign(thing, { x, up: up + ground - y, z: z ?? 0, over: 1 }); } // A block has no parts for a thing to be sorted among.
       scene.draw({ friend, ...(thing && { thing }) });
     }
