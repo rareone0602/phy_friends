@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>films</title>
+<meta name="description" content="two films of a quarter of a minute, in coloured pencil: phy goes up, and the baton is a pencil.">
+<meta name="theme-color" content="#fbf9f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#3d3c39" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="lib/style/site/icon.svg" type="image/svg+xml">
+<link rel="icon" href="lib/style/site/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="lib/style/site/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="phy's fwiends">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="films">
+<meta property="og:description" content="two films of a quarter of a minute, in coloured pencil: phy goes up, and the baton is a pencil.">
+<meta property="og:url" content="https://rareone0602.github.io/phy_friends/films.html">
+<meta property="og:image" content="https://rareone0602.github.io/phy_friends/films/goes_up.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="720">
+<meta property="og:image:alt" content="phy, a tuxedo eevee, hangs from a balloon over a sheet of paper, and Howdi, a sky-blue wolf, hops after them; YuanYuan, Yuda and Terry look on">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="lib/style/site/notebook.css">
+<link rel="stylesheet" href="lib/style/site/pencil.css">
+<style>
+  /* Two films, as they were shot (tools/render.py film). Nothing of them is loaded until somebody plays one. */
+  :root { --informal: 100; }
+  main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: var(--L) calc(var(--L) * 1.5); margin-top: var(--L); max-width: 1440px; }
+  .film { margin: 0; scroll-margin-top: var(--L); }
+  .film > div { position: relative; }
+  .film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #fbf9f3; cursor: pointer; border-radius: 2px; }
+  .play { position: absolute; inset: 0; width: 100%; background: none; border: 0; padding: 0; cursor: pointer; } .play[hidden] { display: none; }
+  .play svg { position: absolute; left: 3.5%; top: 6%; width: min(72px, 15%); fill: #fbf9f3; stroke: #3d3c39; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; transition: transform .25s; } .play:hover svg { transform: scale(1.08) rotate(-3deg); }
+  .film h2 { font: 300 31px/calc(var(--L) * 2) var(--face); --hand: 50; margin: 0; } .film p { margin: 0; font-size: 15px; line-height: 24px; color: var(--ink-2); } .film p a { white-space: nowrap; }
+</style>
+</head>
+<body>
+<script src="lib/style/site/graphite.js"></script>
+<header>
+  <h1>films</h1>
+  <nav aria-label="pages"><ul><li><a href="phy.html">phy</a></li><li><a href="index.html">fwiends</a></li><li><span aria-current="page">films</span></li></ul></nav>
+</header>
+<main>
+  <figure class="film" id="goes_up">
+    <div><video controls playsinline preload="none" width="1280" height="720" poster="films/goes_up.jpg" src="films/goes_up.mp4" aria-label="a balloon drifts over a sheet of paper; phy takes hold of it and goes up, and later so does Terry"></video></div>
+    <figcaption><h2>phy goes up</h2><p>Yuda <a href="https://x.com/YuDa_Hay">@YuDa_Hay</a>, YuanYuan <a href="https://x.com/Milk_YuanYuan">@Milk_YuanYuan</a>, phy <a href="https://www.linkedin.com/in/po-hung-yeh-6a8134116">rareone0602</a>, Howdi <a href="https://x.com/howdi1129">@howdi1129</a>, Terry <a href="https://x.com/FreshSnails_x_6">@FreshSnails_x_6</a></p></figcaption>
+  </figure>
+  <figure class="film" id="relay">
+    <div><video controls playsinline preload="none" width="1280" height="720" poster="films/relay.jpg" src="films/relay.mp4" aria-label="five fwiends run a relay with a pencil, which draws one line all the way"></video></div>
+    <figcaption><h2>the baton is a pencil</h2><p>Yuda <a href="https://x.com/YuDa_Hay">@YuDa_Hay</a>, Howdi <a href="https://x.com/howdi1129">@howdi1129</a>, Terry <a href="https://x.com/FreshSnails_x_6">@FreshSnails_x_6</a>, phy <a href="https://www.linkedin.com/in/po-hung-yeh-6a8134116">rareone0602</a>, YuanYuan <a href="https://x.com/Milk_YuanYuan">@Milk_YuanYuan</a></p></figcaption>
+  </figure>
+</main>
+<footer><ul><li>characters belong to the people named under them</li><li>drawn by <a href="https://github.com/rareone0602/phy_friends/tree/main/lib/fwiends">their library</a></li></ul></footer>
+<script>
+  // A film shows its picture and a drawn sign until it is played, and only then the browser's own controls. One plays at a time.
+  const films = [...document.querySelectorAll('video')];
+  for (const film of films) {
+    const play = Object.assign(document.createElement('button'), { type: 'button', className: 'play', innerHTML: '<svg viewBox="0 0 72 72" aria-hidden="true"><path d="M35.8 5.2C52.6 4.6 66.6 18.2 67 35.4 67.3 52.6 53.6 66.8 36.2 67 18.8 67.2 5 53.6 5 36.2 5 19.2 17.8 6 34.2 4.6"/><path d="M28 22.5C36 26.5 44 31 51.5 36.2 44 41.5 36 46 28.3 50 27.6 41 27.5 31.5 28 22.5Z" fill="#3d3c39"/></svg>' });
+    play.setAttribute('aria-label', `play ${film.closest('figure').querySelector('h2').textContent}`);
+    play.onclick = () => { film.play(); film.focus(); };
+    film.controls = false; film.after(play);
+    film.addEventListener('play', () => { film.controls = play.hidden = true; for (const other of films) if (other !== film) other.pause(); });
+  }
+</script>
+</body>
+</html>

@@ -5,7 +5,7 @@
  * Terry gets up to wave the balloon off, and another one takes that paw along.
  * Whatever is in the air is on a `flight` or a `hold`, whoever is on foot is on a `walk`, and one camera sees floor and friends.
  */
-Pieces.define('goes_up', { verb: 'play', cast: ['yuda', 'yuanyuan', 'phy', 'howdi', 'terry'] }, ({ host, filmed }) => {
+Pieces.define('goes_up', { cast: ['yuda', 'yuanyuan', 'phy', 'howdi', 'terry'] }, ({ host }) => {
   const { track, steady, during, layer, moods, blinks, walk, flight, hold, relay, gaze, EASE } = PhyFriends.motion, { loosen } = PhyFriends.physics, { quat, clamp, mix, smooth, add } = PhyFriends.space;
   const DURATION = 14.8;
   const LEAPS = 2.35, BATS = 3.95, GRABS = 5.5, LETS = 8.9, TAKEN = 11.35; // Yuda leaps, YuanYuan bats at the string, phy has it, phy no longer has it, and Terry has another.
@@ -151,7 +151,7 @@ Pieces.define('goes_up', { verb: 'play', cast: ['yuda', 'yuanyuan', 'phy', 'howd
     if (t > 9) actors.other = aloft(t, add(terry.held.held(TAKEN), other(t)), 'terry', 'handL', TAKEN, 99, '#8fb0a0');
     scene.draw(actors);
     roll.style.opacity = smooth(13.45, 13.85, t).toFixed(2);
-    const words = t < 3 ? (filmed ? ['phy goes up', 1 - smooth(1.1, 1.6, t)] : ['', 0]) : ['so does Terry', smooth(13, 13.4, t)]; // The page has the first line as its title.
+    const words = t < 3 ? ['phy goes up', 1 - smooth(1.1, 1.6, t)] : ['so does Terry', smooth(13, 13.4, t)];
     if (said.textContent !== words[0]) said.textContent = words[0];
     said.style.opacity = words[1].toFixed(2);
   }

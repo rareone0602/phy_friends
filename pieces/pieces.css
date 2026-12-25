@@ -1,44 +1,8 @@
-/* The frame of the films and the toys (plate.js), after the kit. A toy stands on the page's own rules, and a film has a panel, as on a storyboard. */
-
-/* ---- Their pages, which give the piece most of the window */
-.piece { --band: 3; } .piece > header { padding-top: var(--L); }
-@media (min-width: 1000px) { .piece > header nav { width: fit-content; margin: calc(var(--L) * -1) 0 0 auto; } } /* On the rule of the intro, at its end. */
-@media (max-width: 720px) { .piece h1 { white-space: normal; width: auto; height: auto; } .piece .intro { min-height: var(--L); } }
-main { overflow-x: clip; } /* A tail or a hand past the edge of a phone never widens the page. */
-.plate { position: relative; }
+/* The sheet that the films are drawn on (plate.js), after the kit. */
+body.film { overflow: hidden; }
+.plate { position: fixed; inset: 0; overflow: hidden; container-type: size; }
 .plate :is(.drawn, .drawn > div, svg) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.piece .film { margin-top: var(--L); max-width: max(20em, (100svh - 11 * var(--L)) * 16 / 9); }
-.film { aspect-ratio: 16 / 9; container-type: size; }
-.film .drawn { overflow: hidden; }
-.film .edge { overflow: visible; fill: none; stroke: var(--ink); stroke-opacity: .8; stroke-width: 1.4px; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-.film .edge path { vector-effect: non-scaling-stroke; }
-
-.bar { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 1.6em; margin: 0; --lift: 9px; position: relative; top: var(--sit); }
-.film + .bar { margin-top: calc(var(--L) / 2); }
-.bar .play { min-width: 4.6em; }
-.bar .who { width: auto; min-width: 8em; --lift: 5px; }
-.moment { flex: 1 1 12em; max-width: 26em; height: var(--L); margin: 0; align-self: center; -webkit-appearance: none; appearance: none; background: var(--mark-line) 0 50% / 100% 8px no-repeat; cursor: ew-resize; }
-.moment::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; width: 18px; height: 18px; border: 2px solid var(--ink-2); border-radius: 50%; background: var(--paper); }
-.moment::-moz-range-thumb { box-sizing: border-box; width: 18px; height: 18px; border: 2px solid var(--ink-2); border-radius: 50%; background: var(--paper); }
-.found { margin: 0; position: relative; top: var(--sit); color: var(--ink-2); }
-.found:empty { display: none; }
-.piece > footer { margin-top: var(--L); }
-.turn { --hand: 50; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2em; margin: 0; font-size: 22px; line-height: var(--L); }
-.turn a { padding: 0 2px; }
-.turn a::before, .turn a + a::after { position: static; display: inline-block; width: 1.5em; height: .7em; background: var(--mark-arrow) center / contain no-repeat; }
-.turn a:first-child::before { content: ''; transform: scaleX(-1); margin-right: .4em; }
-.turn a + a::after { content: ''; margin-left: .4em; }
-
-/* ---- What is drawn on a sheet */
 .drawn > div { will-change: transform; } /* A layer of its own, so that a friend moves without what lies under it being drawn again. */
-.blue { pointer-events: none; fill: none; stroke: var(--blue-pencil); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.blue .faint { stroke-opacity: .75; stroke-dasharray: 1 5; } .blue .pressed { stroke-width: 3; } .blue .strayed { stroke: var(--ink-2); stroke-dasharray: 1 5; }
-.piece .toy { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; } .piece .toy.held { cursor: grabbing; } .piece .toy:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: -14px; }
-.bar .picks { display: inline-flex; flex-wrap: wrap; gap: 0 .8em; } .bar .pick { width: auto; min-width: 6em; --lift: 5px; }
-.piece .disc { margin-top: calc(var(--L) / 2); }
-.disc text { font: 300 44px var(--face); --hand: 100; fill: #6d6a63; text-anchor: middle; }
-.score { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; } .score .sign { stroke: var(--ink); stroke-width: 3; } .score .bar-line { stroke: var(--ink); stroke-width: 4; }
-.piece .stave { cursor: auto; touch-action: auto; } .stave .handle { position: absolute; z-index: 1; touch-action: none; cursor: grab; border-radius: 3px; transform: translate(-50%, -100%); } .stave .handle:active { cursor: grabbing; }
 
 /* A sheet of ruled paper on a table, and the table is a shade darker than the paper. */
 .goes_up .drawn { background: color-mix(in oklab, var(--paper), var(--ink) 7%); }
@@ -48,24 +12,8 @@ main { overflow-x: clip; } /* A tail or a hand past the edge of a phone never wi
 .goes_up .roll span { position: absolute; transform: translateX(-50%); text-align: center; white-space: nowrap; line-height: 1.15; font-size: 1.5cqw; color: var(--ink-2); }
 .goes_up .roll b { display: block; font-weight: 300; font-size: 2.7cqw; color: var(--ink); }
 
-/* It brings its own sheets, by day and by night, so it looks the same whatever the page round it is on. */
-.friends_round .drawn { background: #fbf9f3; color: #3d3c39; }
-.friends_round canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.friends_round text { font-family: var(--face); font-weight: 300; --hand: 100; fill: #3d3c39; } .friends_round .handle { font-size: 26px; fill: #5b5852; }
-
 /* The sheet moves with the camera: --rule-height is a rule on it, --rules-from where the front one lies. */
 .relay .drawn { --px: calc(100cqw / 1280); background:
   linear-gradient(var(--margin), var(--margin)) calc(var(--margin-at) * var(--px)) 0 / 1px 100% no-repeat,
   repeating-linear-gradient(transparent 0 calc(var(--rule-height) * var(--px) - 1px), var(--rule) calc(var(--rule-height) * var(--px) - 1px) calc(var(--rule-height) * var(--px))) 0 calc(var(--rules-from) * var(--px)) / 100% 200%, var(--paper); }
 .relay text { fill: var(--ink); font-family: var(--face); font-weight: 300; text-anchor: middle; } .relay .handle { fill: var(--ink-2); }
-
-.other_end .ruled { background: repeating-linear-gradient(var(--rule) calc(var(--floor) - 1px) var(--floor), transparent var(--floor) calc(var(--floor) + var(--row) - 1px)), var(--paper); }
-.other_end .names { opacity: 0; }
-.other_end .names p { position: absolute; top: calc(var(--floor) + .7cqw); margin: 0; width: 20cqw; margin-left: -10cqw; text-align: center; font-size: 2.9cqw; line-height: var(--row); }
-.other_end .names span { display: block; font-size: 1.8cqw; color: var(--ink-2); }
-
-/* ---- Filmed (`?film`): the sheet alone, and for a toy, whose friend it is. */
-body.film { aspect-ratio: auto; container-type: normal; overflow: hidden; }
-body.film :is(header, .bar, .found, footer) { display: none; } body.film main { padding: 0; max-width: none; }
-body.film .film { position: fixed; inset: 0; margin: 0; max-width: none; aspect-ratio: auto; }
-.written { position: absolute; left: 128px; top: 24px; margin: 0; font-size: 26px; } .written span { font-size: 15px; color: var(--ink-2); margin-left: .5em; }

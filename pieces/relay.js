@@ -13,7 +13,7 @@
  * another, and every exchange is with phy, who knows them all. Nobody touches: each hand has an end of the pencil, or it
  * flies. The line is where the pencil's point has been, worked out from the hands that held it; nothing in it is drawn.
  */
-Pieces.define('relay', { verb: 'play', cast: ['yuda', 'howdi', 'terry', 'phy', 'yuanyuan'] }, ({ host }) => {
+Pieces.define('relay', { cast: ['yuda', 'howdi', 'terry', 'phy', 'yuanyuan'] }, ({ host }) => {
   const { quat, clamp, mix, mix3, smooth, Frame, RAD } = PhyFriends.space;
   const { track, poses, during, moods, blinks, arc, leap, layer, gait, gaze } = PhyFriends.motion, { loosen } = PhyFriends.physics;
   const { MIDDLE, WAIST } = PhyFriends.PIVOTS;
@@ -369,7 +369,7 @@ Pieces.define('relay', { verb: 'play', cast: ['yuda', 'howdi', 'terry', 'phy', '
   }
 
   return {
-    scene, seek, duration: DURATION, rest: DURATION,
+    scene, seek, duration: DURATION, rest: 15.1,
     keys: [
       [0.3, '1 Yuda sprints'], [1.1, '1 the ruler gives'], [1.5, '1 upside down'], [1.9, '1 second turn'],
       [2.62, '2 hands it to phy'], [3.2, '2 phy turns under it'], [3.78, '2 hands it to Howdi'], [4.5, '3 Howdi has the pin'],

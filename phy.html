@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>phy</title>
-<meta name="description" content="that's me: a tuxedo eevee in coloured pencil, drawn live from a spec.">
+<meta name="description" content="that's me: a tuxedo eevee in coloured pencil, to be turned any way round.">
 <meta name="theme-color" content="#fbf9f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#3d3c39" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="lib/style/site/icon.svg" type="image/svg+xml">
@@ -16,7 +16,7 @@
 <meta property="og:site_name" content="phy's fwiends">
 <meta property="og:locale" content="en_GB">
 <meta property="og:title" content="phy">
-<meta property="og:description" content="that's me: a tuxedo eevee in coloured pencil, drawn live from a spec.">
+<meta property="og:description" content="that's me: a tuxedo eevee in coloured pencil, to be turned any way round.">
 <meta property="og:url" content="https://rareone0602.github.io/phy_friends/phy.html">
 <meta property="og:image" content="https://rareone0602.github.io/phy_friends/phy-preview.png">
 <meta property="og:image:width" content="1200">
@@ -32,85 +32,66 @@
 <link rel="stylesheet" href="lib/style/site/notebook.css">
 <link rel="stylesheet" href="lib/style/site/pencil.css">
 <style>
-  /* phy's page: the signature over a short list. Every block is a whole number of rules
-     tall, as the kit's are. */
-
-  /* A note in the hand says what to do. It sits at the right end of the nav's rule, and takes the title's tilt, as
-     one long line does; on a narrow screen it keeps only what to do, on the rule under the nav, tilted as a margin
-     note is. */
-  header .note { width: fit-content; height: var(--L); margin: calc(var(--L) * -1) 0 0 auto; white-space: nowrap;
-    transform: rotate(-1deg); transform-origin: 0 100%; }
-  .note .touch { display: none; }
-  @media (hover: none) { .note .long, .note .mouse { display: none; } .note .touch { display: inline; } }
-  @media (max-width: 640px) {
-    header .note { margin-top: 0; transform: rotate(-2deg); }
-    .note .long { display: none; }
+  /* phy's card: the signature with phy in it, five links, and beside them a leap to print and cut out. Every block is a whole number of rules tall, as the kit's are. */
+  :root { --informal: 100; }
+  main { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 calc(var(--L) * 3); max-width: 1400px; }
+  body > header nav { margin-top: 0; }
+  .who .titleline { gap: 40px; margin-top: calc(var(--L) * 2); } .who .portrait { --size: calc(var(--L) * 11); cursor: grab; touch-action: pan-y; } .who .portrait:active { cursor: grabbing; }
+  .who h1 { font-size: 150px; line-height: calc(var(--L) * 5); height: calc(var(--L) * 5); top: calc(var(--sit) + var(--L) * 2); }
+  .links, .do { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 1.3em; position: relative; top: var(--sit); }
+  .links { font-size: 22px; margin-top: calc(var(--L) * 3); } .links + .do { margin-top: var(--L); }
+  .do :is(button, a) { font: 300 18px/var(--L) var(--face); color: var(--ink-2); background: none; border: 0; padding: 0; min-height: 0; cursor: pointer; text-decoration: underline 1px; text-underline-offset: 4px; }
+  .who li a, .do :is(button, a) { position: relative; } .who li a::after, .do :is(button, a)::after { content: ''; position: absolute; inset: -7px -8px; }
+  #disc { width: calc(var(--L) * 15); max-width: 100%; margin-top: var(--L); scroll-margin-top: 0; }
+  .disc { width: 100%; aspect-ratio: 1; touch-action: pan-y; cursor: grab; border-radius: 50%; -webkit-user-select: none; user-select: none; } .disc:active { cursor: grabbing; }
+  .disc svg { display: block; width: 100%; height: 100%; will-change: transform; } .disc text { font: 300 44px var(--face); --hand: 100; fill: #6d6a63; text-anchor: middle; }
+  #disc h2 { font: 300 26px/var(--L) var(--face); --hand: 50; margin: var(--L) 0 0; height: var(--L); white-space: nowrap; position: relative; top: var(--sit); }
+  @media (max-width: 720px) {
+    .who { width: 100%; } .who .titleline { gap: 14px; margin-top: var(--L); } .who .portrait { --size: calc(var(--L) * 6); } .who h1 { font-size: 80px; line-height: calc(var(--L) * 4); height: calc(var(--L) * 4); top: calc(var(--sit) + var(--L) * 1.5); }
+    .links { display: block; margin-top: calc(var(--L) * 2); } .links li { height: calc(var(--L) * 1.5); } .links + .do { margin-top: 0; } #disc { width: 100%; margin-top: calc(var(--L) * 2); } #disc h2 { font-size: 23px; }
+    .who li a::after, .do :is(button, a)::after { inset: -9px -8px; }
   }
-  .doc { margin-top: var(--L); }
-  .doc .aside { font-size: 15px; color: var(--ink-2); }
-  .portrait[role="button"] { cursor: grab; }
-  .portrait:active { cursor: grabbing; }
+  @media print { #disc, .do { display: none; } }
 </style>
 </head>
 <body>
-<script src="lib/style/site/graphite.js"></script>
 <header>
-  <div class="titleline signed">
-    <h1>phy</h1>
-    <div class="portrait" role="button" tabindex="0" aria-label="say hi to phy" aria-describedby="looks-phy"><img src="lib/style/site/signature.svg" alt=""></div>
-    <p id="looks-phy" hidden>a tuxedo eevee, with cookies-and-cream crumbs on their ruff and tail</p>
-  </div>
-  <p class="announcer" role="status"></p>
-  <p class="intro">that's me.</p>
-  <nav aria-label="pages">
-    <ul>
-      <li><span aria-current="page">phy</span></li>
-      <li><a href="index.html">fwiends</a></li>
-      <li><a href="pieces/index.html">pieces</a></li>
-      <li><a href="style.html">style guide</a></li>
-    </ul>
-  </nav>
-  <p class="note"><span class="long">psst: I watch your cursor. </span><span class="mouse">click me to say hi, or drag me round</span><span class="touch">tap me, or turn me</span></p>
+  <nav aria-label="pages"><ul><li><span aria-current="page">phy</span></li><li><a href="index.html">fwiends</a></li><li><a href="films.html">films</a></li></ul></nav>
 </header>
-
 <main>
-  <article class="doc">
-    <ul class="meta handles"><li><code>rareone0602</code> on <a href="https://github.com/rareone0602">GitHub</a> and <a href="https://x.com/rareone0602">X</a></li><li><a href="https://www.linkedin.com/in/po-hung-yeh-6a8134116" rel="me">LinkedIn</a></li></ul>
-
-    <h2>what I make</h2>
-    <ul>
-      <li><a href="index.html">fwiends</a> · in coloured pencil, doing a Mexican wave that stops where you do</li>
-      <li><a href="pieces/ruled_sea.html">the ruled sea</a> · a game: a page of notebook paper turns out to be a sea</li>
-      <li><a href="pieces/index.html">films and toys</a> · I go up with a balloon, and anybody can be turned upside down</li>
-      <li><a href="https://github.com/rareone0602/phy_friends/tree/main/lib/fwiends">their library</a> · each one is drawn live from a spec, from any side</li>
+  <section class="who">
+    <div class="titleline signed">
+      <h1>phy</h1>
+      <div class="portrait" role="button" tabindex="0" aria-label="say hi to phy; the arrow keys turn them round" aria-describedby="looks-phy"><img src="lib/style/site/signature.svg" alt=""></div>
+      <p id="looks-phy" hidden>a tuxedo eevee, with cookies-and-cream crumbs on their ruff and tail</p>
+    </div>
+    <ul class="links">
+      <li><a href="https://github.com/rareone0602">GitHub</a></li>
+      <li><a href="https://x.com/rareone0602">X</a></li>
+      <li><a href="https://www.linkedin.com/in/po-hung-yeh-6a8134116" rel="me">LinkedIn</a></li>
+      <li><a href="style.html">style guide</a></li>
+      <li><a href="https://github.com/rareone0602/phy_friends/tree/main/lib/fwiends">how I am drawn</a></li>
     </ul>
-
-    <h2>how I make it</h2>
-    <ul>
-      <li><a href="style.html">style guide</a> · the rules, as pictures</li>
-      <li><a href="style.html#s2">the words</a> · British English, a view in the exact word, no ceremony</li>
-      <li><a href="https://github.com/rareone0602/phy_friends/tree/main/lib/style/site">paper and pencil</a> · my style as a CSS library: a sheet of lined paper and everything drawn on it</li>
-      <li><a href="https://github.com/rareone0602/phy_friends/tree/main/lib/style/figures">figures</a> · the same hand for matplotlib and LaTeX</li>
-      <li><a href="https://github.com/rareone0602/phy_friends/tree/main/lib/dotfiles">dotfiles</a> · my status line, in the same inks</li>
-    </ul>
-
-    <p class="aside">this page keeps no cookies. the crumbs are drawn.</p>
-  </article>
+    <p class="do"><button type="button" class="sticker">save me as a sticker</button></p>
+  </section>
+  <section id="disc" aria-label="a disc to print, cut out and spin">
+    <div class="disc"></div>
+    <h2>twelve drawings of one leap</h2>
+    <p class="do"><button type="button" class="spin">spin it</button><button type="button" class="print">print it, to cut out</button></p>
+  </section>
 </main>
+<footer><ul><li>this page keeps no cookies. the crumbs are drawn.</li><li><a href="https://github.com/rareone0602/phy_friends">source</a></li></ul></footer>
+<p class="announcer" role="status"></p>
 
-<footer>
-  <ul>
-    <li>drawn live from <a href="https://github.com/rareone0602/phy_friends/blob/main/lib/fwiends/characters/phy/phy.js">phy.js</a></li>
-    <li>source: <a href="https://github.com/rareone0602/phy_friends" aria-label="github.com/rareone0602/phy_friends">github.com/<wbr>rareone0602/<wbr>phy_friends</a></li>
-  </ul>
-</footer>
-
-<script src="lib/fwiends/load.js" data-only="phy"></script>
-<script>
-  // phy, alive beside the title (lib/fwiends/src/live.js), feet on the bottom edge of the box: phy turns their head to the cursor wherever it is on the page,
-  // says hi, can be turned round, and looks at one of phy's handles, and smiles, while it is pointed at or focused.
-  const phy = PhyFriends.live(document.querySelector('.portrait'), 'phy', { reach: 4000, announcer: document.querySelector('.announcer'), view: [-131, -125, 262, 262] });
-  for (const handle of document.querySelectorAll('.handles :is(code, a)')) phy.attend(handle);
+<script src="bundle.js" defer></script>
+<script type="module">
+  // phy, alive in the signature (lib/fwiends/src/live.js), feet on its line: they look at the cursor wherever it is, and at a link of theirs that is pointed at; they can be stroked, and turned any way round.
+  const { live, sticker, disc } = PhyFriends, $ = (name) => document.querySelector(name);
+  const phy = live($('.portrait'), 'phy', { reach: 4000, keeps: 1500, announcer: $('.announcer'), view: [-131, -125, 262, 262] });
+  for (const link of document.querySelectorAll('.links a')) phy.attend(link);
+  $('.sticker').onclick = () => sticker(phy);
+  // The disc is drawn when somebody comes near it: it is twelve of phy.
+  new IntersectionObserver(([{ isIntersecting }], sight) => { if (!isIntersecting) return; sight.disconnect(); const { print } = disc($('.disc'), $('.spin')); $('.print').onclick = print; }, { rootMargin: '200px' }).observe($('.disc'));
 </script>
 </body>
 </html>
