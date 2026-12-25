@@ -85,8 +85,8 @@
       this.inkAt = [narrow ? 0.7 : 1, (narrow ? -11 : -8), across, down];
     }
 
-    /** Where everybody sits on the last page: 21 boats on 21 rules, one each, in rows that go down the page like a stair. In a narrow window there are plain rules between. */
-    settle() {
+    /** How the last page is laid out in this window: how many boats abreast, how many rules from one to the next, and how large they are. */
+    plan() {
       const { wide, tall } = this, edge = Math.min(88, wide * 0.06), words = RS.words(wide, tall); let best = null;
       for (const across of wide < tall ? [3] : [4, 5, 7]) for (const apart of [1, 2, 3]) {
         let size = 0.7, over, rule, room;
@@ -96,10 +96,14 @@
         }
         if (!best || size * rule > best.size * best.rule) best = { across, apart, over, rule, room, size };
       }
-      const { across, apart, over, rule, room } = best, first = Math.round(this.captain.z) - 8, order = this.boats.slice().sort((a, b) => a.z - b.z), rows = [];
-      while (order.length) rows.push(order.splice(0, across).sort((a, b) => a.x - b.x));
-      rows.flat().forEach((b, n) => { b.berth = [((n % across) + 0.5) * (room / across), first + n * apart]; b.rule = n; this.owner[n] = b.i; this.berths[b.i] = b.berth[0]; });
-      this.last = { edge, first, ...best, middle: [(wide / 2 - edge) / rule, first - over + tall / rule / 2], span: [-edge / rule, room] };
+      return { ...best, edge };
+    }
+
+    /** Where everybody sits on the last page: 21 boats on 21 rules, one each, in the order of the cast (cast.js), as on the gallery, in rows that go down the page like a stair. In a narrow window there are plain rules between. */
+    settle() {
+      const { wide, tall } = this, { across, apart, over, rule, room, size, edge } = this.plan(), first = Math.round(this.captain.z) - 8;
+      this.boats.forEach((b, n) => { b.berth = [((n % across) + 0.5) * (room / across), first + n * apart]; b.rule = n; this.owner[n] = b.i; this.berths[b.i] = b.berth[0]; });
+      this.last = { edge, first, across, apart, over, rule, room, size, middle: [(wide / 2 - edge) / rule, first - over + tall / rule / 2], span: [-edge / rule, room] };
       return this.last;
     }
 
@@ -168,7 +172,8 @@
         }
         this.answers();
         if (this.lit === this.boats.length - 1 && this.clock > this.boats.reduce((t, b) => Math.max(t, b.met || 0), 0) + 4.2) { this.mode = 'crest'; this.since = 0; this.ui.crest?.();
-          const free = this.boats.filter((b) => b !== c); for (const [x, z] of SPREAD) { const at = (b) => Math.hypot(b.x - c.x - x, b.z - c.z - z); free.sort((a, b) => at(a) - at(b)); free.shift().spot = [x, z]; }
+          const far = SPREAD.slice().sort((a, b) => a[1] - b[1]), rows = [], { across } = this.plan(); while (far.length) rows.push(...far.splice(0, across).sort((a, b) => a[0] - b[0])); // They lie as they will on the page of the morning, the first row furthest off.
+          this.boats.filter((b) => b !== c).forEach((b, i) => { b.spot = rows[i]; });
         }
       }
       if (this.mode === 'crest') {
@@ -250,11 +255,22 @@
         a.vx -= dx * k * share * 3 * dt * 2; a.vz -= dz * k * share * 3 * dt * 2; b.vx += dx * k * (1 - share) * 3 * dt * 2; b.vz += dz * k * (1 - share) * 3 * dt * 2;
         a.x -= dx * most * share; a.z -= dz * most * share; b.x += dx * most * (1 - share); b.z += dz * most * (1 - share);
       }
+      if (this.last) this.land(this.mode === 'sheet' ? 1 : smooth(6.4, 12.4, this.since));
       for (const b of this.boats) {
         if (b !== c && !b.home) continue;
-        const held = b.berth && this.last;
-        if (held) { const k = this.mode === 'sheet' ? 1 : smooth(6.4, 12.4, this.since); b.from ||= [b.x, b.z]; b.x = mix(b.from[0], b.berth[0], k); b.z = mix(b.from[1], b.berth[1], k); b.vx = b.vz = 0; b.size = mix(1, this.last.size, k); } else { b.x += b.vx * dt; b.z += b.vz * dt; }
+        if (!this.last) { b.x += b.vx * dt; b.z += b.vz * dt; }
         this.float(b, dt, water);
+      }
+    }
+
+    /** Takes everybody `k` of the way to their place on the last page. Two whose ways cross go round one another. */
+    land(k) {
+      const { boats } = this, size = mix(1, this.last.size, k), cell = [8.2 * size, 6.2 * size], ends = smooth(0, 0.12, k) * smooth(1, 0.88, k);
+      for (const b of boats) { b.from ||= [b.x, b.z]; Object.assign(b, { x: mix(b.from[0], b.berth[0], k), z: mix(b.from[1], b.berth[1], k), vx: 0, vz: 0, size }); }
+      if (ends) for (let i = 0; i < boats.length; i++) for (let j = i + 1; j < boats.length; j++) { // In lengths of a boat, along the way that one goes past the other, and to the side of it.
+        const a = boats[i], b = boats[j], was = [0, 1].map((n) => (b.from[n] - a.from[n]) / cell[n]), goes = [0, 1].map((n) => (b.berth[n] - a.berth[n]) / cell[n] - was[n]), far = Math.hypot(...goes) || 1, way = goes.map((v) => v / far);
+        const along = was[0] * way[0] + was[1] * way[1] + far * k, aside = was[1] * way[0] - was[0] * way[1], give = Math.max(0, 1.15 - Math.abs(aside)) * Math.max(0, 1 - (along / 1.9) ** 2) ** 2 * ends * 0.5 * (aside < 0 ? -1 : 1);
+        a.x += way[1] * give * cell[0]; a.z -= way[0] * give * cell[1]; b.x -= way[1] * give * cell[0]; b.z += way[0] * give * cell[1];
       }
     }
 

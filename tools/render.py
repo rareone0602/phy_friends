@@ -154,8 +154,15 @@ def handle(chrome, still, friend):
     leave = "document.documentElement.dispatchEvent(new PointerEvent('pointerleave'))"
     changed = lambda a, b: sum(x != y for x, y in zip(a, b)) / len(a)  # noqa: E731  A blink changes a few paths, a turn nearly all.
     x, y = chrome.evaluate(f"(() => {{ const e = document.querySelector('{friend}'); e.scrollIntoView({{ block: 'center' }}); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }})()")
+    size = chrome.evaluate(f"document.querySelector('{friend}').getBoundingClientRect().height")
+    for step in range(192):
+        chrome.mouse('mouseMoved', x + 0.16 * size * (-1) ** (step // 4) * (step % 4 - 1.5), y - 0.15 * size, button='none')
+        wait(chrome, 16)
+        stroked = step % 16 == 15 and chrome.evaluate(f"document.querySelectorAll('{friend} .pf-figure path[stroke-width=\"6\"]').length")
+        if stroked == 2:
+            break
     chrome.evaluate(leave)
-    wait(chrome, 1200)
+    wait(chrome, 2400)
     rest = chrome.evaluate(shape)
     chrome.mouse('mousePressed', x, y)
     for step in range(1, 8):
@@ -170,6 +177,8 @@ def handle(chrome, still, friend):
     wait(chrome, 200)
     told = chrome.evaluate("document.querySelector('.announcer').textContent")
     problems = []
+    if stroked != 2:
+        problems.append('phy does not shut their eyes under a hand that strokes them')
     if not still and changed(rest, held) < 0.5:
         problems.append('a drag does not turn phy')
     if still and changed(rest, held) > 0.5:
@@ -264,11 +273,33 @@ def browse(chrome, still):
     return problems
 
 
+ASHORE_JS = """(() => {
+  const { boats, captain } = voyage, order = PhyFriends.cast.order, middle = (e) => { const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.bottom]; };
+  boats.forEach((b, i) => { b.met = 0; if (b !== captain) voyage.berth(b, captain.x + 14 * (i % 7 - 3), captain.z - 20 - 14 * Math.floor(i / 7)); });
+  Object.assign(voyage, { mode: 'dawn', since: 6.3, lit: 20 });
+  for (let i = 0; i < 600 && voyage.mode !== 'sheet'; i++) voyage.step(1 / 60);
+  voyage.draw(1 / 60, 21);
+  const rows = (places, { across }) => places.every(([x, y], n) => !n || (n % across ? x > places[n - 1][0] : y > places[n - across][1] && x < places[n - 1][0]));
+  const named = [...document.querySelectorAll('#sheet li')], ids = (list) => list.join(' ') === order.join(' ');
+  return {
+    boats: ids(boats.slice().sort((a, b) => a.rule - b.rule).map(({ id }) => id)) && rows(order.map((id) => { const b = boats.find((b) => b.id === id); return voyage.project([b.x, 0, b.z]); }), voyage.last),
+    names: ids(named.map((li) => li.querySelector('button').dataset.id)) && rows(named.map(middle), voyage.last) && named.every((li, n) => li.querySelector('b').textContent === PhyFriends.cast.friends[order[n]].name),
+    rules: [...voyage.owner].every((i, n) => boats[i].id === order[n]),
+  };
+})()"""
+
+
+def ashore(chrome, still):
+    """Takes the ruled sea to its last page, where everybody is in the order of the gallery. Returns whatever is not."""
+    wait(chrome, 500)
+    return [f'the {what} of the last page are not in the order of the cast' for what, right in chrome.evaluate(ASHORE_JS).items() if not right]
+
+
 def turn(selector):
     return partial(handle, friend=selector)
 
 
-PAGES = {'index.html': wave, 'phy.html': turn('.portrait'), 'style.html': turn('#built'), 'pieces/index.html': browse, 'pieces/ruled_sea.html': None,
+PAGES = {'index.html': wave, 'phy.html': turn('.portrait'), 'style.html': turn('#built'), 'pieces/index.html': browse, 'pieces/ruled_sea.html': ashore,
          **{f'pieces/{page.name}': play for page in sorted((ROOT / 'pieces').glob('*.html')) if page.stem not in ('index', 'ruled_sea')}}
 
 
@@ -287,8 +318,7 @@ def check(page):
             found += [f'{i} is drawn without consent, or not drawn' for i in about['absent']]
             if about['wide'] > 0:
                 found.append(f"the page is {about['wide']} px wider than the window")
-            if PAGES[page]:
-                found += PAGES[page](chrome, still=mode == 'reduced')
+            found += PAGES[page](chrome, still=mode == 'reduced')
             chrome.evaluate("document.querySelectorAll('.friend button, .workings').forEach(button => button.click())")
             wait(chrome, 500)
             problems += [f'{page}, {mode}: {problem}' for problem in found + chrome.take_errors()]
