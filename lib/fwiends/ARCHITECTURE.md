@@ -546,7 +546,9 @@ its path data. So little is written, and what does not change is not done twice:
 - **The horizon of a sculpted head** is looked for at every fourth angle first, with
   its heights read from a table, and into one scratch vector.
 - **The grain is a picture.** A living drawing starts with the noise itself and
-  changes to a picture of it, made once for each size (`Pencil`). The picture is an
+  changes to a picture of it, made once for each size (`Pencil`), by the graphics card where
+  there is one. A page that opens a large drawing makes the picture first (`paint.bake`): on a slow
+  machine the noise itself takes a second for every frame. The picture is an
   `<image>` one sheet below the drawing, out of sight, that the filter moves up over it:
   one the filter loads itself (`feImage`) goes to the graphics card anew for every
   frame, and costs a large scene a third of its frame rate. A still keeps the noise, so that
@@ -582,7 +584,8 @@ Kept still, only its face answers a hand, and nobody nods off. Claude does neith
 Twenty-one friends alive as SVG are more than a phone can draw, so a crowd is made of sprites.
 `new PhyFriends.Sprite(canvas, id, { unit, dark, holds })` draws a friend on a 2D canvas, from the same shapes and
 with the same grain as a `Drawing`; `ready` is a promise of its grain, `draw(pose)` draws it, and `still(pose)` and `show(canvas)`
-make a drawing before it is wanted and put it up when it is. A canvas is a layer of its own, so a page moves one by its
+make a drawing before it is wanted and put it up when it is; `still()` copies the one that is up. It has two pixels to one of the page at
+most, as a `Drawing` has: a third is not seen on a phone, and is paid for in memory and in time. A canvas is a layer of its own, so a page moves one by its
 `transform` for nothing, and one that keeps still costs nothing. `pieces/sheet.js` draws them all on one clock, which stops when nothing moves.
 
 The crowd is on 2D canvases rather than on WebGL, which the sea uses, because the pencil decides: beside the SVG, a

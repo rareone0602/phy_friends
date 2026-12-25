@@ -418,7 +418,7 @@ def bundle():
         print(f'{name}  {len(text.encode()) // 1024} KB')
 
 
-POSTERS = {'wide': ((1440, 900), 1.5), 'tall': ((390, 844), 2.5)}  # The window each is shot in, and the pixels to one of its own.
+POSTERS = {'wide': ((1440, 900), 1.5), 'tall': ((390, 844), 2)}  # The window each is shot in, and the pixels to one of its own: a phone's are those of a `Sprite`.
 
 
 def posters():

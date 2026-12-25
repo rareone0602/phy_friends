@@ -73,13 +73,13 @@
     root.classList.add('live'); alive = true;
   }
 
-  /** The wave they come alive in: it goes once down the sheet, and the rules ring as it passes. Everybody has three drawings for it, made before it sets out: at rest, with their arms on the way, and up. */
+  /** The wave they come alive in: it goes once down the sheet, and the rules ring as it passes. Everybody has two drawings for it, made before it sets out, with their arms on the way and up; the one at rest is put by as they leave it, and once they are back in it all three are let go. */
   async function wave() {
     if (live.calm()) return;
-    const mine = made, still = crowd.map((f) => [posed(f), lifted(f, -1.05), lifted(f, 0)]), stages = crowd.map(() => []);
-    for (let i = 0; i < 3 * crowd.length;) {
+    const mine = made, stages = crowd.map(() => [null]);
+    for (let i = 0; i < 2 * crowd.length;) {
       const until = performance.now() + BUDGET;
-      do { stages[Math.floor(i / 3)].push(crowd[Math.floor(i / 3)].sprite.still(still[Math.floor(i / 3)][i % 3])); i++; } while (i < 3 * crowd.length && performance.now() < until);
+      do { const f = crowd[i >> 1]; stages[f.i].push(f.sprite.still(lifted(f, i % 2 ? 0 : -1.05))); i++; } while (i < 2 * crowd.length && performance.now() < until);
       await new Promise((done) => { requestAnimationFrame(done); });
       if (mine !== made || now.at !== 'sheet') return;
     }
@@ -89,7 +89,11 @@
       for (const f of crowd) {
         const { hop = 0, squash = 0, arms } = PF.lift(over ? 9 : at - late(f), f.id), k = arms ? arms.L.k ?? arms.L / 42 : 0, stage = k < 0.2 ? 0 : k < 0.72 ? 1 : 2;
         f.hop = -hop * (size.L / UNITS); f.squash = squash;
-        if (stage !== (f.stage || 0)) { f.stage = stage; queue.delete(f); f.sprite.show(stages[f.i][stage]); f.key = stage ? '' : keyOf(still[f.i][0]); }
+        if (stage !== (f.stage || 0)) {
+          if (!f.stage) { stages[f.i][0] = f.sprite.still(); f.sat = f.key; }
+          f.stage = stage; queue.delete(f); f.sprite.show(stages[f.i][stage]); f.key = stage ? '' : f.sat;
+          if (!stage) for (const canvas of stages[f.i]) canvas.width = 0; // Its pixels go now, and not when the browser next tidies up.
+        }
         if (!f.rung && at > late(f) + 1.2) { f.rung = true; if (f.i % across === (across > 3 ? 3 : 1)) pluck(ground(f.i), column(f.i), 0.35, true); }
       }
       if (over) for (const f of crowd) f.rung = false;
@@ -216,6 +220,8 @@
   });
   /** How large a rule is up close: as large as there is room for, whichever way whoever sits on it is turned. */
   const close = () => Math.round(upright.matches ? Math.min((innerWidth * 0.92) / 6.2, (innerHeight * 0.56) / 6.4) : Math.min(innerHeight / 8.2, (innerWidth * 0.56) / 6.4));
+  /** The grain of whoever is looked at up close. It is made ahead: the noise itself is too slow for a drawing that opens. */
+  const grained = () => { const u = close() / UNITS; return PF.paint.bake(Math.round(304 * u), Math.round(312 * u)).catch(() => { /* The noise does as well, more slowly. */ }); };
   /** Where somebody is seen up close. */
   function stand(f) {
     const box = sheet.getBoundingClientRect(), wide = innerWidth, tall = innerHeight, high = upright.matches, L = close();
@@ -238,7 +244,7 @@
   const alight = (f) => (night.matches && !f.block ? { holds: PF.lantern } : {});
   async function approach(id) {
     const f = crowd.find((f) => f.id === id);
-    measure(); stand(f); fill(id);
+    await grained(); measure(); stand(f); fill(id);
     root.classList.add('held'); near.hidden = false; f.canvas.style.visibility = 'hidden'; sheet.classList.add('zooming'); sheet.inert = true;
     shown.friend = PF.live(rig, id, { keeps: 2500, reach: 900, announcer, ...alight(f) });
     zoom(0);
@@ -338,12 +344,12 @@
   addEventListener('hashchange', route);
   addEventListener('keydown', (event) => { if (event.key === 'Escape' && now.at !== 'sheet') home(); });
 
-  const resized = () => { if (now.at === 'near') { measure(); stand(shown.f); zoom(1); } else if (now.at === 'sea') return; const L = size.L; measure(); if (Math.abs(L - size.L) > 0.2) { clearTimeout(resized.due); resized.due = setTimeout(() => draw(), 160); } };
+  const resized = () => { if (now.at === 'near' && shown) { measure(); stand(shown.f); zoom(1); } else if (now.at === 'sea') return; const L = size.L; measure(); if (Math.abs(L - size.L) > 0.2) { clearTimeout(resized.due); resized.due = setTimeout(() => draw(), 160); } };
   addEventListener('resize', resized); night.addEventListener('change', () => draw());
   document.addEventListener('visibilitychange', () => sound.hush(document.hidden));
 
   measure();
-  const drawn = draw(), begun = drawn.then(() => { if (now.at === 'sheet') { about = performance.now(); blinks ||= setTimeout(blink, 4200); return wave(); } }).then(() => { const u = (close() / UNITS); return later(250).then(() => PF.paint.bake(Math.round(304 * u), Math.round(312 * u))); }); // And the grain of whoever is looked at up close.
+  const drawn = draw(), begun = drawn.then(() => { if (now.at === 'sheet') { about = performance.now(); blinks ||= setTimeout(blink, 4200); return wave(); } }).then(() => later(250)).then(grained);
   route();
   globalThis.Sheet = { crowd, size, strings, now, sound, drawn, begun, pluck, wave, lie, get helm() { return helm; }, get shown() { return shown; }, get busy() { return Boolean(frame); } };
 })();

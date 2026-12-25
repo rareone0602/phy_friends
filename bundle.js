@@ -2196,18 +2196,19 @@
     const all = {}, made = {}, keyed = (scale, box) => [scale, ...box].map((v) => v.toFixed(3)).join();
     return Object.assign((scale, box) => { const key = keyed(scale, box); return (all[key] ||= make(scale, box).then((it) => (made[key] = it))); }, { now: (scale, box) => made[keyed(scale, box)] });
   };
-  const grain = kept(async (scale, [x, y, w, h]) => {
+  const strewn = async (scale, [x, y, w, h], read) => {
     const reach = Math.hypot(Math.max(-x, x + w), Math.max(-y, y + h)) / scale, region = [-reach, -reach, 2 * reach, 2 * reach];
     const image = new Image();
     image.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="${NS}" viewBox="${[x, y, w, h].map((v) => v / scale).join(' ')}" width="${w}" height="${h}">${opened('g', region)}${noise(scale)}<feFlood flood-color="${PAPER}"/><feComposite in2="grain" operator="out"/></filter>`
       + `<g transform="rotate(${SLANT})"><rect x="${-reach}" y="${-reach}" width="${2 * reach}" height="${2 * reach}" filter="url(#g)"/></g></svg>`)}`;
     await image.decode();
     const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
-    canvas.getContext('2d', { willReadFrequently: true }).drawImage(image, 0, 0);
+    canvas.getContext('2d', { willReadFrequently: read }).drawImage(image, 0, 0);
     return canvas;
-  });
+  };
+  const grain = kept((scale, box) => strewn(scale, box, true));
   const baked = kept(async (scale, box) => {
-    const canvas = await grain(scale, box), image = new Image();
+    const canvas = await strewn(scale, box, false), image = new Image();
     image.src = URL.createObjectURL(await new Promise((done) => { canvas.toBlob(done); }));
     await image.decode();
     return image.src;
@@ -2935,7 +2936,7 @@
   const matrix = (by) => new DOMMatrix(by.replace(/translate\(([^ )]+) ([^)]+)\)/g, 'translate($1px, $2px)').replace(/(scale|matrix)\(([^)]*)\)/g, (_, name, list) => `${name}(${list.trim().split(/[ ,]+/).join(', ')})`));
 
   class Sprite {
-    constructor(canvas, id, { unit, dots = Math.min(3, globalThis.devicePixelRatio || 1), dark = false, holds = null }) {
+    constructor(canvas, id, { unit, dots = Math.min(2, globalThis.devicePixelRatio || 1), dark = false, holds = null }) {
       const side = Math.round(VIEW[2] * unit * dots);
       Object.assign(this, { canvas, id, dark, holds, scale: side / VIEW[2] });
       Object.assign(canvas, { width: side, height: side });
@@ -2944,8 +2945,8 @@
     }
 
     still(pose) {
-      const canvas = Object.assign(document.createElement('canvas'), { width: this.canvas.width, height: this.canvas.height });
-      Object.create(this, { canvas: { value: canvas }, pen: { value: canvas.getContext('2d', { willReadFrequently: true }) } }).draw(pose);
+      const canvas = Object.assign(document.createElement('canvas'), { width: this.canvas.width, height: this.canvas.height }), pen = canvas.getContext('2d', { willReadFrequently: true });
+      if (pose) Object.create(this, { canvas: { value: canvas }, pen: { value: pen } }).draw(pose); else pen.drawImage(this.canvas, 0, 0);
       return canvas;
     }
     show(canvas) { const { pen } = this; pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, canvas.width, canvas.height); pen.drawImage(canvas, 0, 0); }
@@ -6585,10 +6586,10 @@ PhyFriends.define('claude', {
 
   async function wave() {
     if (live.calm()) return;
-    const mine = made, still = crowd.map((f) => [posed(f), lifted(f, -1.05), lifted(f, 0)]), stages = crowd.map(() => []);
-    for (let i = 0; i < 3 * crowd.length;) {
+    const mine = made, stages = crowd.map(() => [null]);
+    for (let i = 0; i < 2 * crowd.length;) {
       const until = performance.now() + BUDGET;
-      do { stages[Math.floor(i / 3)].push(crowd[Math.floor(i / 3)].sprite.still(still[Math.floor(i / 3)][i % 3])); i++; } while (i < 3 * crowd.length && performance.now() < until);
+      do { const f = crowd[i >> 1]; stages[f.i].push(f.sprite.still(lifted(f, i % 2 ? 0 : -1.05))); i++; } while (i < 2 * crowd.length && performance.now() < until);
       await new Promise((done) => { requestAnimationFrame(done); });
       if (mine !== made || now.at !== 'sheet') return;
     }
@@ -6598,7 +6599,11 @@ PhyFriends.define('claude', {
       for (const f of crowd) {
         const { hop = 0, squash = 0, arms } = PF.lift(over ? 9 : at - late(f), f.id), k = arms ? arms.L.k ?? arms.L / 42 : 0, stage = k < 0.2 ? 0 : k < 0.72 ? 1 : 2;
         f.hop = -hop * (size.L / UNITS); f.squash = squash;
-        if (stage !== (f.stage || 0)) { f.stage = stage; queue.delete(f); f.sprite.show(stages[f.i][stage]); f.key = stage ? '' : keyOf(still[f.i][0]); }
+        if (stage !== (f.stage || 0)) {
+          if (!f.stage) { stages[f.i][0] = f.sprite.still(); f.sat = f.key; }
+          f.stage = stage; queue.delete(f); f.sprite.show(stages[f.i][stage]); f.key = stage ? '' : f.sat;
+          if (!stage) for (const canvas of stages[f.i]) canvas.width = 0; // Its pixels go now, and not when the browser next tidies up.
+        }
         if (!f.rung && at > late(f) + 1.2) { f.rung = true; if (f.i % across === (across > 3 ? 3 : 1)) pluck(ground(f.i), column(f.i), 0.35, true); }
       }
       if (over) for (const f of crowd) f.rung = false;
@@ -6718,6 +6723,7 @@ PhyFriends.define('claude', {
     requestAnimationFrame(step);
   });
   const close = () => Math.round(upright.matches ? Math.min((innerWidth * 0.92) / 6.2, (innerHeight * 0.56) / 6.4) : Math.min(innerHeight / 8.2, (innerWidth * 0.56) / 6.4));
+  const grained = () => { const u = close() / UNITS; return PF.paint.bake(Math.round(304 * u), Math.round(312 * u)).catch(() => { /* The noise does as well, more slowly. */ }); };
   function stand(f) {
     const box = sheet.getBoundingClientRect(), wide = innerWidth, tall = innerHeight, high = upright.matches, L = close();
     const at = [column(f.i), ground(f.i) * size.L], to = high ? [Math.round(wide / 2), Math.round(L * 6.3)] : [Math.round(wide * 0.37), Math.round(tall / 2 + 2.9 * L)];
@@ -6739,7 +6745,7 @@ PhyFriends.define('claude', {
   const alight = (f) => (night.matches && !f.block ? { holds: PF.lantern } : {});
   async function approach(id) {
     const f = crowd.find((f) => f.id === id);
-    measure(); stand(f); fill(id);
+    await grained(); measure(); stand(f); fill(id);
     root.classList.add('held'); near.hidden = false; f.canvas.style.visibility = 'hidden'; sheet.classList.add('zooming'); sheet.inert = true;
     shown.friend = PF.live(rig, id, { keeps: 2500, reach: 900, announcer, ...alight(f) });
     zoom(0);
@@ -6832,12 +6838,12 @@ PhyFriends.define('claude', {
   addEventListener('hashchange', route);
   addEventListener('keydown', (event) => { if (event.key === 'Escape' && now.at !== 'sheet') home(); });
 
-  const resized = () => { if (now.at === 'near') { measure(); stand(shown.f); zoom(1); } else if (now.at === 'sea') return; const L = size.L; measure(); if (Math.abs(L - size.L) > 0.2) { clearTimeout(resized.due); resized.due = setTimeout(() => draw(), 160); } };
+  const resized = () => { if (now.at === 'near' && shown) { measure(); stand(shown.f); zoom(1); } else if (now.at === 'sea') return; const L = size.L; measure(); if (Math.abs(L - size.L) > 0.2) { clearTimeout(resized.due); resized.due = setTimeout(() => draw(), 160); } };
   addEventListener('resize', resized); night.addEventListener('change', () => draw());
   document.addEventListener('visibilitychange', () => sound.hush(document.hidden));
 
   measure();
-  const drawn = draw(), begun = drawn.then(() => { if (now.at === 'sheet') { about = performance.now(); blinks ||= setTimeout(blink, 4200); return wave(); } }).then(() => { const u = (close() / UNITS); return later(250).then(() => PF.paint.bake(Math.round(304 * u), Math.round(312 * u))); }); // And the grain of whoever is looked at up close.
+  const drawn = draw(), begun = drawn.then(() => { if (now.at === 'sheet') { about = performance.now(); blinks ||= setTimeout(blink, 4200); return wave(); } }).then(() => later(250)).then(grained);
   route();
   globalThis.Sheet = { crowd, size, strings, now, sound, drawn, begun, pluck, wave, lie, get helm() { return helm; }, get shown() { return shown; }, get busy() { return Boolean(frame); } };
 })();
