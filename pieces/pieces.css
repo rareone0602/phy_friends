@@ -38,7 +38,7 @@ main { overflow-x: clip; } /* A tail or a hand past the edge of a phone never wi
 .piece .disc { margin-top: calc(var(--L) / 2); }
 .disc text { font: 300 44px var(--face); --hand: 100; fill: #6d6a63; text-anchor: middle; }
 .score { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; } .score .sign { stroke: var(--ink); stroke-width: 3; } .score .bar-line { stroke: var(--ink); stroke-width: 4; }
-.piece .stave { cursor: auto; touch-action: auto; } .handle { position: absolute; z-index: 1; touch-action: none; cursor: grab; border-radius: 3px; transform: translate(-50%, -100%); } .handle:active { cursor: grabbing; }
+.piece .stave { cursor: auto; touch-action: auto; } .stave .handle { position: absolute; z-index: 1; touch-action: none; cursor: grab; border-radius: 3px; transform: translate(-50%, -100%); } .stave .handle:active { cursor: grabbing; }
 
 /* A sheet of ruled paper on a table, and the table is a shade darker than the paper. */
 .goes_up .drawn { background: color-mix(in oklab, var(--paper), var(--ink) 7%); }

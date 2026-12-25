@@ -335,7 +335,7 @@ Pieces.define('relay', { verb: 'play', cast: ['yuda', 'howdi', 'terry', 'phy', '
 
   const scene = new PhyFriends.Scene(host, { width: 1280, height: 720, rule: 607, unit: 0.8, label: 'Yuda, phy, Howdi, Terry and YuanYuan run a relay with a pencil, and each stunt draws itself: an arch, a circle, a spring and a row of loops' });
   const names = scene.svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'g'));
-  names.innerHTML = Object.keys(cast).map((id) => `<g><text font-size="44">${PhyFriends.cast.friends[id].name}</text><text class="handle" font-size="24" y="34">${Pieces.handle(id)}</text></g>`).join('');
+  names.innerHTML = Object.keys(cast).map((id) => `<g><text font-size="44">${PhyFriends.cast.friends[id].name}</text><text class="handle" font-size="24" y="38">${Pieces.handle(id)}</text></g>`).join('');
 
   /** When each has something to do. The rest of the time a friend only looks on, which is drawn 15 times a second (on twos, as an animator has it), and out of the picture once. */
   const TWOS = 15;
