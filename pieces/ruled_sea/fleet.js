@@ -66,7 +66,7 @@
 
   const parts = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
   /** A color of a friend's palette, dark enough to be read as a line on paper. */
-  function inkOf(id) { const [L, C, h] = PF.toOklch(PF.specOf(id).palette[FLEET[id].ink]); return parts(PF.toHex([Math.min(L, 0.62), Math.max(C, L < 0.4 ? 0 : 0.07), h])); }
+  function inkOf(id, dusk = false) { const [L, C, h] = PF.toOklch(PF.specOf(id).palette[FLEET[id].ink]); return parts(PF.toHex([dusk ? Math.max(L, 0.76) : Math.min(L, 0.62), Math.max(C, L < 0.4 ? 0 : 0.07), h])); }
   /** The paper of a boat: the same hue, thinned. */
   function sheetOf(id) { const [L, C, h] = PF.toOklch(PF.specOf(id).palette[FLEET[id].sheet]); return parts(PF.toHex([Math.max(0.90, Math.min(L, 0.965)), Math.min(C, 0.085), h])); }
 

@@ -1,9 +1,12 @@
 /*
  * The voyage: where everybody is, what the camera sees and what happens next.
  *
- * It goes `page` (a sheet of ruled paper, with somebody in a boat on one of the rules), `sea` (by day, through the weather and into the night, where the
- * others are), `crest` (all of the lights at once), `dawn` (the page goes flat again) and `sheet` (a page on which every rule is somebody's). `step(dt)` does all
- * of it, from what `steer`, `lift` and `at` say the reader does, and keeps to one stream of chance, so that a film of it comes out the same every time.
+ * It goes `push` (the sheet that the reader was looking at begins to swell, and a boat folds up out of the rule under whoever takes it), `sea` (by day, through the
+ * weather and into the night, where the others are), `crest` (all of the lights at once), `dawn` (the page goes flat again) and `sheet` (the same page as before).
+ * `step(dt)` does all of it, from what `push` and `lift` say the reader does, and keeps to one stream of chance, so that it comes out the same every time.
+ *
+ * Whoever is met takes their own place in the fleet at once: it floats in the rows and columns of the sheet, in the order of the cast (cast.js), with a lane open
+ * down it for the boat that leads. So when the morning comes there is nothing to sort out: the lane has closed, and the fleet comes down on the rules as it is.
  *
  * Strangers have water between them: boats keep APART from middle to middle, and what comes closer is carried off, never touched.
  */
@@ -13,108 +16,78 @@
   const RAD = Math.PI / 180, UP = [0, 1, 0];
   const APART = 11.4; // Rules between the middles of two boats, each 8.2 long: their tips keep 3, which is four times what two strangers must have.
   const FULL = 21; // Everybody.
-  const PAPER = { day: hex('#fbf9f3'), rule: hex('#c3d3e2'), sea: hex('#7da2be'), storm: hex('#c4c1ba'), lead: hex('#54555a'), dark: hex('#292a30'), night: hex('#5a6270'), moonlit: hex('#6f7a8b'), margin: hex('#dfa19a'), cream: hex('#fcf4e0'), ink: hex('#3d3c39') };
+  const PAPER = { day: hex('#fbf9f3'), dark: hex('#292a30'), night: hex('#5a6270'), moonlit: hex('#6f7a8b'), cream: hex('#fcf4e0') };
+  // What the weather makes of the paper and its rules: of the sheet, and of the dark sheet, which goes to sea at dusk.
+  const WEATHER = [{ sea: hex('#7da2be'), storm: hex('#c4c1ba'), lead: hex('#54555a') }, { sea: hex('#6b8299'), storm: hex('#33343a'), lead: hex('#7b828c') }];
   const LENS = 38 * RAD;
   // Who is met after whom, and how far to the side; the first to answer is the first of these who is not at the helm.
   const FIRST = ['jiaoyue', 'phy'];
   const MEET = [['whitedeer', -15, 34], ['howdi', 13, 29], ['yuanyuan', -10, 30], ['terry', 16, 28], ['yuda', -19, 28], ['fruit', -7, 2], ['raze', 15, 30], ['brian', -14, 27], ['alfie', 9, 28], ['bardell', -17, 26], ['mumuyou', 14, 24], ['kevin', -6, 26],
     ['tanyuan', 18, 24], ['teni', -16, 24], ['mosing', 7, 26], ['weiwei', -11, 25], ['cowosus', 15, 22], ['yawei', -18, 24], ['claude', 6, 30]];
-  // Where those who have a light sail: [across, ahead of the boat they follow], nearest first. They open like two wings, and the way ahead stays clear for whoever is next.
-  const CONVOY = [[-23, -9], [23, -9], [-28, -25], [28, -25], [-37, -13], [37, -13], [-35, -40], [35, -40], [-42, -28], [42, -28], [-19, 13], [19, 13], [-51, -15], [51, -15], [-49, -44], [49, -44], [-33, 6], [33, 6], [-56, -31], [56, -31]];
-  // Where the same twenty lie when all of the lights are seen at once, from the top of the one great swell: far enough apart that each is a light of its own.
-  const SPREAD = [[-22, -33], [22, -33], [-41, -40], [41, -40], [-9, -48], [11, -49], [-29, -55], [31, -56], [-51, -60], [53, -61], [-17, -68], [2, -66], [21, -71], [-40, -77], [43, -78], [-63, -84], [65, -85], [-26, -90], [-3, -87], [27, -95]];
-  /** The size of a name on the last page, in pixels. */
-  RS.words = (wide, tall) => clamp(Math.min(tall / 44, wide / 29), 12, 24);
+  // How the fleet floats, on a wide sheet and on a tall one: rules from one boat to the next across and down, half the width of the lane, how far ahead of whoever leads the
+  // first row is, and how broad the one great swell is that carries them all: they lie on the near side of it, as on the steps of a theatre.
+  const FLOATS = { wide: { across: 15, down: 14, lane: 17, ahead: 36, broad: 36 }, tall: { across: 13.5, down: 12.5, lane: 14.5, ahead: 40, broad: 74 } };
   const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 
   class Voyage {
-    constructor(canvas, { captain = cast.host, calm = false, ui = {}, sound = null } = {}) {
-      this.canvas = canvas; this.calm = calm; this.ui = ui; this.sound = sound;
+    /** `lie()` says how the sheet lies in the window: { rule, middle, seats: { id: [x, z] }, across, apart, size, span, dusk, paper: { day, rule, margin }, write() }, in rules from its margin line. */
+    constructor(canvas, { lie, calm = false, ui = {}, sound = null }) {
+      this.canvas = canvas; this.calm = calm; this.ui = ui; this.sound = sound; this.lie = lie;
       const gl = this.gl = RS.context(canvas);
       if (!gl) throw new Error('This browser has no WebGL 2.');
       this.glass = RS.glass(gl, (globalThis.devicePixelRatio || 1) > 1.4 ? 2 : 4); this.sea = new RS.Sea(gl); this.crew = new RS.Crew(gl, this.sea.grain); this.weather = new RS.Weather(gl, this.sea.grain);
       this.ids = cast.order.filter((id) => FLEET[id] && PF.specs[id]);
       this.sheets = {};
       this.inks = Object.fromEntries(this.ids.map((id) => [id, { ink: RS.inkOf(id), sheet: RS.sheetOf(id), hand: RS.HANDS.indexOf(FLEET[id].hand) }]));
-      this.lamps = new Float32Array(FULL * 4); this.lampInks = new Float32Array(FULL * 3); this.lampHands = new Int32Array(FULL); this.ownInks = new Float32Array(FULL * 3); this.ownHands = new Int32Array(FULL); this.plucks = new Float32Array(FULL * 2); this.berths = new Float32Array(FULL);
-      this.begin(captain);
+      this.lamps = new Float32Array(FULL * 4); this.lampInks = new Float32Array(FULL * 3); this.lampHands = new Int32Array(FULL);
+      this.ownHands = new Int32Array(this.ids.map((id) => this.inks[id].hand));
     }
 
     chance() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
 
-    /** Opens the page anew, with somebody in the boat. */
+    /** The sheet begins to swell under somebody. */
     begin(captain) {
       const id = this.ids.includes(captain) ? captain : cast.host;
-      Object.assign(this, { seed: 20261223, mode: 'page', since: 0, clock: 0, lit: 0, far: 0, mood: { swell: 0, night: 0, storm: 0, rain: 0, moon: 0, stars: 0, wild: 0 }, front: -1e4, morning: 0, great: 0, crestZ: 0, owned: 0, focus: null, lastFocus: null, named: null, flash: null, last: null, lifted: false, hinted: false, queue: null, moonrise: false, plans: [], close: 0, idle: 0, first: null, drive: null });
-      this.weather.bits = []; this.pointer = null; this.steer = [0, 0];
-      this.near = null; this.turned = this.side = 0;
-      this.boats = this.ids.map((who, i) => ({ id: who, i, x: 0, z: 0, vx: 0, vz: 0, y: 0, vy: 0, up: UP, heading: 0, size: 1, met: null, glow: 0, raise: 0, lifts: 0, seed: (i * 7.31) % 6.28, yaw: 0, drawn: -9, home: null, slot: null, looks: [0, 0], shy: this.chance() }));
-      this.captain = this.boats.find((b) => b.id === id);
-      this.captain.met = 0;
-      this.lay();
+      Object.assign(this, { seed: 20261223, mode: 'push', since: 0, clock: 0, lit: 0, far: 0, mood: { swell: 0, night: 0, storm: 0, rain: 0, moon: 0, stars: 0, wild: 0 }, front: -1e4, morning: 0, great: 0, crestZ: 0, owned: 0, focus: null, lastFocus: null, named: null, flash: null, last: null, lifted: false, hinted: false, queue: null, moonrise: false, plans: [], close: 0, idle: 0, first: null, drive: null, lane: 1 });
+      this.weather.bits = []; this.steer = [0, 0];
+      this.near = null; this.turned = this.side = this.risen = 0;
+      const { seats, middle, rule, size, dusk, across } = this.sheet = this.lie();
+      this.ownInks = new Float32Array(this.ids.flatMap((id) => RS.inkOf(id, dusk)));
+      this.boats = this.ids.map((who, i) => ({ id: who, i, col: i % across, row: Math.floor(i / across), x: 0, z: 0, vx: 0, vz: 0, y: 0, vy: 0, up: UP, heading: 0, size: 1, fold: 1, met: null, glow: 0, raise: 0, lifts: 0, seed: (i * 7.31) % 6.28, yaw: 0, drawn: -9, home: null, looks: [0, 0], shy: this.chance() }));
+      const c = this.captain = this.boats.find((b) => b.id === id);
+      Object.assign(c, { met: 0, x: seats[id][0], z: seats[id][1], size, fold: 0, glow: dusk ? 1 : 0 });
+      this.from = c.z; this.floats = across > 3 ? FLOATS.wide : FLOATS.tall; this.order = [c.x, c.z - this.floats.ahead];
+      this.sea.write(this.sheet.write(id)); // What is on the sheet goes to sea with it.
+      this.inkAt = [middle[0] - this.wide / 2 / rule, middle[1] - this.tall / 2 / rule, this.wide / rule, this.tall / rule];
+      this.sea.ripples.touch(c.x, c.z, 3, 1.4); this.sound?.splash();
       this.ui.begin?.(id);
     }
-
-    // ---- The page: how the sheet lies in the window
 
     get wide() { return this.canvas.clientWidth || innerWidth; } get tall() { return this.canvas.clientHeight || innerHeight; }
     /** Height of the lens: a window that is upright sees as far to the sides as it can. */
     get lens() { const aspect = this.wide / this.tall; return Math.min(66 * RAD, Math.max(LENS, 2 * Math.atan(Math.tan(23 * RAD) / aspect))); }
 
-    /** The sheet as it opens: { rule: pixels between two rules, edge: pixels to the margin line, middle: [x, z] of the page in the middle of the window }. */
-    lay() {
-      const { wide, tall } = this, rule = clamp(Math.min(tall / 22, wide / 13), 26, 46), edge = Math.min(88, wide * 0.09), narrow = wide / rule < 30;
-      this.sheet = { rule, edge, middle: [(wide / 2 - edge) / rule, 0], narrow };
-      if (this.mode !== 'page') return;
-      const c = this.captain;
-      c.x = narrow ? this.sheet.middle[0] : this.sheet.middle[0] + Math.min(wide / rule * 0.22, 11); c.z = narrow ? 7 : 5;
-      this.write();
+    /** Somebody's place in the fleet, from `order`, where the lane is and the first row. The boats of the column of whoever leads lie on the emptier side of the lane, and come back into it as it closes. */
+    afloat(b) {
+      const { floats: { across, down, lane }, captain: c, order: [x, z] } = this, left = c.col < this.sheet.across / 2, by = b.col - c.col, side = by || (left ? -1 : 1);
+      return [x + (b === c ? 0 : mix(by * across, side < 0 ? (by + (left ? 0 : 1)) * across - lane : (by - (left ? 1 : 0)) * across + lane, this.lane)), z + b.row * down];
     }
 
-    /** Writes the title on the page itself, so that it goes to sea with it. */
-    write() {
-      const { rule, edge, narrow } = this.sheet, across = Math.min((this.wide - edge) / rule - 1.4, 30), down = 9, k = Math.min(2, globalThis.devicePixelRatio || 1) * rule, canvas = document.createElement('canvas');
-      canvas.width = Math.min(4096, across * k); canvas.height = down * k;
-      const pen = canvas.getContext('2d'), name = cast.friends[this.captain.id].name, scale = canvas.width / across, title = Math.min(2.5, across / 6.6), face = getComputedStyle(this.canvas).fontFamily;
-      const put = (text, size, line, weight = 300) => { pen.font = `${weight} ${size * scale}px ${face}`; const fits = Math.min(1, (canvas.width - 8) / pen.measureText(text).width); if (fits < 1) pen.font = `${weight} ${size * scale * fits}px ${face}`; pen.fillText(text, 0.12 * scale, (line - 0.20) * scale); };
-      pen.fillStyle = '#000';
-      put('the ruled sea', title, 3);
-      put(this.captain.id === cast.host ? 'nobody out here is alone.' : `${name} has the boat. nobody out here is alone.`, 0.80, 5);
-      put(RS.touch ? 'drag to sail.' : 'drag, or use the arrow keys, to sail.', 0.62, narrow ? 6 : 6);
-      this.sea.write(canvas);
-      this.inkAt = [narrow ? 0.7 : 1, (narrow ? -11 : -8), across, down];
-    }
-
-    /** How the last page is laid out in this window: how many boats abreast, how many rules from one to the next, and how large they are. */
-    plan() {
-      const { wide, tall } = this, edge = Math.min(88, wide * 0.06), words = RS.words(wide, tall); let best = null;
-      for (const across of wide < tall ? [3] : [4, 5, 7]) for (const apart of [1, 2, 3]) {
-        let size = 0.7, over, rule, room;
-        for (let i = 0; i < 12; i++) { // The size of a boat, the space over the first and the size of a rule hang on one another.
-          over = 7.6 * size + (across > 5 ? 0.6 : 5.2); rule = (tall - words * (across > 5 ? 2.7 : 6.4)) / (over + (FULL - 1) * apart); room = (wide - edge * 1.2) / rule;
-          size = mix(size, clamp(Math.min(room / across / 9.0, (across * apart - words * 2.25 / rule) / 7.6), 0.2, 2), 0.6);
-        }
-        if (!best || size * rule > best.size * best.rule) best = { across, apart, over, rule, room, size };
-      }
-      return { ...best, edge };
-    }
-
-    /** Where everybody sits on the last page: 21 boats on 21 rules, one each, in the order of the cast (cast.js), as on the gallery, in rows that go down the page like a stair. In a narrow window there are plain rules between. */
+    /** Where everybody comes down on the page: at their own seats, some rules further on, under where they float. */
     settle() {
-      const { wide, tall } = this, { across, apart, over, rule, room, size, edge } = this.plan(), first = Math.round(this.captain.z) - 8;
-      this.boats.forEach((b, n) => { b.berth = [((n % across) + 0.5) * (room / across), first + n * apart]; b.rule = n; this.ownInks.set(this.inks[b.id].ink, n * 3); this.ownHands[n] = this.inks[b.id].hand; this.berths[n] = b.berth[0]; });
-      this.last = { edge, first, across, apart, over, rule, room, size, middle: [(wide / 2 - edge) / rule, first - over + tall / rule / 2], span: [-edge / rule, room] };
+      const { captain: c, floats } = this, sheet = this.sheet = this.lie(), first = Math.round(this.order[1] + (floats.down * (Math.ceil(FULL / sheet.across) - 1)) / 2 - sheet.middle[1]);
+      for (const b of this.boats) { b.from = [b.x, b.z]; b.berth = [sheet.seats[b.id][0], sheet.seats[b.id][1] + first]; }
+      this.last = { ...sheet, middle: [sheet.middle[0], sheet.middle[1] + first], first: this.boats[0].berth[1] };
       return this.last;
     }
 
     // ---- What the reader does
 
     /** The reader, or whoever sails for them, wants to go this way: [right, down the page], up to 1 long. */
-    push(way) { this.steer = way; if (Math.hypot(...way) > 0.1) { this.idle = 0; if (this.mode === 'page') this.cast(); } }
+    push(way) { this.steer = way; if (Math.hypot(...way) > 0.1) this.idle = 0; }
     /** Lifts the lantern of whoever is at the helm, who also does what is their own to do, by day or by night; `only` lifts it and no more. */
     lift(only = false) {
       this.idle = 0;
-      if (this.mode === 'page') { this.cast(); return; }
       const c = this.captain;
       if (!only && (this.mode === 'push' || this.mode === 'sea') && !(this.clock - c.shows < 4.6)) { c.shows = c.greets = this.clock; this.brings(c, FLEET[c.id].brings); }
       if (this.mood.night < 0.35 || this.mode === 'dawn' || this.mode === 'sheet' || c.lifts > 0.5) return;
@@ -122,21 +95,18 @@
       for (const b of this.boats) if (!b.met && Math.hypot(b.x - c.x, b.z - c.z) < 130) b.glint = 1.6; // Eyes give a light back.
       for (const b of this.boats) if (b.met !== null && b !== c && this.clock - b.met > 4) this.later(0.35 + Math.hypot(b.x - c.x, b.z - c.z) * 0.02, () => { b.lifts = Math.max(b.lifts, 1.3); this.sound?.bell(b.i, 0.12); }); // And whoever has a lamp lifts it too, the nearest first.
     }
-    /** Puts to sea. */
-    cast() { this.mode = 'push'; this.since = 0; this.sea.ripples.touch(this.captain.x, this.captain.z, 3, 1.4); this.sound?.splash(); this.ui.cast?.(); }
-
     // ---- Time
 
-    get water() { return { t: this.clock, swell: this.mood.swell, front: this.front, great: this.great, crest: this.crestZ }; }
+    get water() { return { t: this.clock, swell: this.mood.swell, front: this.front, great: this.great, crest: this.crestZ, broad: this.floats.broad }; }
 
     step(dt) {
       this.clock += dt; this.since += dt; this.idle += dt;
       const { mood, captain: c } = this;
-      if (this.mode === 'page' || this.mode === 'push' || this.mode === 'sea') this.far = Math.max(this.far, 5 - c.z);
+      if (this.mode === 'push' || this.mode === 'sea') this.far = Math.max(this.far, this.from - c.z);
       this.moods(dt); this.story(dt); this.sail(dt); this.look(dt); this.wake(dt);
       const due = this.plans.filter(([at]) => at <= this.clock); this.plans = this.plans.filter(([at]) => at > this.clock); for (const [, does] of due) does();
       this.weather.step(dt, (x, z) => RS.under(x, z, this.water).y);
-      this.sound?.mood({ ...mood, front: this.morning, speed: Math.hypot(c.vx, c.vz), sheet: this.mode === 'page' || this.mode === 'sheet' });
+      this.sound?.mood({ ...mood, front: this.morning, speed: Math.hypot(c.vx, c.vz), sheet: this.mode === 'sheet' });
     }
 
     /** The weather goes by how far they have come. */
@@ -171,26 +141,24 @@
           this.berth(b, clamp(c.x, -20, 44) + (this.chance() < 0.5 ? -9 : 9), last - 24);
         }
         this.answers();
-        if (this.lit === this.boats.length - 1 && this.clock > this.boats.reduce((t, b) => Math.max(t, b.met || 0), 0) + 4.2) { this.mode = 'crest'; this.since = 0; this.ui.crest?.();
-          const far = SPREAD.slice().sort((a, b) => a[1] - b[1]), rows = [], { across } = this.plan(); while (far.length) rows.push(...far.splice(0, across).sort((a, b) => a[0] - b[0])); // They lie as they will on the page of the morning, the first row furthest off.
-          this.boats.filter((b) => b !== c).forEach((b, i) => { b.spot = rows[i]; });
-        }
+        if (this.lit === this.boats.length - 1 && this.clock > this.boats.reduce((t, b) => Math.max(t, b.met || 0), 0) + 4.2) { this.mode = 'crest'; this.since = 0; this.ui.crest?.(); }
       }
       if (this.mode === 'crest') {
         const s = this.since;
-        this.great = 19 * smooth(0.5, 6.5, s); this.crestZ += (RS.under(c.x, c.z, this.water).b - this.crestZ) * ease(s < 0.4 ? 60 : 2, dt);
+        this.great = 19 * smooth(0.5, 6.5, s); this.lane = 1 - smooth(5, 9, s);
+        this.crestZ += (this.order[1] - 5 - this.crestZ) * ease(s < 0.4 ? 60 : 2, dt);
         mood.swell += ((this.calm ? 0.35 : 0.95) - mood.swell) * ease(0.8, dt);
-        for (const b of this.boats) { const at = 8.4 + Math.hypot(b.x - c.x, b.z - c.z) * 0.040; if (s >= at && s - dt < at) { b.lifts = 9; this.sound?.bell(b.i, 0.35); } } // One lamp after another goes up.
-        if (s > 16) { this.mode = 'dawn'; this.since = 0; this.ui.dawn?.(); }
+        for (const b of this.boats) { const at = 9.4 + Math.hypot(b.x - c.x, b.z - c.z) * 0.040; if (s >= at && s - dt < at) { b.lifts = 9; this.sound?.bell(b.i, 0.35); } } // One lamp after another goes up.
+        if (s > 17) { this.mode = 'dawn'; this.since = 0; this.ui.dawn?.(); }
       }
       if (this.mode === 'dawn') {
         const s = this.since, k = smooth(0, 1, s / 9.5);
         this.front = mix(c.z - 520, c.z + 150, 1 - (1 - k) ** 1.5); this.morning = smooth(0, 6.5, s) * 1.25;
         this.great = 19 * (1 - smooth(1.5, 8.5, s)); mood.moon = Math.max(0, mood.moon - dt / 5); this.moonrise = false; mood.storm *= 1 - ease(1, dt); mood.stars *= 1 - ease(0.6, dt);
-        if (s > 6.4 && !this.last) this.settle();
+        if (s > 5.2 && !this.last) this.settle();
         if (this.last) this.owned = smooth(11.2, 13.4, s);
         mood.wild = Math.min(mood.wild, 1 - smooth(9, 12.5, s));
-        if (s > 13.2) { this.mode = 'sheet'; this.since = 0; Object.assign(mood, { swell: 0, night: 0, wild: 0, storm: 0 }); this.owned = 1; this.great = 0; this.front = -1e4; this.ui.sheet?.(this.last); }
+        if (s > 13.2) { this.mode = 'sheet'; this.since = 0; Object.assign(mood, { swell: 0, night: 0, wild: 0, storm: 0 }); this.owned = 1; this.great = 0; this.front = -1e4; this.ui.sheet?.(); }
       }
     }
 
@@ -209,8 +177,6 @@
         if (!found || (this.focus && this.clock < this.focus.since + (this.knows(b)?.id === this.focus.boat.id ? 1.9 : 2.5))) continue; // One at a time, so that nobody is missed.
         b.met = this.clock; this.lit++; b.lifts = 2.6;
         this.focus = { boat: b, since: this.clock, until: this.clock + (b === this.first ? 5.6 : 3.2) }; this.named = this.focus;
-        const taken = new Set(this.boats.map((o) => o.slot)), side = Math.sign(b.x - c.x) || 1, friend = this.knows(b)?.slot != null && CONVOY[this.knows(b).slot], off = (i) => Math.hypot(CONVOY[i][0] - friend[0], CONVOY[i][1] - friend[1]);
-        b.slot = CONVOY.map((_, i) => i).filter((i) => !taken.has(i)).sort((p, q) => (friend ? off(p) - off(q) : (Math.sign(CONVOY[p][0]) !== side) - (Math.sign(CONVOY[q][0]) !== side)) || p - q)[0];
         this.sound?.strike(0.5); this.sound?.bell(b.i, 0.8);
         this.sea.ripples.touch(b.x, b.z, 2.2, 1.1);
         this.brings(b, FLEET[b.id].brings);
@@ -221,41 +187,38 @@
 
     /** Moves the boats. */
     sail(dt) {
-      const { captain: c, mood, mode } = this, water = this.water, sheet = mode === 'page' || mode === 'sheet';
+      const { captain: c, mood, mode } = this, water = this.water, sheet = mode === 'sheet';
       let way = this.steer;
       if ((this.drive || this.idle > 11) && mode === 'sea') way = this.pilot();
       if (mode === 'push') way = Math.hypot(...way) > 0.1 ? way : [-0.12, -0.8];
-      if (mode === 'crest') way = [way[0] * 0.15, way[1] * 0.15 - 0.10];
-      if (mode === 'dawn' || sheet) way = [0, 0];
+      if (mode === 'crest' || mode === 'dawn' || sheet) way = [0, 0];
+      if (mode === 'push' || mode === 'sea') this.order = [c.x, c.z - this.floats.ahead]; else if (!this.last) this.order[1] -= 0.8 * dt; // The fleet goes with whoever leads, until all of it lies on the great swell.
+      c.fold = Math.min(1, c.fold + (mode === 'push' && this.since > 0.25 ? dt / 1.5 : 0)); c.size = this.last ? c.size : mix(this.sheet.size, 1, smooth(0.4, 3.4, mode === 'push' ? this.since : 9));
       const held = this.focus && this.clock < this.focus.until ? 0.55 : 1, gust = smooth(0, 3, mode === 'push' ? this.since : 9);
       { // Whoever steers has the slope of the water to reckon with: down a swell it runs, and up one it labors.
         const lie = (dx, dz) => RS.under(c.x + dx, c.z + dz, water).y, slope = sheet ? [0, 0] : [(lie(1.5, 0) - lie(-1.5, 0)) / 3, (lie(0, 1.5) - lie(0, -1.5)) / 3];
         c.vx += ((way[0] * 11.5 * held * gust - c.vx) * 1.15 - slope[0] * 4.2) * dt; c.vz += ((way[1] * 11.5 * held * gust - c.vz) * 1.15 - slope[1] * 4.2) * dt;
         if (mode === 'sea' && this.lit < FULL - 1) c.vz -= 1.7 * dt; // There is a little current, away from the shore.
-        if (c.z > 12) c.vz -= (c.z - 12) * dt * 2; // Nobody sails off the foot of the page.
+        if (c.z > this.from + 6) c.vz -= (c.z - this.from - 6) * dt * 2; // Nobody sails off the foot of the page.
         const side = c.x - clamp(c.x, -34, 58); c.vx -= side * dt * 1.2;
       }
       for (const b of this.boats) {
-        if (b === c || !b.home) continue;
-        if (b.berth) continue;
+        if (b.berth || (b === c ? mode !== 'crest' && mode !== 'dawn' : !b.home)) continue;
         let to;
-        if (b.met !== null && b.slot !== null && this.clock > b.met + 1.6) {
-          const [dx, dz] = b.spot || CONVOY[b.slot], spread = 1, narrow = Math.min(1, this.wide / this.tall / 1.5 + 0.25);
-          to = [c.x + dx * spread * mix(narrow, 1, 0.35), c.z + dz * spread];
-        } else to = [b.home[0] + 1.6 * Math.sin(this.clock * 0.21 + b.seed), b.home[1] + 1.2 * Math.cos(this.clock * 0.17 + b.seed)];
-        const reach = [to[0] - b.x, to[1] - b.z], far = Math.hypot(...reach) || 1, pace = Math.min(b.spot ? 26 : 12.5, far * (b.spot ? 0.75 : 0.55));
+        if (b.met !== null && this.clock > b.met + 1.6) to = this.afloat(b); else to = [b.home[0] + 1.6 * Math.sin(this.clock * 0.21 + b.seed), b.home[1] + 1.2 * Math.cos(this.clock * 0.17 + b.seed)];
+        const reach = [to[0] - b.x, to[1] - b.z], far = Math.hypot(...reach) || 1, pace = Math.min(12.5, far * 0.55);
         b.vx += ((reach[0] / far) * pace - b.vx) * ease(1.3, dt); b.vz += ((reach[1] / far) * pace - b.vz) * ease(1.3, dt);
       }
       if (!sheet && !this.last) for (let i = 0; i < this.boats.length; i++) for (let j = i + 1; j < this.boats.length; j++) { // Water between them all.
         const a = this.boats[i], b = this.boats[j];
         if ((a !== c && !a.home) || (b !== c && !b.home)) continue;
-        const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 0.01, soft = APART + 3.5;
+        const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 0.01, soft = APART + (mode === 'crest' || mode === 'dawn' ? 0.4 : 3.5);
         if (d >= soft) continue;
         const k = (soft - d) / d, share = a === c ? 0.15 : b === c ? 0.85 : 0.5, most = Math.max(0, APART - d) / d;
         a.vx -= dx * k * share * 3 * dt * 2; a.vz -= dz * k * share * 3 * dt * 2; b.vx += dx * k * (1 - share) * 3 * dt * 2; b.vz += dz * k * (1 - share) * 3 * dt * 2;
         a.x -= dx * most * share; a.z -= dz * most * share; b.x += dx * most * (1 - share); b.z += dz * most * (1 - share);
       }
-      if (this.last) this.land(this.mode === 'sheet' ? 1 : smooth(6.4, 12.4, this.since));
+      if (this.last) this.land(this.mode === 'sheet' ? 1 : smooth(5.2, 12.4, this.since));
       for (const b of this.boats) {
         if (b !== c && !b.home) continue;
         if (!this.last) { b.x += b.vx * dt; b.z += b.vz * dt; }
@@ -263,15 +226,9 @@
       }
     }
 
-    /** Takes everybody `k` of the way to their place on the last page. Two whose ways cross go round one another. */
+    /** Takes everybody `k` of the way to their seat on the page. The fleet has its rows and columns already, so nobody's way crosses anybody's; and the boats go back into the rules they were folded from. */
     land(k) {
-      const { boats } = this, size = mix(1, this.last.size, k), cell = [8.2 * size, 6.2 * size], ends = smooth(0, 0.12, k) * smooth(1, 0.88, k);
-      for (const b of boats) { b.from ||= [b.x, b.z]; Object.assign(b, { x: mix(b.from[0], b.berth[0], k), z: mix(b.from[1], b.berth[1], k), vx: 0, vz: 0, size }); }
-      if (ends) for (let i = 0; i < boats.length; i++) for (let j = i + 1; j < boats.length; j++) { // In lengths of a boat, along the way that one goes past the other, and to the side of it.
-        const a = boats[i], b = boats[j], was = [0, 1].map((n) => (b.from[n] - a.from[n]) / cell[n]), goes = [0, 1].map((n) => (b.berth[n] - a.berth[n]) / cell[n] - was[n]), far = Math.hypot(...goes) || 1, way = goes.map((v) => v / far);
-        const along = was[0] * way[0] + was[1] * way[1] + far * k, aside = was[1] * way[0] - was[0] * way[1], give = Math.max(0, 1.15 - Math.abs(aside)) * Math.max(0, 1 - (along / 1.9) ** 2) ** 2 * ends * 0.5 * (aside < 0 ? -1 : 1);
-        a.x += way[1] * give * cell[0]; a.z -= way[0] * give * cell[1]; b.x -= way[1] * give * cell[0]; b.z += way[0] * give * cell[1];
-      }
+      for (const b of this.boats) Object.assign(b, { x: mix(b.from[0], b.berth[0], k), z: mix(b.from[1], b.berth[1], k), vx: 0, vz: 0, size: mix(1, this.last.size, k), fold: 1 - smooth(0.55, 0.96, k) });
     }
 
     /** Lays a boat on the water: its height, how it leans and which way it lies. */
@@ -296,18 +253,18 @@
 
     /** What moves on somebody: lamps, eyes, where they turn. */
     look(dt) {
-      const { captain: c, mood, mode } = this, sheet = mode === 'sheet' || mode === 'page';
+      const { captain: c, mood, mode } = this, dusk = this.sheet.dusk;
       if (this.focus && this.clock > this.focus.until) this.focus = null;
       this.close += ((this.focus ? 1 : 0) - this.close) * ease(this.focus ? 2.6 : 1.7, dt);
       for (const b of this.boats) {
         b.lifts = Math.max(0, b.lifts - dt); b.raise += ((b.lifts > 0.35 ? 1 : 0) - b.raise) * ease(6.5, dt); b.glint = Math.max(0, (b.glint || 0) - dt);
-        const wants = b === c ? smooth(0.18, 0.55, mood.night) : b.met !== null ? 1 : 0;
-        b.glow += (wants * (1 - smooth(4, 10, mode === 'dawn' ? this.since : mode === 'sheet' ? 99 : 0)) - b.glow) * ease(b === c ? 2.2 : 3.4, dt);
+        const wants = b === c ? Math.max(dusk ? 1 : 0, smooth(0.18, 0.55, mood.night)) : b.met !== null ? 1 : 0;
+        b.glow += (wants * (dusk ? 1 : 1 - smooth(4, 10, mode === 'dawn' ? this.since : mode === 'sheet' ? 99 : 0)) - b.glow) * ease(b === c ? 2.2 : 3.4, dt);
         let yaw = b.yaw, look = [0, 0], head = 0;
         if (b === c) {
-          const steer = clamp(c.vx * 7.5, -52, 52); yaw = sheet ? 0 : steer;
+          const steer = clamp(c.vx * 7.5, -52, 52); yaw = steer;
           const eye = this.focus?.boat || (mood.night > 0.6 && this.boats.filter((o) => o.met === null && o.home).sort((p, q) => Math.hypot(p.x - c.x, p.z - c.z) - Math.hypot(q.x - c.x, q.z - c.z))[0]);
-          if (eye && !sheet && mode === 'sea') { const side = Math.sign(eye.x - c.x) || 1, near = smooth(50, 12, Math.hypot(eye.x - c.x, eye.z - c.z)); yaw = mix(yaw, side * 34, near); head = side * 24 * near; look = [side * 0.8 * near, -0.2]; }
+          if (eye && mode === 'sea') { const side = Math.sign(eye.x - c.x) || 1, near = smooth(50, 12, Math.hypot(eye.x - c.x, eye.z - c.z)); yaw = mix(yaw, side * 34, near); head = side * 24 * near; look = [side * 0.8 * near, -0.2]; }
           if (mode === 'crest' || (mode === 'dawn' && !this.last)) { yaw = 24 * Math.sin(this.since * 0.42); head = 22 * Math.sin(this.since * 0.42 + 0.3); look = [0.6 * Math.sin(this.since * 0.42), -0.5]; }
         } else if (b.home) {
           const side = clamp((c.x - b.x) / 14, -1, 1); yaw = b.met === null ? side * 26 : side * 30; head = side * 16; look = [side * 0.7, 0.1];
@@ -315,34 +272,22 @@
           if (friend && friend.met !== null) { const way = Math.sign(friend.x - b.x) || 1; yaw = way * 34; head = way * 22; look = [way * 0.9, 0]; }
           if (mode === 'crest') { yaw *= 0.4; head *= 0.3; }
         }
-        if (sheet || this.last) { // On a page they look at the reader's hand.
-          const p = this.pointer; yaw = b.rule === undefined ? 14 : ((b.rule * 37) % 5 - 2) * 5; look = [0, 0]; head = 0;
-          if (p) { const dx = p[0] - b.x, dz = p[1] - (b.z - 3 * b.size), near = smooth(26, 5, Math.hypot(dx, dz)); look = [clamp(dx / 5, -1, 1) * near, clamp(dz / 5, -1, 1) * near]; head = clamp(dx * 3, -34, 34) * near; yaw = mix(yaw, clamp(dx * 2, -20, 20), near); }
-        }
+        if (this.last) { yaw = head = 0; look = [0, 0]; }
         const swift = ease(3.2, dt);
         b.turn = (b.turn || 0) + (yaw - (b.turn || 0)) * swift; b.head = (b.head || 0) + (head - (b.head || 0)) * swift; b.looks = b.looks.map((v, i) => v + (look[i] - v) * ease(9, dt));
       }
-      for (let i = 0; i < FULL * 2; i++) this.plucks[i] = 0;
-      for (const b of this.boats) if (b.pluck) { const t = this.clock - b.pluck.at; if (t > 3) b.pluck = null; else { const k = b.pluck.by * Math.exp(-t * 2.1); this.plucks[b.rule * 2] = k * Math.cos(t * 21); this.plucks[b.rule * 2 + 1] = k * 0.45 * Math.cos(t * 63) * Math.exp(-t * 3); } }
     }
 
     /** What boats leave on the water. */
     wake(dt) {
-      const { ripples } = this.sea, { captain: c, mood, mode } = this;
+      const { ripples } = this.sea, { captain: c, mood } = this;
       this.owe = (this.owe || 0) + dt;
       if (this.owe > 0.05) {
         this.owe = 0;
         for (const b of this.boats) { const v = Math.hypot(b.vx, b.vz); if ((b === c || b.home) && v > 1.2 && Math.hypot(b.x - c.x, b.z - c.z) < 26) ripples.touch(b.x - (b.vx / v) * 2.2, b.z - (b.vz / v) * 2.2, 1.0, 0.016 * Math.min(v, 9)); }
-        if (this.pointer && (mode === 'page' || mode === 'sheet')) { const [x, z] = this.pointer, was = this.trail || [x, z], d = Math.hypot(x - was[0], z - was[1]); if (d > 0.05) ripples.touch(x, z, 0.75, Math.min(0.30, 0.05 + d * 0.10)); this.trail = [x, z]; }
       }
-      const [x, z] = mode === 'page' ? this.sheet.middle : mode === 'sheet' ? this.last.middle : [c.x, c.z - 6];
+      const [x, z] = [c.x, c.z - 6];
       ripples.step(dt, [x, z], mood.rain, () => { this.crew.gl.bindVertexArray(this.weather.whole); this.gl.drawArrays(this.gl.TRIANGLE_STRIP, 0, 4); });
-    }
-
-    /** A finger drawn over the last page plucks the rules it crosses. */
-    pluck(from, to) {
-      const { first, apart } = this.last;
-      for (let n = Math.min(from, to); n <= Math.max(from, to); n++) { const k = (n - first) / apart, b = this.boats.find((o) => o.rule === k); if (b) { b.pluck = { at: this.clock, by: 0.34 }; b.nod = this.clock; this.sound?.pluck(k); } }
     }
 
     // ---- What each light brings
@@ -377,19 +322,25 @@
 
     /** Where the camera is and what it sees. On a page it looks straight down at it; at sea it is behind the boat, low. */
     camera(dt) {
-      const { captain: c, mood, mode, wide, tall } = this, page = mode === 'page' ? 1 : mode === 'push' ? 1 - smooth(0, 4.4, this.since) : mode === 'sheet' ? 1 : mode === 'dawn' ? smooth(5.6, 12.4, this.since) : 0, crest = mode === 'crest' ? smooth(0.8, 8, this.since) : mode === 'dawn' ? 1 : 0, lens = Math.min(70 * RAD, this.lens * (1 + 0.26 * crest * (1 - page))), flat = (sheet) => ({ to: [sheet.middle[0], 0, sheet.middle[1]], back: tall / (2 * sheet.rule * Math.tan(lens / 2)), pitch: 90, yaw: 0 });
+      const { captain: c, mood, mode, wide, tall } = this, page = mode === 'push' ? 1 - smooth(0, 4.4, this.since) : mode === 'sheet' ? 1 : mode === 'dawn' ? smooth(5.6, 12.4, this.since) : 0, crest = mode === 'crest' ? smooth(0.8, 8, this.since) : mode === 'dawn' ? 1 : 0, lens = mix(this.lens, Math.max(this.lens, (wide > tall ? 56 : 70) * RAD), crest * (1 - page)), flat = (sheet) => ({ to: [sheet.middle[0], 0, sheet.middle[1]], back: tall / (2 * sheet.rule * Math.tan(lens / 2)), pitch: 90, yaw: 0 });
       const near = this.near ||= { x: c.x, z: c.z, y: 0 };
       near.x += (c.x + c.vx * 0.55 - near.x) * ease(2.2, dt); near.z += (c.z + c.vz * 0.40 - near.z) * ease(2.6, dt); near.y += (c.y - near.y) * ease(3.0, dt);
       const upright = wide / tall < 1, storm = mood.storm;
       let to = [near.x, near.y + 2.7, near.z - 3.2], back = mix(mix(23, 20.5, storm), 24.5, smooth(0.3, 1, mood.moon)), pitch = mix(mix(12, 7.5, storm), 8.4, mood.moon), yaw = clamp(c.vx * 0.55, -5, 5);
       if (this.close > 0.01) { const f = (this.focus || this.lastFocus)?.boat; if (this.focus) this.lastFocus = this.focus; if (f) { const k = this.close * 0.62, big = this.lastFocus.boat === this.first ? 1 : 0; to = mix3(to, [mix(c.x, f.x, 0.60), mix(c.y, f.y, 0.6) + 2.7, mix(c.z, f.z, 0.62)], k); back = mix(back, 17.5 + Math.hypot(f.x - c.x, f.z - c.z) * (0.46 - 0.08 * big) * (upright ? 1.5 : 1), this.close * 0.9); const at = Math.atan2(f.x - c.x, c.z - f.z) / RAD, side = this.side = Math.abs(at) > 6 || !this.side ? Math.sign(at) || 1 : this.side; if (Math.abs(at) < 100) yaw = mix(yaw, clamp(at - side * Math.max(upright ? 15 : 30, Math.abs(at) * 0.8), upright ? -58 : -24, upright ? 58 : 24), this.close); } } // Neither stands in front of the other.
       this.turned = (this.turned || 0) + (yaw - (this.turned || 0)) * ease(2.4, dt); yaw = this.turned;
-      if (crest) { // Over the shoulder of whoever is on top of the swell, with everybody below and the moon over them.
-        const off = Math.min(1.7, Math.max(1, 1.55 / (wide / tall))), tip = 13 * RAD, high = 25 * off, behind = 35 * off;
-        to = mix3(to, [c.x + 3, near.y + high - 40 * Math.sin(tip), c.z + behind - 40 * Math.cos(tip)], crest); back = mix(back, 40, crest); pitch = mix(pitch, 13, crest); yaw = mix(yaw, -2 + 2.5 * Math.sin(this.since * 0.22), crest);
+      let over = null;
+      if (crest) { // From over the fleet, with everybody below and the moon over them: as far off as it takes to see them all.
+        const { floats, sheet, order } = this, rows = Math.ceil(FULL / sheet.across), deep = ((rows - 1) * floats.down) / 2, tip = rows > 3 ? 27 : 21;
+        over = { middle: [order[0] + ((sheet.across - 1) / 2 - c.col) * floats.across, near.y * 0.6, order[1] + deep], rise: rows > 3 ? 36 : 30, off: deep + (((sheet.across - 1) / 2) * floats.across + 9) / (Math.tan(lens / 2) * (wide / tall)), tip };
+        const eye = add(over.middle, [0, Math.sin(over.rise * RAD), Math.cos(over.rise * RAD)], over.off);
+        to = mix3(to, add(eye, [0, -Math.sin(tip * RAD), -Math.cos(tip * RAD)], 40), crest); back = mix(back, 40, crest); pitch = mix(pitch, tip, crest); yaw = mix(yaw, 1.5 * Math.sin(this.since * 0.22) * (mode === 'dawn' ? 1 - smooth(0, 5, this.since) : 1), crest);
       }
       let see = { to, back, pitch, yaw };
-      if (page > 0) { const one = flat(mode === 'page' || mode === 'push' ? this.sheet : this.last || this.settle()); see = { to: mix3(see.to, one.to, page), back: Math.exp(mix(Math.log(see.back), Math.log(one.back), page)), pitch: mix(see.pitch, 90, page), yaw: see.yaw * (1 - page) }; }
+      if (page > 0 && over) { // In the morning it goes up over them, with all of them in sight, until it looks straight down.
+        const one = flat(this.last), rise = mix(over.rise, 90, page), aim = mix(over.tip, 90, page), off = Math.exp(mix(Math.log(over.off), Math.log(one.back), page)), at = add(mix3(over.middle, one.to, page), [0, Math.sin(rise * RAD), Math.cos(rise * RAD)], off);
+        see = { to: add(at, [0, -Math.sin(aim * RAD), -Math.cos(aim * RAD)], off), back: off, pitch: aim, yaw: see.yaw * (1 - page) };
+      } else if (page > 0) { const one = flat(this.sheet); see = { to: mix3(see.to, one.to, page), back: Math.exp(mix(Math.log(see.back), Math.log(one.back), page)), pitch: mix(see.pitch, 90, page), yaw: see.yaw * (1 - page) }; }
       const p = see.pitch * RAD, q = see.yaw * RAD, ahead = [Math.sin(q) * Math.cos(p), -Math.sin(p), -Math.cos(q) * Math.cos(p)], right = [Math.cos(q), 0, Math.sin(q)], up = cross(right, ahead).map((v) => v);
       let eye = add(see.to, ahead, -see.back);
       if (page < 1) { // It never goes under the water, and no swell comes between it and the boat for long.
@@ -399,28 +350,25 @@
         eye = add(eye, UP, Math.max(this.risen, RS.under(eye[0], eye[2], water).y + 1.3 - eye[1]) * (1 - page));
       }
       const far = [right, up, ahead], d = (a) => dot(a, eye);
-      this.page = page; this.lean = Math.max(0, see.pitch - 15) * page;
+      this.page = page; this.lean = Math.max(0, see.pitch - 15 * (1 - smooth(0.6, 1, page))) * page;
       this.cam = { eye, right, up, ahead, lens, pitch: see.pitch, seen: RS.multiply(RS.perspective(lens, wide / tall, 0.4, 900), [far[0][0], far[1][0], -far[2][0], 0, far[0][1], far[1][1], -far[2][1], 0, far[0][2], far[1][2], -far[2][2], 0, -d(right), -d(up), d(ahead), 1]) };
       return this.cam;
     }
 
     /** Where a point of the world is in the window, in its pixels, and how far off. */
     project([x, y, z]) { const m = this.cam.seen, w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [(0.5 + 0.5 * (m[0] * x + m[4] * y + m[8] * z + m[12]) / w) * this.wide, (0.5 - 0.5 * (m[1] * x + m[5] * y + m[9] * z + m[13]) / w) * this.tall, w]; }
-    /** The place on the flat page under a pixel of the window. */
-    ground(px, py) { const { eye, right, up, ahead, lens } = this.cam, k = Math.tan(lens / 2), u = (px / this.wide * 2 - 1) * k * this.wide / this.tall, v = (1 - py / this.tall * 2) * k, way = [0, 1, 2].map((i) => ahead[i] + right[i] * u + up[i] * v), t = -eye[1] / (way[1] || -1e-6); return [eye[0] + way[0] * t, eye[2] + way[2] * t]; }
-
     // ---- Drawing
 
     /** What somebody does at this moment. */
     pose(b) {
       const t = b.met !== null && b !== this.captain ? this.clock - b.met : b.greets ? this.clock - b.greets : -1, act = t >= 0 && t < 7 ? FLEET[b.id].does(t) : {}, asleep = this.clock * 0.9 + b.seed, blink = Math.max(0, 1 - Math.abs(((this.clock + b.seed * 3) % (3.1 + b.shy * 2.4)) - 0.09) / 0.09);
-      const nod = b.nod ? Math.max(0, 1 - (this.clock - b.nod) / 0.7) : 0, bob = clamp(-b.vy * 2.2, -11, 11);
-      if (b.id === 'claude') return { yaw: b.turn, laptop: b === this.captain ? smooth(0.05, 0.6, b.glow) : b.met !== null ? 1 : 0.0, look: act.look || [b.looks[0] * 0.8, b.looks[1]], blink, squash: 0.02 * Math.sin(asleep * 2) + nod * 0.10, ...(act.feel === 'happy' ? { feel: 'happy' } : {}), arms: act.arms || (b.raise > 0.05 ? { R: 40 * b.raise, L: 40 * b.raise } : {}) };
+      const live = this.last ? 1 - smooth(10, 12.6, this.mode === 'dawn' ? this.since : 99) : smooth(0, 1.2, this.mode === 'push' ? this.since : 9), bob = clamp(-b.vy * 2.2, -11, 11) * live;
+      if (b.id === 'claude') return { yaw: b.turn, laptop: b.met !== null ? smooth(0.05, 0.6, b.glow) : 0, look: act.look || [b.looks[0] * 0.8, b.looks[1]], blink, squash: 0.02 * live * Math.sin(asleep * 2), ...(act.feel === 'happy' ? { feel: 'happy' } : {}), arms: act.arms || (b.raise > 0.05 ? { R: 40 * b.raise, L: 40 * b.raise } : {}) };
       const low = [82, 52, 48], high = [100, -26, 30], lamp = b.glow > 0.04 ? { to: mix3(low, high, smooth(0, 1, b.raise)), k: Math.min(1, b.glow * 1.6) } : null, { hop: _, squash: __, ...own } = act;
       const arms = { ...(lamp ? { L: lamp } : {}), ...act.arms }; if (act.arms?.L && lamp && act.arms.L.k < 1) arms.L = { to: mix3(lamp.to, act.arms.L.to, act.arms.L.k), k: 1 };
       return {
-        ...own, yaw: b.turn, breath: Math.sin(asleep * 2), blink: Math.max(blink, act.blink || 0), arms, look: act.look || b.looks, tail: act.tail ?? 8 + 7 * Math.sin(asleep * 1.4) - bob, ears: (typeof act.ears === 'number' ? act.ears : 0) + bob * 0.9 - nod * 14,
-        head: { yaw: (b.head || 0) + (act.head?.yaw || 0), pitch: (act.head?.pitch || 0) + bob * 0.5 + (this.page > 0.5 ? 0 : 3), roll: (act.head?.roll || 0) + 3 * Math.sin(asleep * 0.7) + nod * 7 },
+        ...own, yaw: b.turn, breath: live * Math.sin(asleep * 2), blink: Math.max(blink, act.blink || 0), arms, look: act.look || b.looks, tail: act.tail ?? live * (8 + 7 * Math.sin(asleep * 1.4)) - bob, ears: (typeof act.ears === 'number' ? act.ears : 0) + bob * 0.9,
+        head: { yaw: (b.head || 0) + (act.head?.yaw || 0), pitch: (act.head?.pitch || 0) + bob * 0.5 + 3 * live * (1 - this.page), roll: (act.head?.roll || 0) + 3 * live * Math.sin(asleep * 0.7) },
       };
     }
 
@@ -428,15 +376,14 @@
     place(b) {
       const { cam } = this, lying = this.page > 0 ? this.lean * RAD : 0, act = b.met !== null && b !== this.captain ? FLEET[b.id].does(Math.min(7, this.clock - b.met)) : {}, t = b.greets ? this.clock - b.greets : 99, more = t < 7 ? FLEET[b.id].does(t) : {};
       const tip = (v) => [v[0], v[1] * Math.cos(lying) + v[2] * Math.sin(lying), v[2] * Math.cos(lying) - v[1] * Math.sin(lying)]; // On a page a boat lies as if it were drawn there: it is stood up again as the page tips.
-      const up = tip(b.up), cos = Math.cos(b.heading), sin = Math.sin(b.heading), ahead = tip([cos, 0, -sin]), X = unit(add(ahead, up, -dot(ahead, up))), Z = cross(X, up), k = b.size, lay = lying > 0 ? smooth(0, 0.9, lying) : 0;
-      const pluck = this.owned && b.pluck ? this.plucks[b.rule * 2] * Math.sin(Math.PI * (b.x - this.last.span[0]) / (this.last.span[1] - this.last.span[0])) : 0;
-      const rise = b.y + lay * 2.6 * k, near = lay * rise / cam.eye[1], at = [mix(b.x, cam.eye[0], near), rise, mix(b.z - 0.75 * k * lay, cam.eye[2], near) + pluck], hop = ((act.hop || 0) + (more.hop || 0)) / RS.UNIT, squash = act.squash || more.squash || 0;
+      const up = tip(b.up), cos = Math.cos(b.heading), sin = Math.sin(b.heading), ahead = tip([cos, 0, -sin]), X = unit(add(ahead, up, -dot(ahead, up))), Z = cross(X, up), lay = lying > 0 ? smooth(0, 0.9, lying) : 0, fold = b.fold;
+      const rise = b.y + lay * 2.6, near = lay * rise / cam.eye[1], k = b.size * (1 - near), at = [mix(b.x, cam.eye[0], near), rise, mix(b.z - 0.75 * b.size * lay * fold, cam.eye[2], near)], hop = ((act.hop || 0) + (more.hop || 0)) / RS.UNIT, squash = act.squash || more.squash || 0;
       const hull = hop > 0 && FLEET[b.id].brings === 'bounce' ? add(at, up, hop * 0.45 * k) : at;
-      const stands = unit(mix3(up, tip(UP), 0.5)), foot = add(add(hull, up, RS.DECK * k), stands, (hull === at ? hop : hop * 0.55) * k), ground = PF.specOf(b.id).ground ?? PF.GROUND.sit;
-      const middle = add(foot, stands, 2.2 * k), back = unit(add(cam.eye, middle, -1)), tall = unit(add(stands, back, -dot(stands, back))), side = cross(tall, back), high = (ground / RS.UNIT) * k * (1 - squash), origin = add(foot, tall, high);
+      const stands = unit(mix3(up, tip(UP), 0.5)), foot = add(add(hull, up, RS.DECK * k * fold), stands, (hull === at ? hop : hop * 0.55) * k), ground = PF.specOf(b.id).ground ?? PF.GROUND.sit;
+      const middle = add(foot, stands, 2.2 * k), back = unit(mix3(unit(add(cam.eye, middle, -1)), UP, smooth(0.6, 1, this.page))), tall = unit(add(stands, back, -dot(stands, back))), side = cross(tall, back), high = (ground / RS.UNIT) * k * (1 - squash), origin = add(foot, tall, high);
       const deep = unit(add(tip([0, 0, 1]), stands, -dot(tip([0, 0, 1]), stands))), over = cross(stands, deep); // The friend's own space, in the world: right, up and toward us.
       const row = (v, s) => [s * dot(v, over), -s * dot(v, stands), s * dot(v, deep)];
-      return { b, hull, matrix: [...X.map((v) => v * k), 0, ...up.map((v) => v * k), 0, ...Z.map((v) => v * k), 0, ...hull, 1], view: [row(side, 1), row(tall, -1), row(back, 1)], at: origin, right: side.map((v) => v * (1 + squash * 0.5)), up: tall.map((v) => v * (1 - squash)), back, away: Math.hypot(...add(cam.eye, middle, -1)), size: k };
+      return { b, hull, matrix: [...X.map((v) => v * k * mix(0.68, 1, fold)), 0, ...up.map((v) => v * k * fold), 0, ...Z.map((v) => v * k * mix(0.1, 1, fold)), 0, ...hull, 1], view: [row(side, 1), row(tall, -1), row(back, 1)], at: origin, right: side.map((v) => v * (1 + squash * 0.5)), up: tall.map((v) => v * (1 - squash)), back, away: Math.hypot(...add(cam.eye, middle, -1)), size: k };
     }
 
     /** Draws a frame. Those nearest are drawn anew the most often, `most` of them at a time; the rest keep the drawing they have, and only move. */
@@ -447,10 +394,10 @@
       const seen = placed.filter((p) => { const [x, y, w] = this.project(p.at); return w > 0.5 && w < 260 && x > -240 && x < this.wide + 240 && y > -260 && y < this.tall + 260; });
 
       // Drawings that are due.
-      const due = seen.map((p) => { const every = p.b === c || p.away < 27 ? 0.085 : p.away < 48 ? 0.14 : p.away < 90 ? 0.34 : 0.8, busy = p.b.met !== null && this.clock - p.b.met < 5 ? 0.55 : 1; return [(this.clock - p.b.drawn) / (every * busy), p]; }).filter(([k, p]) => k >= 1 || !this.sheets[p.b.id]).sort((a, b) => b[0] - a[0]);
+      const due = seen.map((p) => { const every = p.b === c ? 0.085 : p.away < 27 ? 0.10 : p.away < 48 ? 0.20 : p.away < 90 ? 0.55 : 1.2, busy = p.b.met !== null && this.clock - p.b.met < 5 ? 0.55 : 1; return [(this.clock - p.b.drawn) / (every * busy), p]; }).filter(([k, p]) => k >= 1 || !this.sheets[p.b.id]).sort((a, b) => b[0] - a[0]);
       due.slice(0, Math.max(most, placed.some((p) => !this.sheets[p.b.id]) ? 2 : 0)).forEach(([, p]) => {
         const { b } = p, sheet = (this.sheets[b.id] ||= new RS.Sheet(gl, b.id));
-        sheet.draw(this.pose(b), p.view, b.id !== 'claude' && b.glow > 0.04 ? 1.2 * smooth(0, 0.6, b.glow) : 0);
+        sheet.draw(this.pose(b), p.view, b.id !== 'claude' && b.glow > 0.04 ? 1.2 * smooth(0, 0.6, b.glow) : 0, (7.4 * p.size * canvas.height) / (2 * Math.tan(cam.lens / 2) * p.away) > 270 ? 512 : 256);
         b.drawn = this.clock;
       });
 
@@ -470,21 +417,21 @@
       if (this.flash && this.clock - this.flash.at < 2.2) shining.push([this.flash.x, this.flash.y, this.flash.z, 26 * Math.exp(-(this.clock - this.flash.at) * 1.1)]);
       const near = (at) => { const list = shining.map((l) => [Math.hypot(l[0] - at[0], l[1] - at[1], l[2] - at[2]) / l[3], l]).filter(([k]) => k < 1.25).sort((p, q) => p[0] - q[0]).slice(0, RS.CAST_LIGHT), out = new Float32Array(RS.CAST_LIGHT * 4); list.forEach(([, l], i) => out.set(l, i * 4)); return { uLamps: list.length, uLamp: out }; };
 
-      const storm = mood.storm, day = mix3(PAPER.day, PAPER.storm, storm * 0.85), rule = mix3(mix3(PAPER.rule, PAPER.sea, mood.wild), PAPER.lead, storm * 0.9), dark = PAPER.dark, faint = mix3(PAPER.night, PAPER.moonlit, mood.moon), moonAt = unit([-0.13, 0.118, -0.98]);
-      const wave = { uTime: water.t, uSwell: water.swell, uFront: water.front, uGreat: water.great, uCrest: water.crest }, sheetInk = { uDay: day, uDayRule: rule, uDark: dark, uDarkRule: faint, uMargin: PAPER.margin, uCream: PAPER.cream, uDots: dots };
+      const storm = mood.storm, { paper, dusk } = this.sheet, air = WEATHER[dusk ? 1 : 0], day = mix3(paper.day, air.storm, storm * 0.85), rule = mix3(mix3(paper.rule, air.sea, mood.wild), air.lead, storm * 0.9), dark = PAPER.dark, faint = mix3(PAPER.night, PAPER.moonlit, mood.moon), moonAt = unit([-0.13, 0.118, -0.98]);
+      const wave = { uTime: water.t, uSwell: water.swell, uFront: water.front, uGreat: water.great, uCrest: water.crest, uBroad: water.broad }, sheetInk = { uDay: day, uDayRule: rule, uDark: dark, uDarkRule: faint, uMargin: paper.margin, uCream: PAPER.cream, uDots: dots };
       this.glass.open(canvas.width, canvas.height); gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(...mix3(day, dark, mood.night), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
-      const span = this.last ? this.last.span : [0, 1];
+      const { last } = this;
       const middle = this.page > 0.5 ? [cam.eye[0], cam.eye[2]] : [cam.eye[0] + cam.ahead[0] * 15, cam.eye[2] + cam.ahead[2] * 15];
-      sea.draw({ ...wave, ...sheetInk, uSeen: cam.seen, uMiddle: middle, uEye: cam.eye, uWild: mood.wild, uNight: mood.night, uTone: 0.42 * storm * (1 - mood.night * 0.6), uMoon: mood.moon, uSun: mood.moon > 0.02 ? moonAt : unit([-0.45, 0.62, 0.64]), uOwned: this.owned, uFirst: this.last ? this.last.first : 0, uApart: this.last ? this.last.apart : 1, uBerth: this.berths, uSpan: span, uLead: PAPER.ink,
-        uInkOn: (1 - smooth(60, 110, this.far)) * (this.mode === 'dawn' || this.mode === 'sheet' ? 0 : 1), uInkAt: this.inkAt, uLit: lit, uLamp: this.lamps, uLampInk: this.lampInks, uLampHand: this.lampHands, uOwnInk: this.ownInks, uOwnHand: this.ownHands, uPluck: this.plucks });
+      sea.draw({ ...wave, ...sheetInk, uSeen: cam.seen, uMiddle: middle, uEye: cam.eye, uWild: mood.wild, uNight: mood.night, uTone: 0.42 * storm * (1 - mood.night * 0.6), uMoon: mood.moon, uSun: mood.moon > 0.02 ? moonAt : unit([-0.45, 0.62, 0.64]), uOwned: this.owned, uFirst: last ? last.first : 0, uApart: last ? last.apart : 1, uAcross: last ? last.across : 1, uSpan: last ? last.span : [0, 1],
+        uInkOn: (1 - smooth(60, 110, this.far)) * (this.mode === 'dawn' || this.mode === 'sheet' ? 0 : 1), uInkAt: this.inkAt, uLit: lit, uLamp: this.lamps, uLampInk: this.lampInks, uLampHand: this.lampHands, uOwnInk: this.ownInks, uOwnHand: this.ownHands });
       if (cam.pitch < 62) weather.drawSky({ ...sheetInk, uRight: cam.right, uUp: cam.up, uAhead: cam.ahead, uLens: [Math.tan(cam.lens / 2) * this.wide / this.tall, Math.tan(cam.lens / 2)], uNight: mood.night, uStorm: storm, uMoon: mood.moon, uStars: mood.stars, uTime: this.clock, uMorning: this.morning, uMoonAt: moonAt, uBearing: Math.atan2(-cam.eye[0], 560), uRain: mood.rain });
 
       const shared = { uSeen: cam.seen, uEye: cam.eye, uPaper: mix3(dark, dark.map((v) => v * 1.25), mood.moon * 0.6), uCream: PAPER.day, uDots: dots };
       seen.sort((a, b) => b.away - a.away);
-      crew.boats(seen.map((p) => ({ matrix: p.matrix, sheet: this.inks[p.b.id].sheet, ink: this.inks[p.b.id].ink, hand: this.inks[p.b.id].hand, night: p.night, lamps: near(p.at) })), shared);
+      crew.boats(seen.filter((p) => p.b.fold > 0.02).map((p) => ({ matrix: p.matrix, sheet: this.inks[p.b.id].sheet, ink: this.inks[p.b.id].ink, hand: this.inks[p.b.id].hand, night: p.night, lamps: near(p.at) })), shared);
       crew.friends(seen.filter((p) => this.sheets[p.b.id]).map((p) => ({ ...p, sheet: this.sheets[p.b.id], shine: p.b.met === null && p.b !== c ? clamp(0.86 + (p.b.glint || 0), 0, 1) : 1, lamps: near(p.at) })), shared);
       weather.drawBits({ uSeen: cam.seen, uRight: cam.right, uUp: cam.up });
-      weather.drawRain({ uTime: this.clock % 600, uRain: mood.rain, uAspect: this.wide / this.tall, uDots: dots, uSize: [canvas.width, canvas.height], uDrift: [-cam.eye[0] * 0.01, 0], uInk: mix3(PAPER.lead, hex('#aeb4bd'), mood.night) });
+      weather.drawRain({ uTime: this.clock % 600, uRain: mood.rain, uAspect: this.wide / this.tall, uDots: dots, uSize: [canvas.width, canvas.height], uDrift: [-cam.eye[0] * 0.01, 0], uInk: mix3(air.lead, hex('#aeb4bd'), mood.night) });
       this.glass.show();
     }
   }

@@ -5,8 +5,8 @@
  * page keeps its place on it, (x, z), wherever the water carries it. The rules, the margin line and whatever is
  * written lie at fixed places of the page, so the swell is seen only by what it does to them.
  *
- * The state of the water is { t, swell, front, great, crest }: the time, a height for every swell, the place (z) down to which the
- * page has gone flat again, from the horizon on, and one swell higher than the rest, with the z of its crest.
+ * The state of the water is { t, swell, front, great, crest, broad }: the time, a height for every swell, the place (z) down to which the
+ * page has gone flat again, from the horizon on, and one swell higher than the rest, with the z of its crest and half its width.
  */
 (function (RS) {
   'use strict';
@@ -27,13 +27,12 @@
   const LEAST = 0.45; // The share of its height that a swell keeps between two groups.
 
   const FRONT = 70; // Units over which the page goes from flat to swelling.
-  const GREAT = 21; // Half the width of the one great swell.
   const smooth = (lo, hi, v) => { const t = Math.min(1, Math.max(0, (v - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
   /** How far a place z of the page is still at sea: 0 where the morning has come and 1 before. */
   const atSea = (z, front) => smooth(front - FRONT, front, z);
 
   /** Where the water takes a point (a, b) of the page: [x, y, z]. */
-  function carried(a, b, { t, swell, front = -1e4, great = 0, crest = 0 }) {
+  function carried(a, b, { t, swell, front = -1e4, great = 0, crest = 0, broad = 26 }) {
     let x = a, y = 0, z = b;
     const all = swell * atSea(b, front);
     for (const { way, k, speed, high, sharp, group } of WAVES) {
@@ -42,7 +41,7 @@
       y += tall * Math.cos(phase);
       x -= way[0] * tall * sharp * s; z -= way[1] * tall * sharp * s;
     }
-    if (great) y += great * Math.exp(-(((b - crest) / GREAT) ** 2));
+    if (great) y += great * Math.exp(-(((b - crest) / broad) ** 2));
     return [x, y, z];
   }
 
@@ -56,7 +55,7 @@
   const list = (read) => WAVES.map(read).map((v) => v.toFixed(5)).join(', ');
   /** The same in GLSL, which also gives the normal of the water and how far it folds over at a crest. */
   const WATER = `
-    uniform float uTime, uSwell, uFront, uGreat, uCrest;
+    uniform float uTime, uSwell, uFront, uGreat, uCrest, uBroad;
     const float WAY_X[${N}] = float[${N}](${list((w) => w.way[0])});
     const float WAY_Z[${N}] = float[${N}](${list((w) => w.way[1])});
     const float WAVE_K[${N}] = float[${N}](${list((w) => w.k)});
@@ -79,8 +78,8 @@
         n.y -= SHARP[i] * steep * c;
         fold += SHARP[i] * steep * c;
       }
-      float off = (page.y - uCrest) / ${GREAT.toFixed(1)}, great = uGreat * exp(-off * off);
-      p.y += great; n.z += great * 2.0 * off / ${GREAT.toFixed(1)};
+      float off = (page.y - uCrest) / uBroad, great = uGreat * exp(-off * off);
+      p.y += great; n.z += great * 2.0 * off / uBroad;
       normal = normalize(n);
       return p;
     }`;
@@ -117,6 +116,7 @@
 
 
   const LAMPS = 21;
+  const ENDS = 'float ends(float along) { return smoothstep(0.03, 0.05, along) * smoothstep(0.97, 0.95, along); }'; // A rule of one's own stops short of the next one's.
 
   /*
    * A hand for each friend: how it would draw one rule. `u` is how far along the rule, `v` how far off it (both in rules), `pu` and `pv` the size of a pixel there
@@ -231,11 +231,12 @@
   const FRAGMENT = `
     in vec2 vPage; in vec3 vAt; out vec4 oColor;
     uniform vec3 uEye; uniform float uWild, uDots, uNight, uTone, uMoon, uOwned, uFirst, uApart;
-    uniform vec3 uDay, uDayRule, uDark, uDarkRule, uMargin, uCream, uSun, uLead;
+    uniform vec3 uDay, uDayRule, uDark, uDarkRule, uMargin, uCream, uSun;
     uniform sampler2D uGrain, uRipple, uInk; uniform vec4 uPond, uInkAt; uniform float uInkOn;
-    uniform int uLit; uniform vec4 uLamp[${LAMPS}]; uniform vec3 uLampInk[${LAMPS}], uOwnInk[${LAMPS}]; uniform int uLampHand[${LAMPS}], uOwnHand[${LAMPS}]; uniform vec2 uPluck[${LAMPS}], uSpan; uniform float uBerth[${LAMPS}];
+    uniform int uLit; uniform vec4 uLamp[${LAMPS}]; uniform vec3 uLampInk[${LAMPS}], uOwnInk[${LAMPS}]; uniform int uLampHand[${LAMPS}], uOwnHand[${LAMPS}], uAcross; uniform vec2 uSpan;
     ${WATER}
     ${HAND}
+    ${ENDS}
     ${FALL}
     const float FIRST = 5.2; // Pixels between two rules at the least.
     /** The rules at so many units apart, as ink. */
@@ -284,11 +285,13 @@
 
       // The rules, thicker where the water is in the shade, as an engraver has them, and never closer than the eye can part.
       float s = vPage.y + ripple * 0.62, per = length(vec2(dFdx(vPage.y), dFdy(vPage.y))) + 1e-5, pu = length(vec2(dFdx(vPage.x), dFdy(vPage.x))) + 1e-5;
-      float mine = 0.0, row = floor(s + 0.5); vec3 mineInk = ink; int k = int(floor((vPage.y - uFirst) / uApart + 0.5));
-      if (uOwned > 0.0 && k >= 0 && k < ${LAMPS}) { // On the last page every rule is somebody's, and may be plucked.
-        float home = uFirst + float(k) * uApart, along = clamp((vPage.x - uSpan.x) / (uSpan.y - uSpan.x), 0.0, 1.0) * 3.14159, off = s - home - (uPluck[k].x * sin(along) + uPluck[k].y * sin(3.0 * along)) * uApart;
-        mine = hand(uOwnHand[k], vPage.x / uApart, off / uApart, pu / uApart, per / uApart, 1.05 * uDots) * uOwned; own = uOwned * (1.0 - step(0.5, abs(row - home)));
-        mineInk = mix(uDay, uOwnInk[k], 0.40 + 0.60 * smoothstep(4.6, 2.0, abs(vPage.x - uBerth[k]) / uApart) + 0.5 * min(1.0, abs(uPluck[k].x) * 8.0)); // The strongest where whoever drew it is.
+      float mine = 0.0; vec3 mineInk = ink;
+      if (uOwned > 0.0) { // On the last page the rule under everybody is their own.
+        float down = floor((vPage.y - uFirst) / uApart + 0.5), cell = (uSpan.y - uSpan.x) / float(uAcross), along = (vPage.x - uSpan.x) / cell; int k = int(down) * uAcross + int(floor(along));
+        if (down >= 0.0 && along >= 0.0 && along < float(uAcross) && k < ${LAMPS}) {
+          float off = s - uFirst - down * uApart, held = ends(fract(along)) * uOwned;
+          mine = hand(uOwnHand[k], vPage.x, off, pu, per, 1.05 * uDots) * held; own = held * (1.0 - step(0.5, abs(off))); mineInk = uOwnInk[k];
+        }
       }
       float shade = mix(1.0 - sky, 1.0 - clamp(lit * 1.2, 0.0, 1.0), pool), crest = smoothstep(0.34, 0.66, fold);
       float press = mix(0.62, (0.42 + 1.5 * shade * shade) * (0.55 + 0.9 * coarse.b), uWild) * uDots;
@@ -321,7 +324,7 @@
 
       if (uInkOn > 0.0) { // What is written on the page goes where the page goes.
         vec2 on = (vec2(vPage.x, s) - uInkAt.xy) / uInkAt.zw;
-        if (all(greaterThan(on, vec2(0.0))) && all(lessThan(on, vec2(1.0)))) color = mix(color, uLead, texture(uInk, on).a * uInkOn * (0.86 + 0.14 * smoothstep(0.3, 0.6, grain.r)));
+        if (all(greaterThan(on, vec2(0.0))) && all(lessThan(on, vec2(1.0)))) { vec4 drawnThere = texture(uInk, on) * uInkOn; color = color * (1.0 - drawnThere.a) + drawnThere.rgb * mix(1.0, max(0.12, uDay.r), night); }
       }
       color = mix(color, mix(uDay, uDark, uNight * atSea(vPage.y)), smoothstep(230.0, 460.0, far) * 0.9);
       color *= 1.0 - 0.05 * (texture(uGrain, gl_FragCoord.xy / 512.0 / uDots).g - 0.5);
@@ -346,8 +349,8 @@
       this.grain = RS.grain(gl); this.ripples = new Ripples(gl); this.ink = RS.texture(gl, { size: [1, 1] });
     }
 
-    /** Writes on the page: a canvas laid over [x, z, across, down] of it. */
-    write(canvas) { const { gl } = this; gl.deleteTexture(this.ink); this.ink = RS.texture(gl, { source: canvas, mip: true }); }
+    /** Writes on the page, or draws: a canvas laid over [x, z, across, down] of it. */
+    write(canvas) { const { gl } = this; gl.deleteTexture(this.ink); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); this.ink = RS.texture(gl, { source: canvas, mip: true }); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); }
 
     draw(values) {
       const { gl, ripples } = this;
@@ -358,6 +361,22 @@
       gl.bindVertexArray(null);
     }
   }
+
+  /** The rule of each of 21 friends, in their own hand, as pictures one under another: `cell` rules long and one high, `dots` pixels to a rule, and each from its own place on the sheet. */
+  RS.strips = function strips(gl, { inks, hands, from, cell, dots }) {
+    const size = [Math.round(cell * dots), LAMPS * dots], target = RS.target(gl, { size }), program = RS.program(gl, FLAT, `
+      in vec2 vOn; out vec4 oColor; uniform vec3 uInk[${LAMPS}]; uniform int uHand[${LAMPS}]; uniform float uFrom[${LAMPS}], uCell, uDots;
+      ${HAND}
+      ${ENDS}
+      void main() { float at = vOn.y * ${LAMPS}.0; int k = int(at); oColor = vec4(uInk[k], hand(uHand[k], uFrom[k] + vOn.x * uCell, fract(at) - 0.5, 1.0 / uDots, 1.0 / uDots, 1.05 * max(1.0, uDots / 32.0)) * ends(vOn.x)); }`);
+    const shape = gl.createVertexArray(), pixels = new Uint8Array(size[0] * size[1] * 4); gl.bindVertexArray(shape); RS.buffer(gl, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]));
+    const at = program.place('aCorner'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.frame); gl.viewport(0, 0, ...size); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    program.use().set({ uInk: inks, uHand: hands, uFrom: new Float32Array(from), uCell: cell, uDots: dots }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.readPixels(0, 0, ...size, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null); gl.deleteTexture(target.texture); gl.deleteFramebuffer(target.frame); gl.deleteProgram(program.handle);
+    return Array.from({ length: LAMPS }, (_, k) => { const canvas = Object.assign(document.createElement('canvas'), { width: size[0], height: dots }); canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer, k * size[0] * dots * 4, size[0] * dots * 4), size[0], dots), 0, 0); return canvas; });
+  };
 
   Object.assign(RS, { WAVES, carried, under, atSea, smooth, WATER, HAND, HANDS, FALL, FLAT, Sea, LAMPS });
 })(globalThis.RuledSea = globalThis.RuledSea || {});

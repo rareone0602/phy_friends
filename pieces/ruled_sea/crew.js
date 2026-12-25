@@ -12,39 +12,26 @@
 
   const UNIT = 54; // Units of a friend to one rule.
   const SHEET = [-205, -245, 400]; // The left, the top and the side of the sheet a friend is drawn on, in its own units: a paw may be raised, and hold a lantern.
-  const NORMALS = 64; // Places across at which it is known which way the drawing faces.
-
-  /* ---- The lantern, a prop as the library's are: it hangs by its ring, which is at 0. */
-  const stick = (fill, key, path, r) => ({ on: 'head', path, r, fill, key });
-  PF.define('sea-lantern', {
-    ground: 0, body: null, eyes: null, blush: null, palette: { fur: '#fbe3a0', frame: '#6b5a48', flame: '#f3b44a' },
-    head: { c: [0, 33, 0], r: [15, 17, 15], cheeks: 0, muzzle: 0 },
-    extras: [
-      { on: 'head', at: [0, 35, 14], r: [5, 9, 3], fill: 'flame', key: 117 },
-      stick('frame', 118, [[-11, 15, 0], [0, 14, 0], [11, 15, 0]], [3.2, 4.4, 3.2]), stick('frame', 118, [[-12, 50, 0], [0, 51, 0], [12, 50, 0]], [3.4, 4.6, 3.4]),
-      stick('frame', 119, [[-9, 13, 0], [-6, 3, 0], [0, 0, 0], [6, 3, 0], [9, 13, 0]], [1.5, 1.5, 1.8, 1.5, 1.5]),
-    ],
-  });
 
   /** One friend's sheet: two pictures side by side on a canvas, and the way its solids face. */
   class Sheet {
-    constructor(gl, id, size = 512) {
-      Object.assign(this, { gl, id, size });
-      this.canvas = Object.assign(document.createElement('canvas'), { width: size * 2, height: size });
+    constructor(gl, id) {
+      Object.assign(this, { gl, id, size: 0 });
+      this.canvas = document.createElement('canvas');
       this.pen = this.canvas.getContext('2d');
-      this.picture = RS.texture(gl, { size: [size * 2, size] });
-      this.ways = RS.texture(gl, { size: [NORMALS, NORMALS] });
-      this.data = new Uint8Array(NORMALS * NORMALS * 4);
+      this.picture = RS.texture(gl, { size: [2, 1] });
+      this.ways = RS.texture(gl, { size: [1, 1] });
       this.lamp = [0, 0, 0]; // Where its light is, in the friend's units.
     }
 
-    /** Draws a pose, seen from the `view`, with the lantern hanging from its left paw if it has one to hold. */
-    draw(pose, view, lantern = 0) {
-      const { gl, pen, size, canvas } = this, k = size / SHEET[2], fig = figure(this.id, pose, view);
+    /** Draws a pose, seen from the `view`, with the lantern hanging from its left paw if it has one to hold, on a sheet of `size` pixels. */
+    draw(pose, view, lantern = 0, size = 512) {
+      if (size !== this.size) Object.assign(this.canvas, { width: 2 * size, height: this.size = size });
+      const { gl, pen, canvas } = this, k = size / SHEET[2], fig = figure(this.id, pose, view);
       let n = 0;
       const layers = fig.layers.map((layer) => ({ ...layer, items: fig.items.slice(n, n += layer.n) }));
       if (lantern && fig.at.handL) { // Before the paw that is closed on its ring, and after all that is behind it.
-        const held = figure('sea-lantern', { roll: this.swing || 0 }, view), at = fig.at.handL, paw = layers.findIndex(({ name }) => name === 'handL');
+        const held = figure('lantern', { roll: this.swing || 0 }, view), at = fig.at.handL, paw = layers.findIndex(({ name }) => name === 'handL');
         layers.splice(paw, 0, { name: 'lantern', box: [1, 1, 0, 0], items: held.items.map((item) => ({ ...item, bright: true, by: [at[0], at[1], lantern] })) });
         this.lamp = [at[0], at[1] + 33 * lantern, at[2]];
       } else if (pose.laptop) this.lamp = fig.frame.at([0, 84, 84]); // The screen, which lights whoever sits at it.
@@ -77,9 +64,9 @@
       this.fig = fig;
     }
 
-    /** Which way each place of the drawing faces: that of the uppermost solid there. */
+    /** Which way each place of the drawing faces, on a grid an eighth as fine: that of the uppermost solid there. */
     face(layers) {
-      const { gl, data } = this, step = SHEET[2] / NORMALS, across = new Float32Array(NORMALS * NORMALS * 3);
+      const { gl } = this, NORMALS = this.size / 8, data = new Uint8Array(NORMALS * NORMALS * 4), step = SHEET[2] / NORMALS, across = new Float32Array(NORMALS * NORMALS * 3);
       for (let j = 0, i = 0; j < NORMALS; j++) for (let l = 0; l < NORMALS; l++, i += 3) { // Beyond its solids, a drawing faces outward.
         const x = SHEET[0] + (l + 0.5) * step, y = SHEET[1] + (j + 0.5) * step - 10, n = Math.hypot(x, y, 70);
         across[i] = x / n; across[i + 1] = y / n; across[i + 2] = 70 / n;
