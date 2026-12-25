@@ -161,6 +161,7 @@ globalThis.Pieces = (() => {
       at?.video?.pause();
       const idle = !at;
       at = one;
+      if (at?.piece && at.t >= at.piece.duration - 0.01) at.t = 0; // One that waits at its end begins at once.
       at?.video?.play().catch(() => {});
       if (at && idle) requestAnimationFrame(tick);
     };

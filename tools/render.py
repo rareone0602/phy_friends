@@ -250,7 +250,9 @@ def browse(chrome, still):
         ran = False
         for _ in range(5):  # It may be standing at its end, for a second.
             wait(chrome, 300)
-            ran = ran or chrome.evaluate(shape) != rest
+            ran = chrome.evaluate(shape) != rest
+            if ran:
+                break
         chrome.mouse('mouseMoved', 2, 2, button='none')
         wait(chrome, 100)
         left = chrome.evaluate(shape)
