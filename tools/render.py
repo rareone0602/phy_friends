@@ -171,8 +171,12 @@ def handle(chrome, still, friend, keeps=0):
     held = chrome.evaluate(shape)
     chrome.mouse('mouseReleased', x + 84, y + 35)
     chrome.evaluate(leave)
-    wait(chrome, 3200 + keeps)
-    back = chrome.evaluate(shape)
+    wait(chrome, keeps)
+    for _ in range(20):  # The harder the flick, the longer they spin.
+        wait(chrome, 500)
+        back = chrome.evaluate(shape)
+        if changed(rest, back) <= 0.2:
+            break
     chrome.click(x, y)
     wait(chrome, 200)
     told = chrome.evaluate("document.querySelector('.announcer').textContent")
@@ -401,8 +405,10 @@ def bundled():
             rows.append(f'      <li class="friend" data-id="{i}"{mark}><a class="rig" href="#{i}" aria-label="{name}, up close" draggable="false"></a><a class="owner" href="{credit["href"]}"><b class="hand">{name}</b><span class="species">{species}</span><span>{credit["handle"]}</span></a></li>\n')
     page = (ROOT / 'index.html').read_text()
     head, tail = page.index('-->\n', page.index('<!-- cast')) + 4, page.index('<!-- /cast -->')
-    banner = '/* Every script of the pages in one file, so that a phone asks once: python3 tools/render.py bundle writes it, and nobody edits it. */\n'
-    return {'index.html': page[:head] + ''.join(rows) + page[tail:], 'bundle.js': banner + ''.join(f'\n// {path}\n{(ROOT / path).read_text()}' for path in scripts())}
+    banner = ('/* Every script of the pages in one file, so that a phone asks once: python3 tools/render.py bundle writes it, and nobody edits it.\n'
+              '   The sources, with their comments, and the licence (AGPL-3.0-only): https://github.com/rareone0602/phy_friends */\n')
+    bare = lambda text: re.sub(r'(?m)^[ \t]*(/\*[\s\S]*?\*/|//.*)[ \t]*\n', '', text)  # Comments that have lines of their own.
+    return {'index.html': page[:head] + ''.join(rows) + page[tail:], 'bundle.js': banner + ''.join(f'\n// {path}\n{bare((ROOT / path).read_text())}' for path in scripts())}
 
 
 def bundle():
