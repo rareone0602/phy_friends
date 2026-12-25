@@ -53,7 +53,7 @@ logical, in a turned view as anywhere.
 **The face comes first.** People are acutely sensitive to faces: a jaw a little
 off reads as somebody else. The features are the house's, and few:
 - **eyes** are the house's plain pills, in the character's own eye colour or
-  colours: no other shape, no catchlight, no lash line;
+  colours, open or closed: no other shape, no catchlight, no lash line;
 - **eyebrows** only where the owner's art draws them;
 - **no nose, and no mouth at rest:** a mouth appears only for a feeling.
 
@@ -118,8 +118,10 @@ Fix a turn problem in the library, never in one spec's numbers.
 
 **Feelings come from the pose.** The table of feelings in
 `lib/fwiends/src/face.js` drives every house-template friend from its existing
-parts; `eyes.stroke` colours happy and closed eyes that would not show on the
-face.
+parts. An eye keeps its colour whatever the feeling: closed, it is a line in
+that colour, or in its one shade where the colour is pale. `eyes.stroke` names
+which of the eye's own colours the line takes where that would not show on the
+face, and never a dark ink.
 
 **Claude, the exception.** The last fwiend is Claude (Claude Code's block
 mascot, `lib/fwiends/characters/claude/claude.js`), the sole exception to the

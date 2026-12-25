@@ -112,6 +112,14 @@ for (const id of present) {
     check(order(50)[0] < order(50)[1] - 6, `${id}: from below, the face is painted over the body`);
   }
 
+  // Eyes keep their own color, each its own, when they close to a line: never an ink's, nor a lash's, which has no hue.
+  const hued = (hex) => PF.toOklch(hex)[1] > 0.05, ink = PF.inks(spec.palette);
+  const own = [spec.eyes.L, spec.eyes.R].map((side) => { const e = { fill: 'iris', ...spec.eyes, ...side }, all = [e.fill, e.low].filter(Boolean).map(ink); return (all.some(hued) ? all.filter(hued) : all).flatMap((c) => [c, PF.shadeOf(c)]); });
+  for (const pose of [{ blink: 1 }, ...(house ? ['happy', 'laugh', 'sleepy', 'dizzy'] : ['happy']).map((feel) => ({ feel }))]) {
+    const lines = PF.figure(id, pose).items.filter((item) => item.eye && item.line);
+    check(lines.length === 2 && lines.every(({ line }, i) => own[i].includes(line)), `${id} ${JSON.stringify(pose)}: closed eyes of another color (${lines.map(({ line }) => line)})`);
+  }
+
   // A turn is never a mirror image: two-colored eyes keep their sides through every angle that shows both.
   const [one, other] = [left(spec), spec.eyes?.R?.fill || spec.eyes?.fill || 'iris'];
   if (house && one !== other) {

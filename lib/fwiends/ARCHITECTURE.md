@@ -116,8 +116,10 @@ the same name for the same color, and expect separation for free.
 
 **eyes** `{ at: [33, 2], size: [13, 32], fill: 'iris', low, split: 0.06, stroke, R: {...}, L: {...} }`.
 `low` colors the lower part (a two-colored eye), from `split` of the height
-below its middle. `R` and `L` override one eye. `stroke` is the line of closed
-and happy eyes, where the iris would not show against the face. `brow`, and what
+below its middle. `R` and `L` override one eye. Closed and happy
+eyes are a line in `fill`, or in its shade if it is pale; `stroke` names another of
+the eye's own colors for it (`'iris'`, `'irisShade'`), where that one would not show
+against the face, and `tools/test.js` refuses any other. `brow`, and what
 only a demo uses, are under "Sculpting".
 **blush** `{ at: [54, 25], size: [25, 13], fill: 'blush' }`, or `null`.
 **mouth** `{ at: [0, 25], ink, fill, tongue }`: only for feelings; set `ink` on a dark face.

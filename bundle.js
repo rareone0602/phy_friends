@@ -3573,11 +3573,11 @@ PhyFriends.define('yuanyuan', {
 // lib/fwiends/characters/phy/phy.js
 PhyFriends.define('phy', {
   palette: {
-    fur: '#8c7979', white: '#f5ede6', iris: '#a3b549', glow: '#d3d35c', blush: '#f9c3b2', ink: '#2b1a22',
+    fur: '#8c7979', white: '#f5ede6', iris: '#a3b549', glow: '#d3d35c', blush: '#f9c3b2',
     dark: '#705d60', inner: '#f9bcaa', marble: '#dabbb1', cream: '#efe2d8', crumb: '#655053',
   },
   head: { c: [0, -14, 0], r: [73, 58, 62] },
-  eyes: { at: [30.5, 1], size: [15, 33], low: 'glow', split: 0.24, stroke: 'ink' },
+  eyes: { at: [30.5, 1], size: [15, 33], low: 'glow', split: 0.24, stroke: 'iris' },
   mouth: { at: [0, 23], ink: 'dark' },
   blush: { at: [47, 23], size: [21, 12.5], tilt: -8 },
   marks: [
@@ -4039,7 +4039,7 @@ PhyFriends.define('bardell', {
     flame: '#e3573e', lick: '#e3573e', tan: '#edb16b', choc: '#674129',
   },
   head: { c: [0, -21, 0], r: [85, 72, 72], lower: { out: 1.1, w: 0.9, h: 0.36, y: 0.58, k: 0.09, tuck: 0.05, chin: 2 } },
-  eyes: { at: [34, 6], size: [15, 34], low: 'gold', split: 0.06, stroke: 'choc' },
+  eyes: { at: [34, 6], size: [15, 34], low: 'gold', split: 0.06 },
   mouth: { at: [0, 28], ink: 'choc' },
   blush: { at: [56, 29], size: [22, 12.5], tilt: 8 },
   marks: [
@@ -4612,7 +4612,7 @@ PhyFriends.define('alfie', {
   palette: {
     fur: '#fd8666', white: '#f2eceb', iris: '#85450f', glow: '#e7a443', blush: '#fcbec3', red: '#d45739', grey: '#c6c6c8', black: '#2a2a2a',
   },
-  eyes: { at: [34, 4], size: [17, 35], low: 'glow', split: 0.12, stroke: 'black' },
+  eyes: { at: [34, 4], size: [17, 35], low: 'glow', split: 0.12 },
   blush: { at: [56, 35], size: [19, 11], tilt: -8 },
   mouth: { at: [0, 27], tongue: 'blush' },
   marks: [
@@ -4802,10 +4802,10 @@ PhyFriends.define('whitedeer', {
 PhyFriends.define('jiaoyue', {
   palette: {
     fur: '#dad3f1', white: '#f0eff4', iris: '#8ad6f2', blush: '#f9bed1', ear: '#c9baf0', glow: '#e1d6ff',
-    inner: '#b7a3f5', purple: '#9688c6', brow: '#b4b3b8', toe: '#aaa5af', lash: '#3f3038', arc: '#5a3336', tongue: '#ff4360',
+    inner: '#b7a3f5', purple: '#9688c6', brow: '#b4b3b8', toe: '#aaa5af', lash: '#3f3038', tongue: '#ff4360',
   },
   head: { r: [83, 66, 69] },
-  eyes: { at: [33, 4], size: [16, 35], fill: 'lash', low: 'iris', split: -0.3, stroke: 'arc' },
+  eyes: { at: [33, 4], size: [16, 35], fill: 'lash', low: 'iris', split: -0.3, stroke: 'irisShade' }, // Closed, they are the blue's, not the lash's: phy's decision.
   blush: { at: [50, 27], size: [19, 11.5] }, // The pictures draw none; phy's approved drawing gives this soft pink.
   mouth: { at: [0, 30], tongue: 'tongue' },
   marks: [
