@@ -14,10 +14,10 @@ quiet ground stay out of the sentence, since they are meant to repeat.
 | [what they get up to](https://rareone0602.github.io/phy_friends/pieces/) (page) | a contents page on which every piece runs under the reader's hand, and stops where it is left |
 | [the ruled sea](https://rareone0602.github.io/phy_friends/pieces/ruled_sea.html) (game) | the lines of a notebook page rise into a sea, and in the dark each friend's lantern turns the water near it back into a page, ruled in that friend's own hand |
 | [phy goes up](https://rareone0602.github.io/phy_friends/pieces/goes_up.html) (film) | the camera belongs to a balloon, and whoever takes hold of it leaves the ground |
-| [a somersault is a thrown ball](https://rareone0602.github.io/phy_friends/pieces/jump.html) (study) | a strobe photograph, over which a blue pencil draws the one point of a body that keeps to its path |
-| [the feet let go last](https://rareone0602.github.io/phy_friends/pieces/balloon.html) (study) | a friend is held by one hand, and the rest of the body finds out in order |
-| [a foot down stays down](https://rareone0602.github.io/phy_friends/pieces/cup.html) (study) | a cup of tea is fetched, and the proof of the walk is its footprints |
-| [the desk has a back](https://rareone0602.github.io/phy_friends/pieces/desk.html) (study) | a drawing on flat paper turns out to have an underside |
+| [five lines, five fwiends](https://rareone0602.github.io/phy_friends/pieces/stave.html) (toy) | the notes on a stave are friends, and to change the tune you pick one up by the scruff |
+| [the desk has a back](https://rareone0602.github.io/phy_friends/pieces/desk.html) (toy) | a drawing on flat paper turns out to have an underside |
+| [anybody, from any side](https://rareone0602.github.io/phy_friends/pieces/stage.html) (toy) | a paper doll that is solid: pick who, what and how, and turn it over in the hand |
+| [twelve drawings of one leap](https://rareone0602.github.io/phy_friends/pieces/disc.html) (toy) | the wave's leap, cut into a paper disc that also works off the screen, on a pencil before a mirror |
 | [phy has friends round](https://rareone0602.github.io/phy_friends/pieces/friends_round.html) (film) | the rule that everybody stands on is a string, and whoever plucks it moves the rest |
 | [the baton is a pencil](https://rareone0602.github.io/phy_friends/pieces/relay.html) (film) | five stunts are one unbroken line, drawn by whoever is doing them |
 | [the other end is Howdi](https://rareone0602.github.io/phy_friends/pieces/other_end.html) (film) | a string over two wheels has a friend at either end, so nobody goes up alone |

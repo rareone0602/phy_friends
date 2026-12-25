@@ -5,7 +5,7 @@ parts. The **library**, `lib/`, is what other work uses: a tiny factory for
 characters in coloured pencil (`lib/fwiends/`), phy's style as a CSS kit and
 as styles for figures (`lib/style/`), and phy's dotfiles in the same inks
 (`lib/dotfiles/`). The **pages** use it: the site at the root, and in `pieces/` the
-game, the films and the studies. The repository and the code are named `phy_friends`.
+game, the films and the toys. The repository and the code are named `phy_friends`.
 
 ## Layout
 
@@ -19,7 +19,7 @@ lib/                      the library: what other work uses
   style/site/             the kit, phy's CSS library: the stylesheets, the face, the graphite filter and the icons
   style/figures/          the house style for charts and diagrams
   dotfiles/               phy's setup on every machine: the vimrc, and Claude Code's settings, status line and house-style skill
-pieces/                   what the fwiends get up to: a game, four films, four studies, and the page that holds them
+pieces/                   what the fwiends get up to: a game, four films, four toys, and the page that holds them
 tools/                    the drawings, the films and the checks
 out/                      generated output (git-ignored)
 ```
@@ -42,10 +42,10 @@ step, as the kit's README says.
 | `pieces/index.html` | the page of all the pieces: each is drawn live, runs while the reader is at it and stops where they leave it |
 | `pieces/ruled_sea.html` | a game: a page of notebook paper turns out to be a sea, and all of the fwiends are out on it with a lantern each (`?as=howdi` gives Howdi the boat). Its scripts are in `ruled_sea/`, with `crossing.mp4`, the clip of it on the page of all the pieces |
 | `pieces/goes_up.html`, `friends_round.html`, `relay.html`, `other_end.html` | the films, for Howdi, Yuda, YuanYuan, Terry and phy (and Claude, who comes to the second): phy goes up with a balloon, the rule they stand on is a string, a pencil is the baton of a relay, and a string over two wheels has a peg at each end |
-| `pieces/jump.html`, `balloon.html`, `cup.html`, `desk.html` | the studies, each of one friend and one thing that a body does: a somersault along the path of a thrown ball, being carried off by one hand, walking without a foot that slides, and a desk to be looked at from any side |
-| `pieces/plate.js`, `pieces.css` | the frame that the films and the studies share: a sheet, the controls under it, the credits, and the way to the next. A piece is a script beside its page (`jump.js`) that says how it is drawn on a sheet of any size, so that its own page and the page of all of them draw the same thing |
+| `pieces/stave.html`, `desk.html`, `stage.html`, `disc.html` | the toys, each in the reader's hand: a stave with five friends for its notes, a desk to look at from any side, anybody of the cast in a pose the reader picks (phy can be saved as a sticker), and a disc of twelve drawings that turns, or prints to be cut out |
+| `pieces/plate.js`, `pieces.css` | the frame that the films and the toys share: a sheet, the controls under it, the credits, and the way to the next, and the hand that turns a set any way up (`Pieces.round`). A piece is a script beside its page (`desk.js`) that says how it is drawn on a sheet of any size, so that its own page and the page of all of them draw the same thing |
 | `tools/render.py` | the command line: draws the friends, shoots the site's pages and films, and runs every check (headless Chrome, Pillow, and ffmpeg for a film) |
-| `tools/test.js` | the checks that need no browser: the specs, the one shade, the frame, turns without a jump, arms that do not stretch too far, hands that stay on what they hold, feet that do not slide, near parts over far ones, one camera for the ground and all that stands on it, all of these again in the film `goes_up.html`, the strip of paper between neighbours in the gallery's wave, a line and a boat for everybody in `ruled_sea.html`, a page, a title and a place among the others for every piece, and no CJK text where `STYLE.md` §2 does not allow it |
+| `tools/test.js` | the checks that need no browser: the specs, the one shade, the frame, turns without a jump, arms that do not stretch too far, hands that stay on what they hold, feet that do not slide, near parts over far ones, one camera for the ground and all that stands on it, over both of its poles and upside down, all of these again in the film `goes_up.html`, the strip of paper between neighbours in the gallery's wave, a line and a boat for everybody in `ruled_sea.html`, a page, a title and a place among the others for every piece, and no CJK text where `STYLE.md` §2 does not allow it |
 | `tools/stage.html` | the page on which `render.py` draws its stills and sheets |
 | `tools/cdp.py` | a small client for the Chrome DevTools Protocol, with which `render.py` drives Chrome |
 | `STYLE.md` | phy's style guide, a short programme for everything phy makes, written to be handed to anyone, or any agent, making something for phy |

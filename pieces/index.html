@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>what they get up to</title>
-<meta name="description" content="one game, four films and four studies with phy's fwiends in them. each runs while you point at it, and stops where you leave it.">
+<meta name="description" content="one game, four films and four toys with phy's fwiends in them. each runs while you point at it, and stops where you leave it.">
 <meta name="theme-color" content="#fbf9f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#3d3c39" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="../lib/style/site/icon.svg" type="image/svg+xml">
@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="pieces.css">
 <style>
   /* Three kinds of piece, each kept as its kind is: the game is a picture, by its own light; the films are panels of a storyboard, the wide one of
-     each row on the other side from the last; and the studies stand on the page's own rules, all on one of them and all to one scale. */
+     each row on the other side from the last; and the toys stand on the page's own rules, the stave the whole way across and the rest in a row on one rule, all to one scale. */
   :root { --informal: 100; }  /* A hobby project sits at the top of the dial (STYLE.md §3). */
   main, body > header { max-width: 1420px; }
   header .note { width: fit-content; height: var(--L); margin: calc(var(--L) * -1) 0 0 auto; white-space: nowrap; transform: rotate(-1deg); transform-origin: 100% 100%; }
@@ -40,24 +40,22 @@
   .films .film { display: block; width: 100%; }
   .films .name { margin-top: calc(var(--L) * .25); }
 
-  /* `--of` is how many of its units each needs across. */
-  .studies { display: flex; margin-top: calc(var(--L) * 2); }
-  .studies a { flex: var(--of) 1 0; min-width: 0; }
-  .studies .name { font-size: 24px; } .studies :is(.name, .line) { margin-right: 24px; max-width: calc(100% - 24px); }
-  .studies .study { display: block; width: 100%; }
+  .toys { display: flex; flex-wrap: wrap; row-gap: var(--L); } /* The stave brings the air over it that its hops need. */
+  .toys a { width: calc(100% / 3); } .toys a:first-child { width: 100%; }
+  .toys .name { font-size: 24px; } .toys :is(.name, .line) { margin-right: 24px; max-width: calc(100% - 24px); }
+  .toys .toy { display: block; width: 100%; }
 
   @media (max-width: 1180px) {
     header .note { margin-top: 0; }
     .sea video { height: calc(var(--L) * 10); }
-    .studies { flex-wrap: wrap; row-gap: var(--L); } .studies a { flex: none; width: 50%; }
   }
   @media (max-width: 720px) {
     header .note { margin-left: 0; transform: rotate(-2deg); transform-origin: 0 100%; }
-    .films, .studies { display: block; margin-top: var(--L); } .studies a { width: auto; } :is(.films, .studies) a + a { margin-top: calc(var(--L) * 1.5); }
+    .films, .toys { display: block; margin-top: var(--L); } .toys a:nth-child(n) { width: auto; } :is(.films, .toys) a + a { margin-top: calc(var(--L) * 1.5); }
     .films a:nth-child(n) { width: auto; }
     h1 { font-size: min(44px, 8.6vw); }
     .sea video { height: calc(var(--L) * 5); object-position: 22% 62%; }
-    .name, .studies .name { font-size: 26px; } .sea .name { font-size: 40px; margin-top: calc(var(--L) * .25); line-height: calc(var(--L) * 1.75); }
+    .name, .toys .name { font-size: 26px; } .sea .name { font-size: 40px; margin-top: calc(var(--L) * .25); line-height: calc(var(--L) * 1.75); }
   }
 </style>
 <script src="../lib/fwiends/load.js" data-only="phy,howdi,yuda,yuanyuan,terry,claude"></script>
@@ -68,16 +66,16 @@
 <script src="friends_round.js"></script>
 <script src="other_end.js"></script>
 <script src="relay.js"></script>
-<script src="jump.js"></script>
-<script src="balloon.js"></script>
-<script src="cup.js"></script>
+<script src="stave.js"></script>
 <script src="desk.js"></script>
+<script src="stage.js"></script>
+<script src="disc.js"></script>
 </head>
 <body>
 <script src="../lib/style/site/graphite.js"></script>
 <header>
   <h1>what they get up to</h1>
-  <p class="intro">one game, four films and four studies, drawn live. each stops where you leave&nbsp;it.</p>
+  <p class="intro">one game, four films and four toys, drawn live. each stops where you leave&nbsp;it.</p>
   <nav aria-label="pages">
     <ul>
       <li><a href="../phy.html">phy</a></li>
@@ -100,11 +98,11 @@
     <a href="other_end.html"><span class="plate film" data-piece="other_end"></span><span class="name">the other end is Howdi</span><span class="line">one string, two pegs. 12 seconds.</span></a>
     <a href="relay.html"><span class="plate film" data-piece="relay"></span><span class="name">the baton is a pencil</span><span class="line">so every stunt draws itself. 15 seconds.</span></a>
   </section>
-  <section class="studies" aria-label="studies">
-    <a href="jump.html"><span class="plate study" data-piece="jump"></span><span class="name">a somersault is a thrown ball</span><span class="line">the ears go where they like.</span></a>
-    <a href="balloon.html"><span class="plate study" data-piece="balloon"></span><span class="name">the feet let go last</span><span class="line">a balloon has the hand.</span></a>
-    <a href="cup.html"><span class="plate study" data-piece="cup"></span><span class="name">a foot down stays down</span><span class="line">tea, fetched.</span></a>
-    <a href="desk.html"><span class="plate study" data-piece="desk"></span><span class="name">the desk has a back</span><span class="line">nobody has dusted there.</span></a>
+  <section class="toys" aria-label="toys">
+    <a href="stave.html"><span class="plate toy" data-piece="stave"></span><span class="name">five lines, five fwiends</span><span class="line">they are the notes. lift one and play the bar.</span></a>
+    <a href="desk.html"><span class="plate toy" data-piece="desk"></span><span class="name">the desk has a back</span><span class="line">nobody has dusted there.</span></a>
+    <a href="stage.html"><span class="plate toy" data-piece="stage"></span><span class="name">anybody, from any side</span><span class="line">overhead and underneath, too.</span></a>
+    <a href="disc.html"><span class="plate toy" data-piece="disc"></span><span class="name">twelve drawings of one leap</span><span class="line">paper, a pin and a mirror.</span></a>
   </section>
 </main>
 <footer>

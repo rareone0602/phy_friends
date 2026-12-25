@@ -225,15 +225,41 @@ def wave(chrome, still):
     return problems
 
 
+SHAPE = "[...document.querySelectorAll('%s path')].map(path => path.getAttribute('d')).join() + document.querySelector('%s svg').style.transform"  # The disc is turned whole.
+POLES_JS = """(async () => {
+  const { quat, dot } = PhyFriends.space, plate = document.querySelector('.plate'), views = Object.fromEntries([...document.querySelectorAll('.views button')].map((b) => [b.textContent, b])), wrong = [];
+  if (!plate.turned) return wrong;
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms)), box = plate.getBoundingClientRect(), middle = [box.x + box.width / 2, box.y + box.height / 2], between = (a, b) => Math.hypot(...quat.log(quat.mul(b, quat.back(a)))), by = 200 / Math.min(plate.clientWidth, 700);
+  const send = (type, x, y, t) => plate.dispatchEvent(Object.assign(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, bubbles: true }), {})), whole = () => ![...plate.querySelectorAll('[transform], path')].some((e) => /NaN|Infinity/.test(e.getAttribute('transform') + e.getAttribute('d')));
+  plate.setPointerCapture = () => {};
+  for (const pole of ['overhead', 'underneath']) {
+    views[pole].click(); await wait(1600);
+    const up = pole === 'overhead' ? 1 : -1;
+    for (const [dx, dy] of [[5, 0], [0, 5 * up], [4, 3], [-5, 0]]) { // Every way, right over the pole and on: each step turns it as far, about the same axis.
+      send('pointerdown', ...middle);
+      let was = plate.turned(), at = [...middle];
+      for (let i = 0; i < 90; i++) {
+        at = [at[0] + dx, at[1] + dy]; send('pointermove', ...at);
+        const now = plate.turned(), far = between(was, now), axis = quat.log(quat.mul(now, quat.back(was)));
+        if (Math.abs(far - 5 * by) > 0.01 || dot(axis, [-dy, dx, 0]) < 0.999 * far * 5) wrong.push(`a drag of ${dx}, ${dy} from ${pole} turns it ${far.toFixed(2)} degrees in place of ${(5 * by).toFixed(2)}`);
+        was = now;
+        if (i % 9 === 8) { await wait(20); if (!whole()) wrong.push(`it is not drawn after ${i} steps from ${pole}`); }
+      }
+      await wait(100); send('pointerup', ...at);
+    }
+  }
+  return [...new Set(wrong)].slice(0, 4);
+})()"""
+
+
 def play(chrome, still):
-    """Plays a piece on its own page and stops it. Returns what it did wrong."""
-    shape = "[...document.querySelectorAll('.plate path')].map(path => path.getAttribute('d')).join()"
+    """Plays a piece on its own page and stops it, and drags one that is looked round over both of its poles. Returns what it did wrong."""
+    shape = SHAPE.replace('%s', '.plate')
     press = "document.querySelector('.play').click()"
     chrome.evaluate('film.ready.then(() => 0)')
-    chrome.evaluate(press)
-    wait(chrome, 700)
     was = chrome.evaluate(shape)
-    wait(chrome, 500)
+    chrome.evaluate(press)
+    wait(chrome, 1200)
     problems = [] if chrome.evaluate(shape) != was else ['it does not run when it is asked to']
     chrome.evaluate(press)
     wait(chrome, 1500)  # A camera in the reader's hand comes to rest.
@@ -241,7 +267,7 @@ def play(chrome, still):
     wait(chrome, 400)
     if still and chrome.evaluate(shape) != was:
         problems.append('it does not stop when it is told to')
-    return problems
+    return problems + chrome.evaluate(POLES_JS)
 
 
 def browse(chrome, still):
@@ -249,7 +275,7 @@ def browse(chrome, still):
     problems = []
     names = chrome.evaluate("[...document.querySelectorAll('[data-piece]')].map(sheet => sheet.dataset.piece)")
     for name in names:
-        shape = f"[...document.querySelectorAll('[data-piece={name}] path')].map(path => path.getAttribute('d')).join()"
+        shape = SHAPE.replace('%s', f'[data-piece={name}]')
         x, y = chrome.evaluate(f"(() => {{ const e = document.querySelector('[data-piece={name}]'); e.scrollIntoView({{ block: 'center' }}); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }})()")
         wait(chrome, 900)
         rest = chrome.evaluate(shape)

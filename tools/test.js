@@ -541,6 +541,33 @@ if (PF.specs.claude) {
     check(from.length > 5 && wide < 50 && deep < 50, `scene: ${from.length} strokes of a contact, up to ${wide.toFixed(0)} units across and ${deep.toFixed(0)} deep from whoever stands there, at yaw ${camera.yaw}, pitch ${camera.pitch}`);
   }
 
+  // A camera with a quaternion has no pole to lock at. It is the one with two angles wherever that has any, and dragged right over the top, on underneath and round, along the
+  // page, down it and across, every degree of the hand is one of the set, whoever stands there stays on their spot, and nothing jumps or is lost from one step to the next.
+  const { quat } = PF.space, round = (a, b) => Math.hypot(...quat.log(quat.mul(b, quat.back(a)))), least = 1e-6;
+  for (const [yaw, pitch] of [[0, 0], [40, 20], [135, -18], [200, 89.9], [20, -90]]) {
+    const [plain, turned] = [{ yaw, pitch }, { q: quat.from({ yaw: -yaw, pitch: -pitch }) }].map((camera) => { scene.camera = camera; return scene.view.flat(); });
+    check(plain.every((v, i) => Math.abs(v - turned[i]) < least), `scene: a camera at yaw ${yaw}, pitch ${pitch} is another with a quaternion`);
+  }
+  const STEP = 3, ROOM = { x: [-150, 150], z: [-120, 120] }, standing = present.filter((id) => PF.specs[id].kind !== 'block');
+  for (const id of standing.slice(0, 1)) for (const from of [0, 90, -90, 180]) for (const [name, dx, dy] of [['across', 1, 0], ['down', 0, 1], ['aslant', 0.6, -0.8]]) {
+    let q = quat.from({ pitch: -from }), was = null, sees = 0;
+    Object.assign(scene, { actors: {}, set: node(), paper: ROOM, floor: node() });
+    for (let deg = 0; deg <= 360; deg += STEP) {
+      scene.camera = { q, up: 90 }; scene.draw({ [id]: { x: 20, z: 10, pose: { stand: 1 } }, desk: { on: [id], z: 104 } });
+      const { figure, attributes } = scene.actors[id], where = scene.at({ x: 20, z: 10 }), spot = onSheet(id, PF.space.turn(scene.view, [0, figure.ground, 0])), up = -scene.view[2][1], now = [...spot, ...['head', 'handL', 'handR', 'footL', 'footR'].flatMap((part) => onSheet(id, figure.at[part]))];
+      const drawn = `${scene.laid}${scene.ground.getAttribute('d')}${scene.actors[id].getAttribute('transform')}`;
+      check(!/NaN|Infinity|undefined/.test(drawn) && now.every(Number.isFinite), `scene: something is not drawn ${deg} degrees ${name} from a pitch of ${from}`);
+      check(Math.hypot(spot[0] - where.x, spot[1] - where.y) < 0.02, `scene: ${id} leaves its spot ${deg} degrees ${name} from a pitch of ${from}`);
+      check(Math.abs(up) < 1e-6 || scene.laid.includes('stroke-dasharray') === up < 0, `scene: the paper shows its wrong side ${deg} degrees ${name} from a pitch of ${from}`);
+      if (was) check(now.every((v, i) => Math.abs(v - was[i]) < 200 * 0.8 * (STEP * Math.PI / 180) * 1.2), `scene: ${id} jumps ${Math.max(...now.map((v, i) => Math.abs(v - was[i]))).toFixed(1)} pixels ${deg} degrees ${name} from a pitch of ${from}`);
+      const next = quat.dragged(q, dx, dy, STEP), back = quat.dragged(next, -dx, -dy, STEP);
+      check(Math.abs(round(q, next) - STEP) < least && round(q, back) < least, `quat: a drag ${name} at ${deg} degrees from a pitch of ${from} turns it ${round(q, next)} degrees, not ${STEP}`);
+      was = now; q = next; sees += up > 0;
+    }
+    check(name === 'across' || (sees > 40 && sees < 80), `scene: ${name} from a pitch of ${from}, the set does not go right round`);
+  }
+  scene.paper = null;
+
   // And so does the sheet of paper, corner by corner.
   Object.assign(scene, { paper: { x: [-100, 120], z: [-60, 90], every: 30 }, floor: node(), camera: VIEWS[5] });
   scene.draw({});

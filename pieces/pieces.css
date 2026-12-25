@@ -1,9 +1,10 @@
-/* The frame of the films and the studies (plate.js), after the kit. A study stands on the page's own rules, and a film has a panel, as on a storyboard. */
+/* The frame of the films and the toys (plate.js), after the kit. A toy stands on the page's own rules, and a film has a panel, as on a storyboard. */
 
 /* ---- Their pages, which give the piece most of the window */
 .piece { --band: 3; } .piece > header { padding-top: var(--L); }
 @media (min-width: 1000px) { .piece > header nav { width: fit-content; margin: calc(var(--L) * -1) 0 0 auto; } } /* On the rule of the intro, at its end. */
 @media (max-width: 720px) { .piece h1 { white-space: normal; width: auto; height: auto; } .piece .intro { min-height: var(--L); } }
+main { overflow-x: clip; } /* A tail or a hand past the edge of a phone never widens the page. */
 .plate { position: relative; }
 .plate :is(.drawn, .drawn > div, svg) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .piece .film { margin-top: var(--L); max-width: max(20em, (100svh - 11 * var(--L)) * 16 / 9); }
@@ -32,9 +33,11 @@
 .drawn > div { will-change: transform; } /* A layer of its own, so that a friend moves without what lies under it being drawn again. */
 .blue { pointer-events: none; fill: none; stroke: var(--blue-pencil); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .blue .faint { stroke-opacity: .75; stroke-dasharray: 1 5; } .blue .pressed { stroke-width: 3; } .blue .strayed { stroke: var(--ink-2); stroke-dasharray: 1 5; }
-.jump .kept svg > g:not(.blue) { opacity: .4; } /* What a flash has kept is paler than the friend, all of it at once. */
-.jump .blue .faint { stroke-dasharray: none; stroke-width: 1.3; }
-.piece .desk { cursor: grab; touch-action: pan-y; } .piece .desk.held { cursor: grabbing; } .piece .desk:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: -14px; }
+.piece .toy { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; } .piece .toy.held { cursor: grabbing; } .piece .toy:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: -14px; }
+.bar .picks { display: inline-flex; flex-wrap: wrap; gap: 0 .8em; } .bar .pick { width: auto; min-width: 6em; --lift: 5px; }
+.disc text { font: 300 44px var(--face); --hand: 100; fill: #6d6a63; text-anchor: middle; }
+.score { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; } .score .sign { stroke: var(--ink); stroke-width: 3; } .score .bar-line { stroke: var(--ink); stroke-width: 4; }
+.piece .stave { cursor: auto; touch-action: auto; } .handle { position: absolute; z-index: 1; touch-action: none; cursor: grab; border-radius: 3px; transform: translate(-50%, -100%); } .handle:active { cursor: grabbing; }
 
 /* A sheet of ruled paper on a table, and the table is a shade darker than the paper. */
 .goes_up .drawn { background: color-mix(in oklab, var(--paper), var(--ink) 7%); }
@@ -60,7 +63,7 @@
 .other_end .names p { position: absolute; top: calc(var(--floor) + .7cqw); margin: 0; width: 20cqw; margin-left: -10cqw; text-align: center; font-size: 2.9cqw; line-height: var(--row); }
 .other_end .names span { display: block; font-size: 1.8cqw; color: var(--ink-2); }
 
-/* ---- Filmed (`?film`): the sheet alone, and for a study, whose friend it is. */
+/* ---- Filmed (`?film`): the sheet alone, and for a toy, whose friend it is. */
 body.film { aspect-ratio: auto; container-type: normal; overflow: hidden; }
 body.film :is(header, .bar, .found, footer) { display: none; } body.film main { padding: 0; max-width: none; }
 body.film .film { position: fixed; inset: 0; margin: 0; max-width: none; aspect-ratio: auto; }
