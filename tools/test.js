@@ -603,7 +603,7 @@ if (PF.specs.claude) {
     if (process.env.SAY) console.log(id, desk, beside);
   }
 
-  // `pieces/ruled_sea.html`: everybody in the cast has a boat, in colors of their own palette, and a line in a hand that nobody else has.
+  // The ruled sea (index.html#sea): everybody in the cast has a boat, in colors of their own palette, and a line in a hand that nobody else has.
   if (present.includes('phy')) {
     for (const file of ['sea.js', 'fleet.js']) require(path.join(ROOT, 'pieces/ruled_sea', file));
     const { FLEET, HANDS } = globalThis.RuledSea, fleet = Object.entries(FLEET);
@@ -624,7 +624,7 @@ if (PF.specs.claude) {
     let make;
     globalThis.Pieces = { define(name, about, how) { make = how; }, handle: () => '' };
     require(path.join(ROOT, 'pieces/goes_up.js'));
-    const { cast, taken, scene, seek, duration } = make({ host: any(), filmed: true }), say = (...words) => { if (process.env.SAY) console.log(...words); };
+    const { cast, taken, scene, seek, duration } = make({ host: any() }), say = (...words) => { if (process.env.SAY) console.log(...words); };
     PF.Scene = Scene;
 
     for (const [id, one] of Object.entries(cast)) {
@@ -698,54 +698,65 @@ if (PF.specs.claude) {
   }
 }
 
-// The wave on the gallery: at every whole place, where it may stop, a friend shows its face; no leap reaches the label
-// above; and whoever sit next to one another, strangers or not, keep a strip of paper between them all the way.
-{
-  const page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), place = Number(page.match(/--unit: calc\(var\(--cell\) \/ (\d+)\)/)[1]);
-  const pose = (id, u) => (PF.specs[id].kind === 'block' ? PF.blockLeap : PF.leap)(u), BAND = 6, seen = {};
-  /** How far a friend reaches to either side, band by band of its height, at a moment of the leap. */
-  const reach = (id, u) => (seen[`${id} ${u}`] ||= (() => {
-    const { rise = 0, share, ...rest } = pose(id, u), left = {}, right = {};
-    for (const { d, clip } of PF.figure(id, rest).items) {
-      if (clip) continue;
-      let last = null;
-      for (const [command, x, high] of pointsOf(d)) {
-        const y = high - rise, from = last && command !== 'M' ? last : [x, y], n = Math.max(1, Math.ceil(Math.abs(y - from[1]) / BAND));
-        for (let k = 1; k <= n; k++) {
-          const at = from[0] + ((x - from[0]) * k) / n, band = Math.round((from[1] + ((y - from[1]) * k) / n) / BAND);
-          left[band] = Math.min(left[band] ?? 1e9, at); right[band] = Math.max(right[band] ?? -1e9, at);
-        }
-        last = [x, y];
-      }
+// A friend up close is turned by hand as a ball is, and has no pole to lock at: all the way round, along the page, down it and across, from upright, from above, from below and from
+// upside down, every step of the hand turns it as far, and it is whole.
+for (const id of present) {
+  const { quat } = PF.space, STEP = 15;
+  for (const from of [0, 90, -90, 180]) for (const [name, dx, dy] of [['across', 1, 0], ['down', 0, 1], ['aslant', 0.6, -0.8]]) {
+    let q = quat.from({ pitch: from }), broken = null, uneven = null;
+    for (let deg = 0; deg < 360; deg += STEP) {
+      const { items } = PF.figure(id, { q }), next = quat.dragged(q, dx, dy, STEP), by = Math.hypot(...quat.log(quat.mul(next, quat.back(q))));
+      if (items.length < 5 || items.some(({ d }) => /NaN|undefined|Infinity/.test(d))) broken ??= deg;
+      if (Math.abs(by - STEP) > 1e-6) uneven ??= deg;
+      q = next;
     }
-    return { left, right };
-  })());
-  for (const id of present) {
-    const next = PF.cast.order[PF.cast.order.indexOf(id) + 1];
-    for (let u = -4; u <= 5; u += 0.25) {
-      const { rise = 0, share, ...rest } = pose(id, u), { items } = PF.figure(id, rest);
-      check(items.every(({ d }) => !/NaN|undefined|Infinity/.test(d)), `${id}: a broken path ${u} places after the crest`);
-      check(box(items)[1] - rise > -290, `${id}: leaps into the label above, ${u} places after the crest`);
-      if (Number.isInteger(u)) check(Math.cos(((rest.yaw || 0) * Math.PI) / 180) > 0.4, `${id}: the wave can stop on its back, ${u} places after the crest`);
-      if (!next) continue;
-      if (!PF.specs[next]) require(path.join(LIB, 'characters', next, `${next}.js`));
-      const { right } = reach(id, u), { left } = reach(next, u - 1);
-      const gap = Math.min(...Object.keys(right).flatMap((band) => [-1, 0, 1].map((by) => place + (left[+band + by] ?? 1e9) - right[band])));
-      check(gap >= 40, `${id} and ${next}: ${Math.round(gap)} units apart, ${u} places after the crest`);
-    }
+    check(broken === null, `${id}: is not whole ${broken} degrees ${name} from a pitch of ${from}`);
+    check(uneven === null, `${id}: a drag ${name} turns it unevenly at ${uneven} degrees from a pitch of ${from}`);
   }
 }
 
-// Every piece has a page of its own under its own title, a place on the page of them all, and a line in the casebook.
+// The sheet (index.html): whatever anybody does at their place on it, by day or with a lantern, whoever sits beside them keeps a strip of paper clear of it, and nobody reaches the
+// names of the row above, which take the first two rules of a row and leave the foot of the second empty. A place is 5.8 rules wide and a row 7 high on a phone and 8 elsewhere, and a rule is 64 units, whatever the size of the window.
 {
-  const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8'), all = read('pieces/index.html'), casebook = read('lib/style/CASEBOOK.md');
-  const pieces = [...read('pieces/plate.js').match(/const LIST = \[([\s\S]*?)\n {2}\];/)[1].matchAll(/\['(\w+)', '([^']+)'\]/g)];
-  for (const [, name, title] of pieces) {
-    check(read(`pieces/${name}.html`).includes(`<title>${title}</title>`), `pieces/${name}.html: its title is not ${title}`);
-    check(all.includes(`href="${name}.html"`) && all.includes(`<span class="name">${title}</span>`), `pieces/index.html: no ${title}`);
-    check(casebook.includes(`pieces/${name}.html`), `CASEBOOK.md: no ${title}`);
+  const page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), rule = Number(page.match(/--unit: calc\(var\(--L\) \/ (\d+)\)/)[1]), wide = Number(page.match(/repeat\(var\(--across\), calc\(var\(--L\) \* ([\d.]+)\)\)/)[1]) * rule;
+  check(wide === 5.8 * 64, `index.html: a place is ${wide} units wide`);
+  const reached = {};
+  /** How far a friend ever reaches to the left, up and to the right of the spot they sit on. */
+  const reach = (id) => (reached[id] ||= (() => {
+    const block = PF.specs[id].kind === 'block', lantern = { L: PF.lantern.arm }, all = [];
+    for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) all.push(...[{}, block ? { laptop: 1 } : { arms: lantern }].map((more) => ({ look: [x, y], ...(block ? {} : { head: { yaw: x * 16, pitch: y * -7 } }), ...more })));
+    for (let u = -4; u <= 4; u += 0.25) all.push(PF.lift(u, id));
+    return all.reduce(([l, t, r], { hop = 0, squash = 0, ...pose }) => {
+      const figure = PF.figure(id, pose), held = pose.arms === lantern && PF.holding({ friend: id, pose }, figure, PF.lantern, 'lantern'); let [a, b, c] = box(figure.items);
+      check(figure.items.every(({ d }) => !/NaN|undefined|Infinity/.test(d)), `${id}: a broken path on the sheet`);
+      if (held) { const [l, , r] = box(held.figure.items); a = Math.min(a, held.at[0] + l * held.scale[0]); c = Math.max(c, held.at[0] + r * held.scale[0]); }
+      return [Math.min(l, a * (1 + squash * 0.5)), Math.min(t, (b - figure.ground) - hop), Math.max(r, c * (1 + squash * 0.5))];
+    }, [0, 0, 0]);
+  })());
+  for (const id of present) {
+    const next = PF.cast.order[PF.cast.order.indexOf(id) + 1], [, top, right] = reach(id);
+    if (process.env.SAY) console.log(id, reach(id).map(Math.round).join(' '));
+    check(-top < 5.2 * rule, `${id}: reaches the names of the row above, ${Math.round(-top)} units up`);
+    if (!next) continue;
+    if (!PF.specs[next]) require(path.join(LIB, 'characters', next, `${next}.js`));
+    const gap = wide - right + reach(next)[0];
+    if (process.env.SAY) console.log(`  ${Math.round(gap)} units to ${next}`);
+    check(gap >= 40, `${id} and ${next}: ${Math.round(gap)} units apart on the sheet`);
   }
-  check(fs.readdirSync(path.join(ROOT, 'pieces')).filter((file) => file.endsWith('.html')).length === pieces.length + 1, 'pieces/: a page that is not in the list of plate.js');
+}
+
+// What is published besides the pages themselves: old addresses lead to where their pages have gone, a sticker is phy's alone, and the only pictures of the others are of all of them.
+if (present.includes('phy')) {
+  const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8'), HOME = { goes_up: '../films.html#goes_up', relay: '../films.html#relay', other_end: '../films.html', ruled_sea: '../#sea', disc: '../phy.html#disc', stage: '../#phy', desk: '../#phy', stave: '../', friends_round: '../', index: '../' };
+  check(fs.readdirSync(path.join(ROOT, 'pieces')).filter((file) => file.endsWith('.html')).map((file) => file.slice(0, -5)).sort().join() === Object.keys(HOME).sort().join(), 'pieces/: an old address is missing, or there is a new one');
+  for (const [name, to] of Object.entries(HOME)) {
+    const stub = read(`pieces/${name}.html`), [, file, hash] = to.match(/^\.\.\/([^#]*)#?(.*)$/);
+    check(stub.includes(`location.replace('${to}')`) && stub.includes(`content="0; url=${to}"`) && stub.includes(`<a href="${to}">`), `pieces/${name}.html does not lead to ${to}`);
+    check(!hash || hash === 'sea' || PF.cast.order.includes(hash) || read(file).includes(`id="${hash}"`), `pieces/${name}.html: ${to} is not there`);
+  }
+  check(read('pieces/sticker.js').includes("PF.STICKERS = ['phy'];"), 'sticker.js: a sticker of somebody other than phy');
+  check(fs.readdirSync(path.join(ROOT, 'posters')).sort().join() === 'tall-dark.webp,tall.webp,wide-dark.webp,wide.webp', 'posters/: something other than the four pictures of everybody');
+  for (const file of fs.readdirSync(path.join(ROOT, 'posters'))) check(fs.statSync(path.join(ROOT, 'posters', file)).size <= 150 * 1024, `posters/${file}: more than 150 KB`);
 }
 
 // English files hold no CJK text (CLAUDE.md, rule 7). Escapes, so that this file holds none either.

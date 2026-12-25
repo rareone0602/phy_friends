@@ -6,15 +6,16 @@
                                                  180 degrees, happy and shy, on paper and on the dark sheet
     python3 tools/render.py close phy            out/scratch/close/<id>.png: seated and standing, large, to work from
     python3 tools/render.py sheets               the whole cast: gallery (light, dark), turnaround, feelings
-    python3 tools/render.py pages                open the site's pages as a reader would, turn a friend, say hi, run
-                                                 the wave, and report what goes wrong
+    python3 tools/render.py pages                open the site's pages as a reader would, turn a friend, say hi, sail to
+                                                 the last page, play the films, and report what goes wrong
     python3 tools/render.py site                 out/site/: the site's pages, whole, on both sheets and on a phone
     python3 tools/render.py signature            lib/style/site/signature.svg, phy for a page without the library
     python3 tools/render.py previews             preview.png and phy-preview.png, the link previews of index.html and phy.html
-    python3 tools/render.py film goes_up         pieces/goes_up.html as out/films/goes_up.mp4 and goes_up_sheet.png; one whose
-                                                 strangers come within 40 units is refused
+    python3 tools/render.py film goes_up         films/goes_up.mp4 and its poster, from pieces/goes_up.js, and out/films/goes_up_sheet.png; one
+                                                 whose strangers come within 40 units is refused
     python3 tools/render.py gaps goes_up         that check alone, in every frame and without the pictures
-    python3 tools/render.py crossing             pieces/ruled_sea/crossing.mp4 and its poster, the game on the page of all the pieces
+    python3 tools/render.py bundle               bundle.js, every script of the pages in one file, and the names in index.html, from cast.js
+    python3 tools/render.py posters              posters/: everybody at rest on the sheet, for the moment before they are drawn live
     python3 tools/render.py --test               every check (tools/test.js, then the pages in Chrome)
 
 portrait and strip take every friend with a spec when none is named, and --transparent leaves the paper out.
@@ -23,9 +24,9 @@ Chrome comes from $CHROME.
 import argparse
 import io
 import json
+import re
 import subprocess
 import sys
-from functools import partial
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -119,20 +120,19 @@ def sheets():
         save(OUT / 'sheets' / 'gallery_dark.png', stage.shoot(f'gallery({json.dumps(ids)})'))
 
 
-# The site's pages, each with a friend on it to turn by hand and the live region that tells what a hi was. On the gallery
-# nobody is turned by hand: there the friends are in a wave.
+# The site's pages, light, dark, on a phone and for a reader who asks for less motion.
 MODES = {'light': ((1440, 900), {}), 'dark': ((1440, 900), {'prefers_color_scheme': 'dark'}),
          'phone': ((390, 844), {}), 'reduced': ((1440, 900), {'prefers_reduced_motion': 'reduce'})}
 CHECKS_JS = """(() => {
   const ROOT = '%s/';
-  const missing = (link) => link.startsWith('#') ? link.length > 1 && !document.getElementById(link.slice(1)) : false;
+  const missing = (link) => link.length > 1 && !document.getElementById(link.slice(1)) && !(window.Sheet && (link.startsWith('#sea') || PhyFriends.cast.order.includes(link.slice(1)))); // The sheet goes by the address (pieces/sheet.js).
   return {
     // What the site or the repository's main branch publishes is a file here too.
     local: [...document.querySelectorAll('[href], [src], [property="og:image"]')].map(e => e.getAttribute('href') || e.getAttribute('src') || e.content).filter(link => link && !link.startsWith('#'))
       .map(link => new URL(link, location).href.replace(/^https:\\/\\/(rareone0602\\.github\\.io\\/phy_friends|github\\.com\\/rareone0602\\/phy_friends\\/(tree|blob)\\/main)\\//, ROOT)).filter(link => link.startsWith(ROOT)).map(link => link.slice(ROOT.length)),
     lost: [...document.querySelectorAll('a[href^="#"]')].map(e => e.getAttribute('href')).filter(missing),
     broken: [...document.images].filter(image => image.complete && !image.naturalWidth).map(image => image.getAttribute('src')),
-    absent: document.querySelector('.friends') ? PhyFriends.cast.order.filter(id => PhyFriends.cast.agreed(id, 'gallery') !== !!document.querySelector(`#${id} svg path`)) : [],
+    absent: document.querySelector('.friends') && [...document.querySelectorAll('.friend')].map(e => e.dataset.id).join() !== PhyFriends.cast.order.filter(id => PhyFriends.cast.agreed(id, 'gallery')).join() ? ['the sheet does not hold the cast in its order'] : [],
     wide: document.documentElement.scrollWidth - innerWidth,
   };
 })()""" % ROOT.as_uri()
@@ -148,8 +148,8 @@ def wait(chrome, milliseconds):
     chrome.evaluate(f'new Promise(done => setTimeout(done, {milliseconds}))')
 
 
-def handle(chrome, still, friend):
-    """Turns a friend by hand, lets go of it and says hi. Returns what it did wrong."""
+def handle(chrome, still, friend, keeps=0):
+    """Strokes phy, turns them by hand, lets go, which they answer after `keeps` milliseconds, and says hi. Returns what they did wrong."""
     shape = f"[...document.querySelectorAll('{friend} .pf-figure path')].map(path => path.getAttribute('d'))"
     leave = "document.documentElement.dispatchEvent(new PointerEvent('pointerleave'))"
     changed = lambda a, b: sum(x != y for x, y in zip(a, b)) / len(a)  # noqa: E731  A blink changes a few paths, a turn nearly all.
@@ -171,7 +171,7 @@ def handle(chrome, still, friend):
     held = chrome.evaluate(shape)
     chrome.mouse('mouseReleased', x + 84, y + 35)
     chrome.evaluate(leave)
-    wait(chrome, 3200)
+    wait(chrome, 3200 + keeps)
     back = chrome.evaluate(shape)
     chrome.click(x, y)
     wait(chrome, 200)
@@ -190,175 +190,162 @@ def handle(chrome, still, friend):
     return problems
 
 
-def wave(chrome, still):
-    """Points at a friend on the gallery, clicks it and focuses another. Returns what the wave did wrong."""
-    crest = "document.querySelector('[data-crest]')?.parentElement.id"
-    raised = "document.querySelector('#jiaoyue svg').style.transform"
-    told = "document.querySelector('.announcer').textContent"
-    x, y = chrome.evaluate("(() => { const e = document.querySelector('#jiaoyue .rig'); e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()")
-    wait(chrome, 200)  # Without a pointer the wave goes where the page is scrolled to.
-    first = chrome.evaluate(crest)
-    chrome.mouse('mouseMoved', x, y, button='none')
-    wait(chrome, 2600)
-    problems = []
-    if still:
-        if chrome.evaluate(crest) != first or first != 'phy' or chrome.evaluate(raised):
-            problems.append('the wave moves, though the reader asks for less motion')
-    elif chrome.evaluate(crest) != 'jiaoyue' or not chrome.evaluate(raised):
-        problems.append(f'the wave is at {chrome.evaluate(crest)} when jiaoyue is pointed at')
-    chrome.click(x, y)
-    wait(chrome, 900)
-    wanted = 'jiaoyue smiles.' if still else 'the wave goes round from jiaoyue.'
-    if chrome.evaluate(told) != wanted:
-        problems.append(f'a click is told as {chrome.evaluate(told)!r}')
-    if not still:
-        if chrome.evaluate(crest) == 'jiaoyue':
-            problems.append('a click does not send the wave round')
-        wait(chrome, 6000)
-        if chrome.evaluate(crest) != 'jiaoyue':
-            problems.append(f'the wave goes round and stops at {chrome.evaluate(crest)}')
-        chrome.key('Tab', 'Tab')  # From the friend to its credit, and on to the next friend.
-        chrome.key('Tab', 'Tab')
-        wait(chrome, 1600)
-        if chrome.evaluate(crest) != 'claude':
-            problems.append(f'the wave is at {chrome.evaluate(crest)} when Claude has the focus')
-    return problems
-
-
-SHAPE = "[...document.querySelectorAll('%s path')].map(path => path.getAttribute('d')).join() + document.querySelector('%s svg').style.transform"  # The disc is turned whole.
 POLES_JS = """(async () => {
-  const { quat, dot } = PhyFriends.space, plate = document.querySelector('.plate'), views = Object.fromEntries([...document.querySelectorAll('.views button')].map((b) => [b.textContent, b])), wrong = [];
-  if (!plate.turned) return wrong;
-  const wait = (ms) => new Promise((done) => setTimeout(done, ms)), box = plate.getBoundingClientRect(), middle = [box.x + box.width / 2, box.y + box.height / 2], between = (a, b) => Math.hypot(...quat.log(quat.mul(b, quat.back(a)))), by = 200 / Math.min(plate.clientWidth, 700);
-  const send = (type, x, y, t) => plate.dispatchEvent(Object.assign(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, bubbles: true }), {})), whole = () => ![...plate.querySelectorAll('[transform], path')].some((e) => /NaN|Infinity/.test(e.getAttribute('transform') + e.getAttribute('d')));
-  plate.setPointerCapture = () => {};
-  for (const pole of ['overhead', 'underneath']) {
-    views[pole].click(); await wait(1600);
-    const up = pole === 'overhead' ? 1 : -1;
-    for (const [dx, dy] of [[5, 0], [0, 5 * up], [4, 3], [-5, 0]]) { // Every way, right over the pole and on: each step turns it as far, about the same axis.
-      send('pointerdown', ...middle);
-      let was = plate.turned(), at = [...middle];
-      for (let i = 0; i < 90; i++) {
-        at = [at[0] + dx, at[1] + dy]; send('pointermove', ...at);
-        const now = plate.turned(), far = between(was, now), axis = quat.log(quat.mul(now, quat.back(was)));
-        if (Math.abs(far - 5 * by) > 0.01 || dot(axis, [-dy, dx, 0]) < 0.999 * far * 5) wrong.push(`a drag of ${dx}, ${dy} from ${pole} turns it ${far.toFixed(2)} degrees in place of ${(5 * by).toFixed(2)}`);
-        was = now;
-        if (i % 9 === 8) { await wait(20); if (!whole()) wrong.push(`it is not drawn after ${i} steps from ${pole}`); }
-      }
-      await wait(100); send('pointerup', ...at);
+  const { quat, dot } = PhyFriends.space, { friend } = Sheet.shown, rig = document.querySelector('.near .rig'), box = rig.getBoundingClientRect(), middle = [box.x + box.width / 2, box.y + box.height / 2], wrong = [];
+  const between = (a, b) => Math.hypot(...quat.log(quat.mul(b, quat.back(a)))), rest = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const send = (type, x, y) => rig.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, buttons: 1, bubbles: true })), whole = () => ![...rig.querySelectorAll('path')].some((e) => /NaN|Infinity/.test(e.getAttribute('d')));
+  rig.setPointerCapture = () => {};
+  for (const pole of [90, -90, 180]) for (const [dx, dy] of [[5, 0], [0, 5], [4, -3]]) { // Every way, right over a pole and on: each step turns it as far, about the same axis.
+    send('pointerdown', ...middle); send('pointermove', middle[0] + 8, middle[1]); friend.q = quat.from({ pitch: pole }); let was = friend.q, at = [middle[0] + 8, middle[1]];
+    for (let i = 0; i < 90; i++) {
+      at = [at[0] + dx, at[1] + dy]; send('pointermove', ...at);
+      const far = between(was, friend.q), axis = quat.log(quat.mul(friend.q, quat.back(was)));
+      if (Math.abs(far - 4.5) > 0.01 || Math.abs(dot(axis, [-dy, dx, 0])) < 0.999 * far * 5) wrong.push(`a drag of ${dx}, ${dy} from a pitch of ${pole} turns it ${far.toFixed(2)} degrees in place of 4.50`);
+      was = friend.q;
+      if (i % 30 === 29) { await rest(); if (!whole()) wrong.push(`it is not drawn after ${i} steps from a pitch of ${pole}`); }
     }
+    send('pointerup', ...at);
   }
+  friend.q = [1, 0, 0, 0]; friend.spin = [0, 0, 0];
   return [...new Set(wrong)].slice(0, 4);
 })()"""
+FRAMES_JS = "(async () => { let n = 0; const ask = requestAnimationFrame; window.requestAnimationFrame = (f) => { n++; return ask(f); }; await new Promise((done) => setTimeout(done, %d)); window.requestAnimationFrame = ask; return n; })()"
 
 
-def play(chrome, still):
-    """Plays a piece on its own page and stops it, and drags one that is looked round over both of its poles. Returns what it did wrong."""
-    shape = SHAPE.replace('%s', '.plate')
-    press = "document.querySelector('.play').click()"
-    chrome.evaluate('film.ready.then(() => 0)')
-    was = chrome.evaluate(shape)
-    chrome.evaluate(press)
-    ran = []
-    for _ in range(2):  # The disc looks the same after a whole turn.
-        wait(chrome, 600)
-        ran.append(chrome.evaluate(shape) != was)
-    problems = [] if any(ran) else ['it does not run when it is asked to']
-    chrome.evaluate(press)
-    wait(chrome, 2800)  # A camera in the reader's hand comes to rest, and whoever was in the air has landed.
-    was = chrome.evaluate(shape)
-    wait(chrome, 400)
-    if still and chrome.evaluate(shape) != was:
-        problems.append('it does not stop when it is told to')
-    return problems + chrome.evaluate(POLES_JS)
-
-
-def browse(chrome, still):
-    """Reads down the page of all the pieces, points at each and leaves it. Returns what they did wrong."""
+def sheet(chrome, still):
+    """Reads the sheet: everybody comes alive and then costs nothing, a rule rings, phy comes up close and goes back. Returns what went wrong."""
     problems = []
-    names = chrome.evaluate("[...document.querySelectorAll('[data-piece]')].map(sheet => sheet.dataset.piece)")
-    for name in names:
-        shape = SHAPE.replace('%s', f'[data-piece={name}]')
-        x, y = chrome.evaluate(f"(() => {{ const e = document.querySelector('[data-piece={name}]'); e.scrollIntoView({{ block: 'center' }}); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }})()")
-        wait(chrome, 900)
-        rest = chrome.evaluate(shape)
-        if not rest:
-            problems.append(f'{name} is not drawn')
-        chrome.mouse('mouseMoved', x, y, button='none')
-        ran = False
-        for _ in range(5):  # It may be standing at its end, for a second.
-            wait(chrome, 300)
-            ran = chrome.evaluate(shape) != rest
-            if ran:
-                break
-        chrome.mouse('mouseMoved', 2, 2, button='none')
-        wait(chrome, 100)
-        left = chrome.evaluate(shape)
-        wait(chrome, 300)
-        if ran == still:
-            problems.append(f'{name} runs, though the reader asks for less motion' if still else f'{name} does not run when it is pointed at')
-        if chrome.evaluate(shape) != left:
-            problems.append(f'{name} runs on when it is left')
+    chrome.evaluate("Sheet.begun.then(async () => { for (let n = 0; n < 150 && (Sheet.busy || Sheet.strings.size); n++) await new Promise((done) => setTimeout(done, 100)); })")
+    blank = chrome.evaluate("Sheet.crowd.filter(({ canvas }) => !canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((v) => v)).map(({ id }) => id)")
+    problems += [f'{i} is not drawn' for i in blank]
+    if (frames := min(chrome.evaluate(FRAMES_JS % 700) for _ in range(3))) > 2:  # A blink takes two, now and then.
+        problems.append(f'{frames} frames are asked for in 0.7 s, though nothing moves')
+    rang = chrome.evaluate("(async () => { Sheet.pluck(Sheet.size.first, 300, 1); const n = Sheet.strings.size; await new Promise((done) => setTimeout(done, 2600)); return [n, Sheet.strings.size]; })()")
+    if rang != ([0, 0] if still else [1, 0]):
+        problems.append(f'a rule that is plucked rings {rang[0]} strings, and {rang[1]} after it has died away')
+    small = chrome.evaluate("innerWidth > 720 ? [] : [...document.querySelectorAll('.rig, .owner, nav a, .boat')].filter((e) => e.offsetParent).map((e) => [e, e.getBoundingClientRect(), parseFloat(getComputedStyle(e, '::after').height) || 0]).filter(([, b, h]) => b.width < 44 || Math.max(b.height, h) < 44).map(([e, b]) => `${e.className || e.textContent} (${Math.round(b.width)} x ${Math.round(b.height)})`)")
+    problems += [f'{what} is less than 44 px to the finger' for what in sorted(set(small))]
+    chrome.click(*chrome.evaluate("(() => { const e = document.querySelector('[data-id=phy] .rig'); e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height * 0.6]; })()"))
+    wait(chrome, 1800)
+    if chrome.evaluate("[location.hash, document.querySelector('.near').hidden, document.querySelector('.near .sticker').hidden].join()") != '#phy,false,false':
+        return [*problems, 'phy does not come up close']
+    problems += handle(chrome, still, '.near .rig', 2500)
+    if not still:
+        problems += chrome.evaluate(POLES_JS)
+    chrome.evaluate("document.querySelector('.near .how').click()")
+    wait(chrome, 300)
+    if not chrome.evaluate("document.querySelectorAll('.near .pf-construction *').length"):
+        problems.append('the workings are not shown')
+    chrome.key('Escape', 'Escape')
+    wait(chrome, 1200)
+    if chrome.evaluate("[location.hash, document.querySelector('.near').hidden, Sheet.now.at].join()") != ',true,sheet':
+        problems.append('Escape does not lead back to the sheet')
     return problems
 
 
-ASHORE_JS = """(() => {
-  const { boats, captain } = voyage, order = PhyFriends.cast.order, middle = (e) => { const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.bottom]; };
-  boats.forEach((b, i) => { b.met = 0; if (b !== captain) voyage.berth(b, captain.x + 14 * (i % 7 - 3), captain.z - 20 - 14 * Math.floor(i / 7)); });
-  Object.assign(voyage, { mode: 'dawn', since: 6.3, lit: 20 });
-  for (let i = 0; i < 600 && voyage.mode !== 'sheet'; i++) voyage.step(1 / 60);
-  voyage.draw(1 / 60, 21);
-  const rows = (places, { across }) => places.every(([x, y], n) => !n || (n % across ? x > places[n - 1][0] : y > places[n - across][1] && x < places[n - 1][0]));
-  const named = [...document.querySelectorAll('#sheet li')], ids = (list) => list.join(' ') === order.join(' ');
-  return {
-    boats: ids(boats.slice().sort((a, b) => a.rule - b.rule).map(({ id }) => id)) && rows(order.map((id) => { const b = boats.find((b) => b.id === id); return voyage.project([b.x, 0, b.z]); }), voyage.last),
-    names: ids(named.map((li) => li.querySelector('button').dataset.id)) && rows(named.map(middle), voyage.last) && named.every((li, n) => li.querySelector('b').textContent === PhyFriends.cast.friends[order[n]].name),
-    rules: [...voyage.ownHands].every((hand, n) => hand === voyage.inks[order[n]].hand),
-  };
+VOYAGE_JS = """(async () => {
+  const { voyage } = film, { across } = Sheet.size, wrong = new Set(), at = (b) => voyage.project([b.x, b.y, b.z]), modes = [];
+  const ordered = () => { const p = voyage.boats.map(at); return p.every(([x, y], n) => (n % across === 0 || x > p[n - 1][0]) && (n < across || y > p[n - across][1])); };
+  if (voyage.boats.map(({ id }) => id).join() !== PhyFriends.cast.order.join()) wrong.add('the fleet is not the cast in its order');
+  voyage.sea.ripples.step = () => {}; // They change nothing but the look of the water, and take a machine without a graphics card half a minute.
+  for (let i = 0; i < 260 * 60 && voyage.mode !== 'sheet'; i++) { // Whoever was met last has ten seconds of the crest to come up to their place.
+    Sheet.helm.step(1 / 60); voyage.camera(1 / 60);
+    if (voyage.mode !== modes.at(-1)) modes.push(voyage.mode);
+    if (i % 15 === 0 && ((voyage.mode === 'crest' && voyage.since > 10.5) || voyage.mode === 'dawn') && !ordered()) wrong.add(`somebody is out of the order of the cast ${voyage.since.toFixed(1)} s into the ${voyage.mode}`);
+  }
+  if (modes.join() !== 'push,sea,crest,dawn,sheet') wrong.add(`the voyage goes ${modes.join()}`);
+  if (voyage.met !== undefined && voyage.boats.some((b) => b.met === null)) wrong.add('somebody is not met');
+  await new Promise((done) => setTimeout(done, 1500));
+  if (Sheet.now.at !== 'sheet' || !document.querySelector('.voyage').hidden) wrong.add('the voyage does not end on the sheet');
+  if (document.querySelectorAll('.friend.met .own').length !== 21) wrong.add('not everybody has a rule of their own at the end');
+  return [...wrong].slice(0, 6);
 })()"""
 
 
-def ashore(chrome, still):
-    """Takes the ruled sea to its last page, where everybody is in the order of the gallery. Returns whatever is not."""
-    wait(chrome, 500)
-    return [f'the {what} of the last page are not in the order of the cast' for what, right in chrome.evaluate(ASHORE_JS).items() if not right]
+def voyage(chrome, still):
+    """Sails from the sheet to the sheet, with nobody at the helm. Everybody floats, glides and lands in the order of the cast. Returns whatever is not so."""
+    chrome.evaluate("Sheet.begun.then(() => { location.hash = 'sea=howdi'; })")
+    chrome.evaluate("(async () => { while (!globalThis.film) await new Promise((done) => setTimeout(done, 50)); })()")
+    return chrome.evaluate(VOYAGE_JS)
 
 
-def turn(selector):
-    return partial(handle, friend=selector)
-
-
-PAGES = {'index.html': wave, 'phy.html': turn('.portrait'), 'style.html': turn('#built'), 'pieces/index.html': browse, 'pieces/ruled_sea.html': ashore,
-         **{f'pieces/{page.name}': play for page in sorted((ROOT / 'pieces').glob('*.html')) if page.stem not in ('index', 'ruled_sea')}}
-
-
-def check(page):
-    """Opens a page from disk as a reader's browser does, light, dark, on a phone and with less motion, and returns what is
-    wrong: errors, links that lead nowhere, a page wider than its window, a friend or a piece that does not answer."""
-    problems = []
-    with HeadlessChrome(1440, 900, reader=True, flags=WEBGL if page == 'pieces/ruled_sea.html' else ()) as chrome:
-        for mode in MODES:
-            set_mode(chrome, mode)
-            found = chrome.visit(page)
-            about = chrome.evaluate(CHECKS_JS)
-            found += [f'{link} is not there' for link in sorted(set(about['local'])) if not (ROOT / unquote(link.split('#')[0].split('?')[0])).exists()]
-            found += [f'{link} is not on the page' for link in about['lost']]
-            found += [f'{image} does not load' for image in about['broken']]
-            found += [f'{i} is drawn without consent, or not drawn' for i in about['absent']]
-            if about['wide'] > 0:
-                found.append(f"the page is {about['wide']} px wider than the window")
-            found += PAGES[page](chrome, still=mode == 'reduced')
-            chrome.evaluate("document.querySelectorAll('.friend button, .workings').forEach(button => button.click())")
-            wait(chrome, 500)
-            problems += [f'{page}, {mode}: {problem}' for problem in found + chrome.take_errors()]
+def card(chrome, still):
+    """phy's page: phy, and the disc, which a button spins, or turns by one drawing for whoever asks for less motion."""
+    problems = handle(chrome, still, '.portrait', 1500)
+    chrome.evaluate("document.querySelector('.disc').scrollIntoView({ block: 'center' })")
+    wait(chrome, 700)
+    was = chrome.evaluate("document.querySelector('.disc')?.getAttribute('aria-valuetext')")
+    chrome.evaluate("document.querySelector('.spin').click()")
+    wait(chrome, 450)
+    if not was or chrome.evaluate("document.querySelector('.disc').getAttribute('aria-valuetext')") == was:
+        problems.append('the disc does not turn')
     return problems
+
+
+def screen(chrome, still):
+    """The films: nothing of them is loaded until one is played, and one plays at a time."""
+    state = "[...document.querySelectorAll('video')].map((film) => [film.preload, film.readyState > 0, film.paused].join())"
+    problems = [] if chrome.evaluate(state) == ['none,false,true'] * 2 else ['a film is loaded before it is asked for']
+    for n, wanted in enumerate(([False, True], [True, False])):
+        chrome.click(*chrome.evaluate(f"(() => {{ const e = document.querySelectorAll('.film video')[{n}]; e.scrollIntoView({{ block: 'center' }}); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 3]; }})()"))
+        wait(chrome, 900)
+        if [film.endswith('true') for film in chrome.evaluate(state)] != wanted or not chrome.evaluate(f"document.querySelectorAll('video')[{n}].currentTime"):
+            problems.append(f'film {n + 1} does not play alone when it is asked to')
+    return problems
+
+
+def guide(chrome, still):
+    """The style guide: phy beside the title, and every still drawn as it comes near, as a picture and not as shapes of the page."""
+    problems = handle(chrome, still, '.portrait')
+    chrome.evaluate("(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) { scrollTo(0, y); await new Promise((done) => setTimeout(done, 40)); } })()")
+    wait(chrome, 400)
+    if bare := chrome.evaluate("[...document.querySelectorAll('[data-still], [data-scene]')].filter((box) => !box.querySelector(':scope > img')?.naturalWidth).length"):
+        problems.append(f'{bare} stills are not drawn')
+    if (paths := chrome.evaluate("document.querySelectorAll('svg path').length")) > 600:
+        problems.append(f'{paths} paths are on the page')
+    return problems
+
+
+PAGES = {'index.html': sheet, 'index.html?film': voyage, 'phy.html': card, 'films.html': screen, 'style.html': guide}
+
+
+def moved():
+    """Whether every old address (pieces/*.html) leads on to a page that opens."""
+    problems = []
+    with HeadlessChrome(1440, 900, reader=True) as chrome:
+        for stub in sorted((ROOT / 'pieces').glob('*.html')):
+            to = re.search(r"location\.replace\('\.\./([^']*)'\)", stub.read_text()).group(1)
+            chrome.visit(f'pieces/{stub.name}')
+            wait(chrome, 400)
+            if not chrome.evaluate(f"location.href.endsWith({json.dumps('/' + to)}) && document.title !== 'moved'"):
+                problems.append(f"pieces/{stub.name} leads to {chrome.evaluate('location.href')}")
+    return problems
+
+
+def check(page, mode):
+    """Opens a page from disk as a reader's browser does, light, dark, on a phone or with less motion, and returns what is
+    wrong: errors, links that lead nowhere, a page wider than its window, somebody or something on it that does not answer."""
+    path, _, query = page.partition('?')
+    with HeadlessChrome(1440, 900, reader=True, flags=WEBGL if query else ()) as chrome:
+        set_mode(chrome, mode)
+        found = chrome.visit(path, query)
+        about = chrome.evaluate(CHECKS_JS)
+        found += [f'{link} is not there' for link in sorted(set(about['local'])) if not (ROOT / unquote(link.split('#')[0].split('?')[0])).exists()]
+        found += [f'{link} is not on the page' for link in about['lost']]
+        found += [f'{image} does not load' for image in about['broken']]
+        found += about['absent']
+        if about['wide'] > 0:
+            found.append(f"the page is {about['wide']} px wider than the window")
+        found += PAGES[page](chrome, still=mode == 'reduced')
+        return [f'{page}, {mode}: {problem}' for problem in found + chrome.take_errors()]
 
 
 def pages():
     """What is wrong with the site's pages, each checked in a Chrome of its own, four at a time."""
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor(4) as pool:
-        return [problem for problems in pool.map(check, PAGES) for problem in problems]
+        jobs = [pool.submit(check, page, mode) for page in sorted(PAGES, key=lambda page: '?' not in page) for mode in MODES] + [pool.submit(moved)]  # The longest first.
+        return [problem for job in jobs for problem in job.result()]
 
 
 def site():
@@ -366,7 +353,7 @@ def site():
     from PIL import Image
     shots = {'index_light': ('index.html', 'light'), 'index_dark': ('index.html', 'dark'), 'index_mobile': ('index.html', 'phone'),
              'phy_light': ('phy.html', 'light'), 'phy_dark': ('phy.html', 'dark'), 'phy_mobile': ('phy.html', 'phone'),
-             'pieces_light': ('pieces/index.html', 'light'), 'pieces_dark': ('pieces/index.html', 'dark'), 'pieces_mobile': ('pieces/index.html', 'phone'),
+             'films_light': ('films.html', 'light'), 'films_dark': ('films.html', 'dark'), 'films_mobile': ('films.html', 'phone'),
              'style_light': ('style.html', 'light'), 'style_dark': ('style.html', 'dark'), 'style_mobile': ('style.html', 'phone')}
     # A mouse for the desktop, so that the notes are worded for one: headless Chrome has none.
     mouse = ('--blink-settings=availableHoverTypes=2,primaryHoverType=2,availablePointerTypes=4,primaryPointerType=4',)
@@ -379,6 +366,7 @@ def site():
                 errors = chrome.visit(page)
                 if errors:
                     raise SystemExit(f'{page}: ' + '\n'.join(errors))
+                chrome.evaluate('globalThis.Sheet?.begun.then(() => 0)')
                 width, height = MODES[mode][0][0], chrome.evaluate('document.documentElement.scrollHeight')
                 # What is drawn as it comes into view is drawn first, by reading down the page.
                 chrome.evaluate('(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) {'
@@ -388,11 +376,65 @@ def site():
                 for top in range(0, height, length):
                     chrome.set_viewport(width, min(length, height - top))
                     chrome.evaluate(f'scrollTo(0, {top})')
-                    wait(chrome, 4000 if page == 'index.html' else 900)  # The whole gallery comes into view at once, and the wave runs to its middle.
+                    wait(chrome, 900)
                     whole.paste(Image.open(io.BytesIO(chrome.screenshot())).convert('RGB'), (0, top))
                 data = io.BytesIO()
                 whole.save(data, 'PNG')
                 save(OUT / 'site' / f'{name}.png', data.getvalue())
+
+
+def scripts():
+    """Every script of the published pages, in the order in which they run. load.js says which are the library's."""
+    names = re.search(r"const parts = \[(.*?)\]", (ROOT / 'lib/fwiends/load.js').read_text()).group(1).replace("'", '').split(', ')
+    sea = [f'ruled_sea/{name}' for name in ('gl', 'sea', 'crew', 'weather', 'fleet', 'sound', 'voyage', 'helm')]
+    return ['lib/style/site/graphite.js', *[f'lib/fwiends/src/{name}.js' for name in names], 'lib/fwiends/characters/cast.js', *[f'lib/fwiends/characters/{i}/{i}.js' for i in specs()], 'lib/fwiends/props.js',
+            *[f'pieces/{name}.js' for name in (*sea, 'sticker', 'disc', 'sheet')]]
+
+
+def bundled():
+    """What bundle.js and index.html are to say, from the scripts and the cast: { path: text }."""
+    cast = json.loads(subprocess.check_output(['node', '-e', f"globalThis.PhyFriends = {{ cast: {{ define: (c) => console.log(JSON.stringify(c)) }} }}; require({json.dumps(str(CHARACTERS / 'cast.js'))})"]))
+    rows = []
+    for i, friend in cast['friends'].items():
+        if 'gallery' in friend['agreed'] and (CHARACTERS / i / f'{i}.js').is_file():
+            name, species, credit, mark = friend['name'], friend['species'], friend['credit'], ' data-host' if i == cast['host'] else ''
+            rows.append(f'      <li class="friend" data-id="{i}"{mark}><a class="rig" href="#{i}" aria-label="{name}, up close" draggable="false"></a><a class="owner" href="{credit["href"]}"><b class="hand">{name}</b><span class="species">{species}</span><span>{credit["handle"]}</span></a></li>\n')
+    page = (ROOT / 'index.html').read_text()
+    head, tail = page.index('-->\n', page.index('<!-- cast')) + 4, page.index('<!-- /cast -->')
+    banner = '/* Every script of the pages in one file, so that a phone asks once: python3 tools/render.py bundle writes it, and nobody edits it. */\n'
+    return {'index.html': page[:head] + ''.join(rows) + page[tail:], 'bundle.js': banner + ''.join(f'\n// {path}\n{(ROOT / path).read_text()}' for path in scripts())}
+
+
+def bundle():
+    for name, text in bundled().items():
+        (ROOT / name).write_text(text)
+        print(f'{name}  {len(text.encode()) // 1024} KB')
+
+
+POSTERS = {'wide': ((1440, 900), 1.5), 'tall': ((390, 844), 2.5)}  # The window each is shot in, and the pixels to one of its own.
+
+
+def posters():
+    """posters/: everybody at rest on the sheet, without its words, for the moment before they are drawn live. They are pictures of the whole group alone."""
+    from PIL import Image
+    for shape, (size, dots) in POSTERS.items():
+        for sheet in ('light', 'dark'):
+            with HeadlessChrome(*size, reader=True) as chrome:
+                chrome.media(prefers_color_scheme=sheet, prefers_reduced_motion='reduce')
+                chrome.set_viewport(*size, dots)
+                chrome.visit('index.html')  # Which looks for the poster that this makes.
+                x, y, w, h = chrome.evaluate("""(async () => { await Sheet.drawn; document.head.insertAdjacentHTML('beforeend', '<style>.sheet :is(h1, nav, footer, .owner) { visibility: hidden } .live .poster { display: block; visibility: hidden }</style>');
+                  await new Promise(done => setTimeout(done, 300)); const b = document.querySelector('.poster').getBoundingClientRect(); return [b.x, b.y + scrollY, b.width, b.height]; })()""")
+                chrome.set_viewport(size[0], max(size[1], int(y + h) + 1), dots)
+                wait(chrome, 900)
+                whole = Image.open(io.BytesIO(chrome.screenshot())).convert('RGB').crop([round(v * dots) for v in (x, y, x + w, y + h)])
+                path = ROOT / 'posters' / f"{shape}{'-dark' if sheet == 'dark' else ''}.webp"
+                path.parent.mkdir(exist_ok=True)
+                whole.save(path, 'WEBP', quality=POSTER_QUALITY, method=6)
+                print(f'{path.relative_to(ROOT)}  {whole.width} x {whole.height}  {path.stat().st_size // 1024} KB')
+
+
+POSTER_QUALITY = 74
 
 
 def signature():
@@ -462,13 +504,13 @@ GAP = """(far) => {
 ROOM = 40  # Head units of paper that strangers keep between them (FWIENDS.md).
 
 
-def shoot_film(page, part, workers, pictures=True):
+def shoot_film(name, part, workers, pictures=True):
     """Every `workers`-th frame of a film from `part` on, in a Chrome of its own: its pictures, and the gap between strangers."""
     with HeadlessChrome(1280, 720) as chrome:
-        errors = chrome.visit(page, 'film')
+        errors = chrome.visit('tools/film.html', f'piece={name}')
         if errors:
             return {}, {}, None, errors
-        about = chrome.evaluate('film.ready.then(() => ({ n: Math.round(film.duration * film.fps), fps: film.fps, size: film.size, keys: film.keys, part: film.part || "beat", scene: Boolean(film.scene) }))')
+        about = chrome.evaluate('film.ready.then(() => ({ n: Math.round(film.duration * film.fps), fps: film.fps, size: film.size, keys: film.keys, part: film.part || "beat", rest: film.rest, scene: Boolean(film.scene) }))')
         chrome.set_viewport(*about['size'])
         shots, gaps = {}, {}
         for i in range(part, about['n'], workers):
@@ -481,27 +523,27 @@ def shoot_film(page, part, workers, pictures=True):
         return shots, gaps, about, chrome.take_errors()
 
 
-def in_parts(page, workers=4, pictures=True):
+def in_parts(name, workers=4, pictures=True):
     """Goes through a film in several Chromes at once, and stops at what the page reports."""
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor(workers) as pool:
-        parts = list(pool.map(shoot_film, [page] * workers, range(workers), [workers] * workers, [pictures] * workers))
+        parts = list(pool.map(shoot_film, [name] * workers, range(workers), [workers] * workers, [pictures] * workers))
     errors = sorted({e for *_, found in parts for e in found})
     if errors:
-        raise SystemExit(f'{page}: ' + '\n'.join(errors[:8]))
+        raise SystemExit(f'{name}: ' + '\n'.join(errors[:8]))
     return parts
 
 
-def strangers(page, parts):
+def strangers(name, parts):
     """Prints the least room that the strangers of a film keep, and each stretch in which it is too little. Returns whether it never is."""
     about, gaps = parts[0][2], {i: gap for _, found, _, _ in parts for i, gap in found.items()}
     if not about['scene']:
-        print(f'{page}: its film offers no scene, so the room between strangers was not measured')
+        print(f'{name}: its film offers no scene, so the room between strangers was not measured')
         return True
     if len(gaps) != about['n']:
-        raise SystemExit(f'{page}: only {len(gaps)} of {about["n"]} frames were measured')
+        raise SystemExit(f'{name}: only {len(gaps)} of {about["n"]} frames were measured')
     at = min(gaps, key=lambda i: gaps[i]['gap'])
-    print(f'{page}: strangers keep {gaps[at]["gap"]:.1f} units or more in all {len(gaps)} frames' + (f' ({gaps[at]["pair"]}, {at / about["fps"]:.2f} s)' if gaps[at]['pair'] else ''))
+    print(f'{name}: strangers keep {gaps[at]["gap"]:.1f} units or more in all {len(gaps)} frames' + (f' ({gaps[at]["pair"]}, {at / about["fps"]:.2f} s)' if gaps[at]['pair'] else ''))
     runs = []
     for i in sorted(i for i in gaps if gaps[i]['gap'] < ROOM):
         if runs and runs[-1][-1] == i - 1 and gaps[i]['pair'] == gaps[i - 1]['pair']:
@@ -514,82 +556,39 @@ def strangers(page, parts):
 
 
 def film(name, workers=4):
-    """Shoots a piece whose page offers `film` = { duration, fps, size, keys, part, ready, seek(t), scene }, and a sheet of its key frames.
-    `keys` are [seconds, label] and `part` is what a label counts, "beat" unless given. One that offers its `scene` is refused
-    if its strangers come too close."""
+    """films/<name>.mp4 and its poster, shot from a piece that offers `film` = { duration, fps, size, rest, keys, part, ready, seek(t), scene } (pieces/plate.js), and
+    out/films/<name>_sheet.png, its key frames. `keys` are [seconds, label] and `part` is what a label counts, "beat" unless given. One that offers its `scene` is
+    refused if its strangers come too close."""
     from PIL import Image, ImageDraw, ImageFont
 
-    page, films = f'pieces/{name}.html', OUT / 'films'
-    parts = in_parts(page, workers)
-    if not strangers(page, parts):
-        raise SystemExit(f'{page}: strangers keep {ROOM} units of paper between them (FWIENDS.md), so nothing was written')
+    films = ROOT / 'films'
+    parts = in_parts(name, workers)
+    if not strangers(name, parts):
+        raise SystemExit(f'{name}: strangers keep {ROOM} units of paper between them (FWIENDS.md), so nothing was written')
     about, shots = parts[0][2], {i: data for part, *_ in parts for i, data in part.items()}
-    films.mkdir(parents=True, exist_ok=True)
+    at = lambda t: Image.open(io.BytesIO(shots[min(about['n'] - 1, round(t * about['fps']))])).convert('RGB')
+    films.mkdir(exist_ok=True)
     encode = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'png', '-framerate', str(about['fps']), '-i', '-',
                                '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709',
-                               '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-movflags', '+faststart', str(films / f'{name}.mp4')], stdin=subprocess.PIPE)
+                               '-c:v', 'libx264', '-crf', '25', '-preset', 'veryslow', '-tune', 'animation', '-movflags', '+faststart', str(films / f'{name}.mp4')], stdin=subprocess.PIPE)
     for i in range(about['n']):
         encode.stdin.write(shots[i])
     encode.stdin.close()
     if encode.wait():
         raise SystemExit('ffmpeg failed')
-    print((films / f'{name}.mp4').relative_to(ROOT))
+    at(about['rest']).save(films / f'{name}.jpg', quality=82, optimize=True, progressive=True)
+    for kind in ('mp4', 'jpg'):
+        print(f'films/{name}.{kind}  {(films / f"{name}.{kind}").stat().st_size // 1024} KB')
     width, height, columns, foot = 640, round(640 * about['size'][1] / about['size'][0]), 4, 34
     sheet = Image.new('RGB', (width * columns, (height + foot) * -(-len(about['keys']) // columns)), '#fbf9f3')
     pen, face = ImageDraw.Draw(sheet), ImageFont.load_default(20)
     for k, (t, label) in enumerate(about['keys']):
         x, y = k % columns * width, k // columns * (height + foot)
-        sheet.paste(Image.open(io.BytesIO(shots[min(about['n'] - 1, round(t * about['fps']))])).convert('RGB').resize((width, height), Image.LANCZOS), (x, y))
+        sheet.paste(at(t).resize((width, height), Image.LANCZOS), (x, y))
         pen.text((x + 12, y + height + 4), f'{t:.2f} s   {about["part"]} {label}', fill='#4a4550', font=face)
     data = io.BytesIO()
     sheet.save(data, 'PNG')
-    save(films / f'{name}_sheet.png', data.getvalue())
-
-
-CROSSING = [[(0.3, 4.6), (9.5, 13.0), (55.6, 60.4)], [(102.6, 108.6)]]  # Seconds of the voyage: the page goes to sea, the weather, some of the lights, and all of them.
-SIZE, STILL = (1264, 416), (55.6, 2.9)  # Of the picture on pieces/index.html; and its poster, as a passage and the seconds into it.
-
-
-def sail(passages, fps=24):
-    """The frames of some passages of the ruled sea, which sails itself, so whatever comes before them has to be sailed as well."""
-    with HeadlessChrome(*SIZE, flags=WEBGL) as chrome:
-        errors = chrome.visit('pieces/ruled_sea.html', 'film')
-        if errors:
-            raise SystemExit('\n'.join(errors))
-        chrome.evaluate("film.ready.then(() => { document.head.append(Object.assign(document.createElement('style'), { textContent: '#corner, #said { display: none; }' })); film.voyage.cast(); film.voyage.drive = true; })")
-        shots = {}
-        for start, end in passages:
-            for i in range(round((end - start) * fps)):
-                chrome.evaluate(f'film.seek({start + i / fps}) && 0')
-                shots.setdefault(start, []).append(chrome.screenshot())
-        return shots
-
-
-def crossing(fps=24, fade=0.5):
-    """pieces/ruled_sea/crossing.mp4 and its poster: passages of a voyage, each faded into the next."""
-    import tempfile
-    from concurrent.futures import ProcessPoolExecutor
-    from PIL import Image
-    with ProcessPoolExecutor(len(CROSSING)) as pool:
-        shots = {start: frames for found in pool.map(sail, CROSSING) for start, frames in found.items()}
-    out = ROOT / 'pieces' / 'ruled_sea'
-    start, after = STILL
-    Image.open(io.BytesIO(shots[start][round(after * fps)])).convert('RGB').save(out / 'crossing.jpg', quality=86, optimize=True, progressive=True)
-    with tempfile.TemporaryDirectory() as work:
-        inputs, chain, last, long = [], [], '0:v', 0
-        for n, frames in enumerate(shots.values()):
-            for i, frame in enumerate(frames):
-                Path(work, f'{n}_{i:04}.png').write_bytes(frame)
-            inputs += ['-framerate', str(fps), '-i', f'{work}/{n}_%04d.png']
-            if n:
-                chain.append(f'[{last}][{n}:v]xfade=transition=fade:duration={fade}:offset={long - fade:.3f}[x{n}]')
-                last, long = f'x{n}', long - fade
-            long += len(frames) / fps
-        chain.append(f'[{last}]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[out]')
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *inputs, '-filter_complex', ';'.join(chain), '-map', '[out]', '-c:v', 'libx264', '-crf', '30', '-preset', 'slow',
-                        '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', str(out / 'crossing.mp4')], check=True)
-    for name in ('crossing.jpg', 'crossing.mp4'):
-        print(f'{(out / name).relative_to(ROOT)}  {(out / name).stat().st_size // 1024} KB')
+    save(OUT / 'films' / f'{name}_sheet.png', data.getvalue())
 
 
 def test():
@@ -603,7 +602,8 @@ def test():
             print(said, end='')
     if not failed:
         print(f'{checks} checks passed for {len(ids)} friends')
-    problems = pages()
+    stale = [name for name, text in bundled().items() if (ROOT / name).read_text() != text]
+    problems = [f'{name} is not what its sources say: python3 tools/render.py bundle' for name in stale] + pages()
     print('\n'.join(problems) or f"{', '.join(PAGES)}: 0 errors in {', '.join(MODES)}")
     failed = failed or bool(problems)
     return int(bool(failed))
@@ -611,7 +611,7 @@ def test():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', nargs='?', choices=['portrait', 'strip', 'close', 'sheets', 'pages', 'site', 'signature', 'previews', 'film', 'gaps', 'crossing'])
+    parser.add_argument('command', nargs='?', choices=['portrait', 'strip', 'close', 'sheets', 'pages', 'site', 'signature', 'previews', 'bundle', 'posters', 'film', 'gaps'])
     parser.add_argument('ids', nargs='*')
     parser.add_argument('--transparent', action='store_true')
     parser.add_argument('--test', action='store_true')
@@ -632,6 +632,10 @@ def main():
         signature()
     elif args.command == 'previews':
         previews()
+    elif args.command == 'bundle':
+        bundle()
+    elif args.command == 'posters':
+        posters()
     elif args.command == 'pages':
         problems = pages()
         print('\n'.join(problems) or '0 errors')
@@ -640,9 +644,7 @@ def main():
         for name in args.ids:
             film(name)
     elif args.command == 'gaps':
-        return int(not all([strangers(page, in_parts(page, pictures=False)) for page in (f'pieces/{name}.html' for name in args.ids)]))
-    elif args.command == 'crossing':
-        crossing()
+        return int(not all([strangers(name, in_parts(name, pictures=False)) for name in args.ids]))
     else:
         parser.print_help()
     return 0
