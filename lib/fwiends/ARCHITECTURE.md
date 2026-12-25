@@ -36,7 +36,7 @@ a page that uses it has a tag for it after that one. Everything up to `cast.js`,
 | `physics.js` | optional, and not in `load.js`: friends with a weight, that can be lifted, dropped, spun and rolled |
 | `scene.js` | several friends on one sheet, each at its depth, with what they hold, and the camera that looks at them |
 | `workings.js` | the construction: a figure's balls, spines and cups as lines, for the blue pencil |
-| `live.js` | looking, blinking, hi, turning by hand |
+| `live.js` | looking, blinking, stroking, nodding off, hi, turning by hand |
 | `wave.js` | a Mexican wave: one leap, shared out along a line of living friends |
 
 `props.js` (a balloon, a cake, a candle, a gramophone, a cup, a stool, a desk, a lamp, books, a pencil) is not among them: a page
@@ -222,7 +222,9 @@ way: any of `shoulder elbow hand hip knee ankle: [x, y, z]` and `foot: { c, r }`
 **extras**: `{ on: 'head' | 'body', name, pair, fill, ... }` and one of
 - a ball, `at: [x, y, z]`, `r: [rx, ry, rz]`, `tilt` (a hat's crown, a pompom, a headphone);
 - a tube, `path`, `r` (a headband, a cord, a bow's tails);
-- a plate, `at` and a `shape` or `points` about it, `face` (degrees outward), `lean`, `thick` (wings, a bow, a brim, a tie);
+- a plate, `at` and a `shape` or `points` about it, `face` (degrees outward), `lean`, `thick` (wings, a bow, a brim, a tie).
+  `thick` is its line, and `deep` is how far it goes from front to back: from the front it draws the same with it or without, and from
+  the side it has an edge, in its shade. What is painted on a deep plate is a plate with a `lift` of half as much, on whichever side faces us;
 - a wrap, `wrap: '<name of a ball>'`, `top`, `hem`, `proud` (a hat's band).
 
 `step` raises an extra over its neighbors, and `key` places one outright among all that is on
@@ -361,8 +363,8 @@ of both sides are given as for `L`.
 | `arms: { L, R }` | a named place (`hold up half cheeks chest`; `hold` is beside the head, with a string in it) or a point `[x, y, z]`, or `{ to, k }` for part of the way. The elbow follows, and the shoulder gives |
 | `legs: { L, R }` | the foot, moved `[out, down, forward, toes up, toes out, flat]` from where it stands. The knee follows. `flat` is how far the sole is on the ground (`stand`, unless given): a foot that is flat does not show its pads |
 | `ears` | degrees of droop, or `{ L: [droop, back], R }` |
-| `tail` | degrees of wag, or `{ yaw, pitch, roll, floor }`; it bends along its length, and along the ground if that is `floor` units under the feet |
-| `feel`, `strength` | a name, or `[[name, strength], ...]` for feelings that cross |
+| `tail` | degrees of wag, or `{ yaw, pitch, roll, floor, wave, phase }`; it bends along its length, and along the ground if that is `floor` units under the feet. A `wave` of so many degrees runs out along it and grows on the way, one for each 1 that `phase` goes up |
+| `feel`, `strength` | a name (`FEELINGS` in `face.js`: `happy pleased laugh surprised sleepy shy sad curious dizzy fond warm proud`), or `[[name, strength], ...]` for feelings that cross |
 | `mark: { k, side }` | how much of the feeling's pencil mark shows, and on which side |
 | `blink breath blush mouth` | |
 
@@ -561,6 +563,14 @@ lays its construction over it. `PhyFriends.live.keepStill(checkbox)` makes a
 checkbox the reader's own "keep still". Each friend has a layer of its own, and
 the others share 7 ms of each frame, so that the one in hand stays smooth. A
 friend out of sight does nothing at all until it comes back.
+
+**Left alone, and stroked.** A friend that nothing has come near for a minute and a half or more nods off
+at a blink: its head sinks, catches itself once and sinks again. Its picture then rises and falls as
+it breathes, which draws nothing, so a page of sleepers costs no work. The pointer within `reach`, a hi, a hand or
+the wave wakes it, and for a second it is `curious`. A mouse that goes to and fro over its head strokes it, where one
+that only passes does not: it feels `warm`, leans into the hand and waves its tail, and settles once that stops.
+Kept still, only its face answers a hand, and nobody nods off. Claude does neither.
+`PhyFriends.live.DOZE` holds the times.
 
 A friend may take part in something the page has going on. With `act`, a function
 that returns a pose, it does as that says and is not turned by hand; the pose may

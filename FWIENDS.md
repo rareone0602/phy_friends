@@ -129,7 +129,8 @@ stands, shows no feelings, squashes whole, and smiles only to greet. On the
 third hi it gets out its laptop (its credit is Anthropic's); on the gallery it
 works at it until the wave comes, and goes back to it after.
 
-**Motion.** A friend at rest only blinks. Under reduced motion or "keep still",
+**Motion.** A friend at rest only blinks, and one left alone for some minutes nods off until
+something comes near. Under reduced motion or "keep still",
 only eyes and face respond. The eyes lead a turn of the head. A second hi of a
 run brings one turn in the air, and on the third the friend turns shyly away from
 the hand and peeks back. A friend turned by hand comes round to face the reader.

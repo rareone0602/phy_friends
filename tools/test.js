@@ -461,6 +461,20 @@ if (PF.specs.claude) {
   check(solids.length > 100 && solids.every(([x, y, w]) => x - w > l - 9 && x + w < r + 9 && y - w > t - 9 && y + w < b + 9), 'the solids of a friend are not within its box');
 }
 
+// A wave runs along a tail only where it is asked for, and never into the ground; a plate that is `deep` has an edge from
+// the side and is its outline from the front.
+{
+  const palette = { fur: '#8b97a8', iris: '#c98a1f', blush: '#f0b9b3' }, { whip } = PF.motion, shapes = (spec, pose) => PF.figure(spec, pose).items.map(({ d }) => d).join();
+  const tip = (tail) => PF.figure({ palette }, { tail }).parts.tail.tube.spine, drop = (spine) => Math.max(...spine.map(([, y]) => y));
+  check(shapes({ palette }, {}) === shapes({ palette }, { tail: { ...whip(-1), phase: 0.3 } }), 'whip: a tail with no wave is not at rest');
+  const [up, down] = [0.05, 0.55].map((phase) => tip({ wave: 16, phase }).pop());
+  check(Math.hypot(up[0] - down[0], up[1] - down[1]) > 20 && whip(3).wave < 0.1, 'whip: the end of a tail does not wave, or never stops');
+  for (let phase = 0; phase < 1; phase += 0.1) check(drop(tip({ wave: 16, phase, floor: 0 })) <= Math.max(PF.GROUND.sit, drop(tip({}))), `whip: a tail goes through the floor at ${phase}`);
+  const wing = (deep) => ({ palette: { ...palette, web: '#145f7f' }, extras: [{ on: 'body', at: [40, 60, -30], shape: 'oval', size: [60, 40], fill: 'web', deep }] });
+  const wide = (deep, yaw) => { const [l, , r] = box(PF.figure(wing(deep), { yaw }).items.filter(({ fill }) => fill === '#145f7f' || fill === PF.shadeOf('#145f7f'))); return r - l; };
+  check(shapes(wing(0), {}) === shapes(wing(8), {}) && wide(0, 90) < 0.5 && wide(8, 90) > 7, 'a deep plate has no edge from the side, or shows it from the front');
+}
+
 // A scene, on as much of a document as it needs: the camera, who covers whom, what a friend is held by, and lines on the sheet.
 {
   const node = () => {
