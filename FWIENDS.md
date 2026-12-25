@@ -17,9 +17,7 @@ stay as drawn while the world takes its own colours and light
 **The owners' say.** People and their characters appear only with their
 owners' say-so, as the owners give them: name, species, colours, pronoun and
 a credit linking to the owner. An owner's wish beats a house rule, `STYLE.md`'s
-included, since the character is theirs. It is the first of the guide's four
-duties (`STYLE.md` §1): it holds whatever the style, in everything with a
-friend in it.
+included, since the character is theirs.
 
 ---
 
@@ -29,37 +27,19 @@ friend in it.
 only the repository's and code's). The cast (`lib/fwiends/characters/cast.js`)
 is the source of truth for each friend's name, species, credit, order and
 consent; Claude stands last, so new fwiends go before it, and any change of
-order is checked at every width. `index.html` writes its rows from the cast as
-it opens, and `python3 tools/render.py --test` fails where a friend is drawn
-without its owner's consent to the gallery, or is missing.
+order is checked at every width.
 
-- **The gallery page:** layout, row splits, the dark sheet's eraser light,
-  labels and controls live in `index.html`.
-- **The wave:** the friends sit along the rows in a Mexican wave
-  (`lib/fwiends/src/wave.js`; `lib/fwiends/ARCHITECTURE.md`, "The wave"). It
+- **The wave:** the friends sit along the rows in a Mexican wave. It
   goes to whoever the reader points at, focuses or scrolls to, and stops there;
   a click sends it all the way round. Each friend leaps on its own ground:
   nobody is carried, turned by hand or touched, and neighbours, who may be
-  strangers, keep their 40 units throughout, which `tools/test.js` checks. The
+  strangers, keep their 40 units throughout. The
   wave stops only where every friend shows its face.
-- **Saying hi:** looking, blinking, hi, turning by hand and what the live region
-  is told live in `lib/fwiends/src/live.js` (`lib/fwiends/ARCHITECTURE.md`, "On a
-  page"); `phy.html` and `style.html` ask for them with `PhyFriends.live`, and
-  the gallery only under "keep still".
-- **The workings:** the construction in blue pencil lives in
-  `lib/fwiends/src/workings.js`, and the page's note on it in `index.html`.
-- **The signature:** run `python3 tools/render.py signature` after a change to phy
-  to redraw `lib/style/site/signature.svg`. Nothing here draws the icons yet.
-- **The link previews:** run `python3 tools/render.py previews` after a change to
-  a character to redraw `preview.png`, everybody in rows of seven under the
-  title, and `phy-preview.png`, phy's name signed off (`tools/stage.html`).
-- **phy's page:** sign-off page, handles and work links live in `phy.html`.
 
 ## drawing a friend
 
 The factory (`lib/fwiends/src/figure.js`) encodes these rules. A friend is a
-spec, a palette plus shape parameters, not a traced path. It is as long as its
-likeness needs.
+spec, a palette plus shape parameters, not a traced path.
 Before turning someone's picture into one, ask the owner how the character is
 written (the name's capitalisation, the species and the pronoun, "they" until
 told), take one picture as the colour standard and say which, and keep private
@@ -78,16 +58,9 @@ off reads as somebody else. The features are the house's, and few:
 - **no nose, and no mouth at rest:** a mouth appears only for a feeling.
 
 Everything else is sculpted from the owner's art, and never stamped from one
-mould:
-- the head's contour: how wide the crown is, where the cheeks are fullest, how
-  the jaw runs to the chin;
-- the muzzle: how far it stands out, how broad and how low;
-- the fur that frames the cheeks, the head, the body and the tail: how long, and
-  how far back it starts;
-- the ears, hair, markings, clothes, body and tail.
+mould.
 
-Look at the face alone, large, from the front, at 45 degrees and from the side,
-before anything below the neck. What makes the set one family is the pill eyes,
+What makes the set one family is the pill eyes,
 the coloured pencil, the one shade, the small palette and the shared skeleton,
 not a shared head. `lib/fwiends/ARCHITECTURE.md`, "Sculpting", has the fields.
 
@@ -98,8 +71,7 @@ not a shared head. `lib/fwiends/ARCHITECTURE.md`, "Sculpting", has the fields.
 - Clothes take their thickness from how they are made, never from a texture:
   a band standing a few units proud of the body (YuanYuan's sash, the roll of
   tanyuan's hood), or cloth lying over cloth (a crossed collar, a front over
-  its hem). Painted on to the body's ellipse, clothes read as a print on a
-  ball.
+  its hem).
 - Every colour is one the character really has: fur, hair, markings,
   accessories. A band the owner counts as a marking (phy's crest) is a
   colour, not shading.
@@ -107,17 +79,13 @@ not a shared head. `lib/fwiends/ARCHITECTURE.md`, "Sculpting", has the fields.
   `blush`, followed by markings and clothes named for what they paint.
 - **Exactly one shade layer.** Derived shades (`<name>Shade`) come from
   `PhyFriends.shadeOf` (`lib/fwiends/src/color.js`), with no second step
-  or reference lighting (no pale rim, darker far side or highlights). Bodies
-  wear their fur's or clothes' shade (cloth over cloth takes its own colour);
-  elsewhere shade goes only behind a same-colour neighbour (ears behind face,
-  back of a ruff, inside a hood), and the factory leaves it there by itself.
+  or reference lighting (no pale rim, darker far side or highlights).
   Never set a shade by hand; where one lands on a neighbouring colour, move the
   neighbour, not the shade.
 - A pale colour that would vanish on paper takes one slightly deeper tint
   wherever it appears: most whites become `#efeef3`, and phy's warm white
   `#f5ede6`. A dark colour whose shade would read as black takes the lightest
-  tint its pictures give it (Fruit's navy, `#283e74`). Judge it on the page,
-  not on a flat render, since the pencil lets the paper through.
+  tint its pictures give it (Fruit's navy, `#283e74`).
 
 **Proportions, in head space:** origin between the eyes; head about 172 wide
 across the cheeks, ears to about −145, ground at +133 seated and +186 standing
@@ -151,8 +119,7 @@ Fix a turn problem in the library, never in one spec's numbers.
 **Feelings come from the pose.** The table of feelings in
 `lib/fwiends/src/face.js` drives every house-template friend from its existing
 parts; `eyes.stroke` colours happy and closed eyes that would not show on the
-face. Tune the fields the library offers before drawing raw `points`, matching
-the set's structure as well as its look.
+face.
 
 **Claude, the exception.** The last fwiend is Claude (Claude Code's block
 mascot, `lib/fwiends/characters/claude/claude.js`), the sole exception to the
@@ -162,10 +129,7 @@ stands, shows no feelings, squashes whole, and smiles only to greet. On the
 third hi it gets out its laptop (its credit is Anthropic's); on the gallery it
 works at it until the wave comes, and goes back to it after.
 
-**Motion.** Looking, blinking, greeting and the reader's settings live in
-`lib/fwiends/src/live.js`, and gaits, tumbles and what trails behind in
-`lib/fwiends/src/motion.js` (`lib/fwiends/ARCHITECTURE.md`, "Motion and scenes",
-"On a page"). A friend at rest only blinks. Under reduced motion or "keep still",
+**Motion.** A friend at rest only blinks. Under reduced motion or "keep still",
 only eyes and face respond. The eyes lead a turn of the head. A second hi of a
 run brings one turn in the air, and on the third the friend turns shyly away from
 the hand and peeks back. A friend turned by hand comes round to face the reader.
@@ -173,9 +137,7 @@ the hand and peeks back. A friend turned by hand comes round to face the reader.
 ## scenes: films and games
 
 Scenes (`lib/fwiends/src/scene.js`) are sheets of ruled paper in head units (54
-per rule on the gallery). Everything runs on the scene's clock, so live playback
-and `python3 tools/render.py film` share one script;
-`demos/stress_test.html` is an example.
+per rule on the gallery).
 
 **Who knows whom.** Every fwiend belongs to someone, and not every owner knows
 every other one. phy, the host, knows everyone; any other two are strangers
@@ -227,14 +189,10 @@ strangers in every frame of a film.
 - **Share-alike music** (`STYLE.md` §4) passes its licence to the film, and
   the other fwiends are not phy's to license, so a CC BY-SA track goes only
   where phy alone is on screen.
-- **Getting about.** Seated fwiends hop and standing ones walk
-  (`PhyFriends.motion.walk`, whose planted feet do not slide; `gait` is for a run
-  or a skip). They turn with
+- **Getting about.** Seated fwiends hop and standing ones walk. They turn with
   `yaw`, never with a mirror image, which would swap two-coloured eyes and
-  reverse K3V1N's mark. A friend held by the scruff hangs from it
-  (`pin: 'scruff'`, `PhyFriends.motion.hang`). Under reduced motion, travel
-  becomes a glide, stance changes cut, and films wait to be played on their last
-  frame (music videos wait too, and once played run as filmed).
+  reverse K3V1N's mark. A friend held by the scruff hangs from it. Under reduced motion, travel
+  becomes a glide, stance changes cut, and films wait to be played (music videos wait too, and once played run as filmed).
 
 **Props and sets.** Draw every non-fwiend as a prop spec
 (`lib/fwiends/props.js`), never a traced path or picture (light is a pale prop,
