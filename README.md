@@ -4,14 +4,16 @@ phy's personal style, and the fwiends drawn in it. The repository is in two
 parts. The **library**, `lib/`, is what other work uses: a tiny factory for
 characters in coloured pencil (`lib/fwiends/`), phy's style as a CSS kit and
 as styles for figures (`lib/style/`), and phy's dotfiles in the same inks
-(`lib/dotfiles/`). The **pages** use it: the site at the root, and in `pieces/` the
-game, the films and the toys. The repository and the code are named `phy_friends`.
+(`lib/dotfiles/`). The **pages** use it: one sheet of paper with everybody on it,
+which is also a sea, phy's card, two films and the style guide. The repository and the code are named `phy_friends`.
 
 ## Layout
 
 ```
-index.html  phy.html  style.html  preview.png  phy-preview.png
-                          the site (GitHub Pages serves it from the root), and its link previews
+index.html  phy.html  films.html  style.html
+                          the site (GitHub Pages serves it from the root)
+bundle.js  posters/  films/  preview.png  phy-preview.png
+                          what tools/render.py makes for it: every script in one file, the sheet as a picture, the two films, the link previews
 lib/                      the library: what other work uses
   fwiends/src/            what a friend is and does
   fwiends/characters/     the fwiends: a spec each, and the cast
@@ -19,7 +21,7 @@ lib/                      the library: what other work uses
   style/site/             the kit, phy's CSS library: the stylesheets, the face, the graphite filter and the icons
   style/figures/          the house style for charts and diagrams
   dotfiles/               phy's setup on every machine: the vimrc, and Claude Code's settings, status line and house-style skill
-pieces/                   what the fwiends get up to: a game, four films, four toys, and the page that holds them
+pieces/                   what the fwiends get up to: the sheet, the sea, the disc and the films, and the old addresses, which lead on
 tools/                    the drawings, the films and the checks
 out/                      generated output (git-ignored)
 ```
@@ -33,23 +35,25 @@ step, as the kit's README says.
 
 | path | what |
 |---|---|
-| `index.html`, `phy.html`, `style.html` | the site: the gallery; phy's page, phy's name, signed off, over phy's handles and work; and the style guide, `STYLE.md` and `FWIENDS.md` drawn by hand, with the kit at work and its dial (`--informal`) to turn |
+| `index.html` | the sheet: everybody in the order of the cast, alive. A rule can be plucked, `#howdi` brings Howdi up close, to be turned any way round and stroked, and `#sea` (or `#sea=howdi`, which gives Howdi the boat) takes the sheet to sea and back. Its names come from `cast.js` (`render.py bundle`) |
+| `phy.html` | phy's card: the signature with phy in it, five links, a sticker, and at `#disc` a disc of twelve drawings to spin, or to print and cut out |
+| `films.html` | *phy goes up* and *the baton is a pencil*, which load nothing until somebody plays them |
+| `style.html` | the style guide, `STYLE.md` and `FWIENDS.md` drawn by hand, with the kit at work |
 | `lib/fwiends/` | the fwiends' library: the factory that draws a friend from its spec at any angle, feelings, motion, scenes, friends alive on a page, the props and the characters; `ARCHITECTURE.md` is the reference |
 | `lib/style/site/` | the kit, phy's CSS library (its README lists the tokens, type, marks and classes): `phy.css` loads `notebook.css`, the paper (and the dark sheet), and `pencil.css`, everything drawn on it; `papers.css`, loaded after them, gives a piece other sheets; `graphite.js` writes the graphite filter into a page; `fonts/` holds the faces and their licences; and the icons are phy's head |
 | `lib/style/figures/` | the house style for charts, slides and a paper's diagram (its README lists the data colours and the rules): matplotlib styles; `phy-diagram.sty`, for a paper's TikZ diagram (`diagram.tex` is an example); and `fonts/`, the house face, Shantell Sans, and its Chinese partner, Iansui, each with its licence |
 | `lib/style/CASEBOOK.md` | phy's finished pieces, one line each: what it is, its idea in one sentence and a link, so that the next piece can do something else |
 | `lib/dotfiles/` | phy's setup, one set of files for every machine (its README says how to set one up): `vimrc`; Claude Code's recommended settings, its status line, its instructions and the `phy-style` skill (`claude/`); and `install.sh`, which links all but the settings from a clone of their own, so that a `git pull` updates them |
-| `pieces/index.html` | the page of all the pieces: each is drawn live, runs while the reader is at it and stops where they leave it |
-| `pieces/ruled_sea.html` | a game: a page of notebook paper turns out to be a sea, and all of the fwiends are out on it with a lantern each (`?as=howdi` gives Howdi the boat). Its scripts are in `ruled_sea/`, with `crossing.mp4`, the clip of it on the page of all the pieces |
-| `pieces/goes_up.html`, `friends_round.html`, `relay.html`, `other_end.html` | the films, for Howdi, Yuda, YuanYuan, Terry and phy (and Claude, who comes to the second): phy goes up with a balloon, the rule they stand on is a string, a pencil is the baton of a relay, and a string over two wheels has a peg at each end |
-| `pieces/stave.html`, `desk.html`, `stage.html`, `disc.html` | the toys, each in the reader's hand: a stave with five friends for its notes, a desk to look at from any side, anybody of the cast in a pose the reader picks (phy can be saved as a sticker), and a disc of twelve drawings that turns, or prints to be cut out |
-| `pieces/plate.js`, `pieces.css` | the frame that the films and the toys share: a sheet, the controls under it, the credits, and the way to the next, and the hand that turns a set any way up (`Pieces.round`). A piece is a script beside its page (`desk.js`) that says how it is drawn on a sheet of any size, so that its own page and the page of all of them draw the same thing |
+| `pieces/sheet.js`, `sticker.js`, `disc.js` | what the pages do: the sheet, with its strings, the close-up and the addresses; a picture to keep, of phy alone; and the disc |
+| `pieces/ruled_sea/` | the sea: a page of notebook paper swells, and all of the fwiends are out on it with a lantern each, in the order in which they sit on the sheet. `helm.js` is the reader's hand on it |
+| `pieces/goes_up.js`, `relay.js`, `plate.js`, `pieces.css` | the two films as they are drawn, and what a film needs. No page loads them: `render.py film` shoots them |
+| `pieces/*.html` | the old addresses of the pieces, each of which leads to where the piece has gone |
 | `tools/render.py` | the command line: draws the friends, shoots the site's pages and films, and runs every check (headless Chrome, Pillow, and ffmpeg for a film) |
-| `tools/test.js` | the checks that need no browser: the specs, the one shade, the frame, turns without a jump, arms that do not stretch too far, hands that stay on what they hold, feet that do not slide, near parts over far ones, one camera for the ground and all that stands on it, over both of its poles and upside down, all of these again in the film `goes_up.html`, the strip of paper between neighbours in the gallery's wave, a line and a boat for everybody in `ruled_sea.html`, a page, a title and a place among the others for every piece, and no CJK text where `STYLE.md` §2 does not allow it |
-| `tools/stage.html` | the page on which `render.py` draws its stills and sheets |
+| `tools/test.js` | the checks that need no browser: the specs, the one shade, the frame, turns without a jump, over every pole and upside down, arms that do not stretch too far, hands that stay on what they hold, feet that do not slide, near parts over far ones, one camera for the ground and all that stands on it, all of these again in the film *phy goes up*, the strip of paper between neighbours on the sheet, whatever they do, a line and a boat for everybody at sea, old addresses that lead on, a sticker of phy alone, and no CJK text where `STYLE.md` §2 does not allow it |
+| `tools/stage.html`, `film.html` | the pages on which `render.py` draws its stills and sheets, and shoots a film |
 | `tools/cdp.py` | a small client for the Chrome DevTools Protocol, with which `render.py` drives Chrome |
 | `STYLE.md` | phy's style guide, a short programme for everything phy makes, written to be handed to anyone, or any agent, making something for phy |
-| `FWIENDS.md` | what only this project adds to it: the gallery page, the rules for drawing a friend, and the rules for scenes |
+| `FWIENDS.md` | what only this project adds to it: the sheet, the rules for drawing a friend, and the rules for scenes |
 | `LICENSE` | the GNU Affero General Public License, version 3, which covers everything here but the fwiends and the fonts (see [Licence](#licence)) |
 
 New work goes where it will be used from:
@@ -64,9 +68,12 @@ New work goes where it will be used from:
   class in the kit (its README lists them), a rule for charts in `figures/`.
   The kit may add and restyle, but keeps every name a page may use.
 - **phy's own setup goes in `lib/dotfiles/`**, one file for every machine.
-- **A piece goes in `pieces/`**, as a script and a page that frames it, and joins
-  the list in `plate.js`, the page of all the pieces and the casebook. It may use
-  anything in the library, but nothing outside `pieces/` may use it.
+- **What the pages do goes in `pieces/`**, as a script that joins the list in
+  `render.py` (`scripts`), so that it is in `bundle.js`. It may use anything in the
+  library, but the library may not use it. A finished piece joins the casebook.
+- **After any change to a script or to the cast, `render.py bundle`** writes
+  `bundle.js` and the names in `index.html` again; after one to how somebody looks
+  at rest, `render.py posters` draws the sheet again. `--test` says when the bundle is stale.
 - **Working output goes in `out/`**, which git ignores.
 
 ## CLI
@@ -79,22 +86,24 @@ python3 tools/render.py sheets           # The whole cast: the gallery, the turn
 python3 tools/render.py signature        # lib/style/site/signature.svg, after a change to phy
 python3 tools/render.py previews         # preview.png and phy-preview.png, the link previews, after a change to a character
 python3 tools/render.py site             # out/site/: the site's pages, whole, on both sheets and on a phone
-python3 tools/render.py film goes_up     # pieces/goes_up.html as out/films/goes_up.mp4, and so any other film or study
+python3 tools/render.py bundle           # bundle.js and the names in index.html, after a change to a script or to the cast
+python3 tools/render.py posters          # posters/, the sheet as a picture, after a change to how somebody looks at rest
+python3 tools/render.py film goes_up     # films/goes_up.mp4 and its poster, from pieces/goes_up.js
 python3 tools/render.py gaps goes_up     # The paper between strangers in every frame of a film, without shooting it
-python3 tools/render.py crossing         # pieces/ruled_sea/crossing.mp4 and its poster, after a change to the game
 python3 tools/render.py --test           # Every check: tools/test.js, then the pages in Chrome
 node tools/test.js howdi                 # The checks of one friend that need no browser
 ```
 
-`--test` opens the site's pages and every piece from disk as a reader's browser does,
-light, dark, on a phone and with less motion. It fails on any error a page
-reports, a link to a file of the site or the repository that is not there, a friend drawn without its owner's
-consent, a page wider than its window, a phy who does not turn when dragged,
-come back upright or answer a hi, and a piece that does not run when it is asked to
-and stop when it is left.
+`--test` opens the site's pages from disk as a reader's browser does, light, dark,
+on a phone and with less motion. It fails on any error a page reports, a link to a
+file of the site or the repository that is not there, a sheet that does not hold the
+cast in its order or keeps drawing when nothing moves, a page wider than its window,
+a phy who does not turn when dragged, over any pole, come back upright or answer a
+hi, a voyage on which anybody leaves the order of the cast, a film that is loaded
+before it is asked for, and an old address that leads nowhere.
 
-`film` shoots any piece, whose page offers `film` (the docstring of `film` in `tools/render.py`): it
-seeks the page to each frame's time in turn, so the video is frame-exact however
+`film` shoots a film that offers `film` (the docstring of `film` in `tools/render.py`): it
+seeks to each frame's time in turn, so the video is frame-exact however
 slow the machine. A film that offers its `scene` as well is refused if two strangers
 come within 40 units of each other (FWIENDS.md, "scenes").
 
@@ -114,8 +123,8 @@ use over a network (a website, say) must offer those people its source too.
 The exceptions:
 - **The fwiends.** Each character (its look, its name, everything in its
   folder under `lib/fwiends/characters/` and every picture of it, such as the
-  site's icons and link previews) belongs to whoever is named under it in the
-  gallery, and the licence gives no rights to it. That goes for phy's own, and
+  site's icons, posters, films and link previews) belongs to whoever is named under it on the
+  sheet, and the licence gives no rights to it. That goes for phy's own, and
   for Claude's, whose figure is Claude Code's mascot and belongs to Anthropic.
 - **Shantell Sans** (`lib/style/figures/fonts/`, and its subset in
   `lib/style/site/fonts/`) is under the SIL Open Font License, whose text sits

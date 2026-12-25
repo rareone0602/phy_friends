@@ -37,7 +37,8 @@ a page that uses it has a tag for it after that one. Everything up to `cast.js`,
 | `scene.js` | several friends on one sheet, each at its depth, with what they hold, and the camera that looks at them |
 | `workings.js` | the construction: a figure's balls, spines and cups as lines, for the blue pencil |
 | `live.js` | looking, blinking, stroking, nodding off, hi, turning by hand |
-| `wave.js` | a Mexican wave: one leap, shared out along a line of living friends |
+| `wave.js` | a leap, and a lift of the paws, for a Mexican wave |
+| `sprite.js` | a friend as a picture on a canvas, for a crowd |
 
 `props.js` (a balloon, a cake, a candle, a gramophone, a cup, a stool, a desk, a lamp, books, a pencil) is not among them: a page
 that wants it loads it after `load.js`. `PhyFriends.steaming(spec, t, high)` is a cup, or anything else that is hot, with steam over it.
@@ -350,7 +351,7 @@ up to a quarter wider at the root.
 `PhyFriends.figure(id, pose)` returns `{ items, ground, at, frame, parts, box, solids }`; `parts` are
 the solids themselves, for the workings, and `frame` is the trunk's: `frame.at(point)` puts a
 point of the friend's own in the picture, and `frame.of(point)` takes one back. An item of an
-eye says `eye: true`, for a set that is dark but for eyes (`pieces/ruled_sea.html`). A pose is a plain
+eye says `eye: true`, for a set that is dark but for eyes (`pieces/ruled_sea/`). A pose is a plain
 object and every field is optional; `L` is the friend's own left, and the numbers
 of both sides are given as for `L`.
 
@@ -473,7 +474,7 @@ one that holds it, each by its depth: a string lies over the arm and the ear, an
 The camera looks from far off through a long lens: nothing is larger for being nearer. `scene.at({ x, up, z })` is where any point of the set
 is on the sheet, `{ x, y, k, z }`, for a page that draws a floor. Without any of them a scene is what it was: what is nearer is larger and
 lower, and every friend is seen from straight in front. `scene.paper = { x: [left, right], z: [back, front], every, margin }` lays a sheet of ruled paper on the
-ground. `pieces/desk.html` and `stage.html` are examples with the camera in the reader's hand (`Pieces.round`), and `pieces/goes_up.html` one with a camera that follows a balloon.
+ground. `pieces/goes_up.js` is an example, with a camera that follows a balloon.
 
 **A contact** is the few strokes of graphite the scene draws on the sheet wherever a friend touches the ground, in the
 color of the sheet's text and under the friend. Every ball, tube and box that comes near the ground has a patch of it, and the strokes start at the near edge of the patch, so they
@@ -561,49 +562,43 @@ an element: `reach` is how near, in pixels, the pointer must be to be noticed;
 `announcer` is a live region, told what a hi does; `view` is the frame, as an SVG
 `viewBox` in head space. It returns the friend: `attend(element)` has it look and
 smile at an element pointed at or focused, `greet()` says hi, and `trace(on)`
-lays its construction over it. `PhyFriends.live.keepStill(checkbox)` makes a
-checkbox the reader's own "keep still". Each friend has a layer of its own, and
+lays its construction over it. With `keeps` it stays as it was turned for so many
+milliseconds, and the arrow keys turn it too; `holds` puts a thing in its paw; and `leave()` ends it. Each friend has a layer of its own, and
 the others share 7 ms of each frame, so that the one in hand stays smooth. A
 friend out of sight does nothing at all until it comes back.
 
 **Left alone, and stroked.** A friend that nothing has come near for a minute and a half or more nods off
 at a blink: its head sinks, catches itself once and sinks again. Its picture then rises and falls as
-it breathes, which draws nothing, so a page of sleepers costs no work. The pointer within `reach`, a hi, a hand or
-the wave wakes it, and for a second it is `curious`. A mouse that goes to and fro over its head strokes it, where one
+it breathes, which draws nothing, so a page of sleepers costs no work. The pointer within `reach`, a hi or a hand
+wakes it, and for a second it is `curious`. A mouse that goes to and fro over its head strokes it, where one
 that only passes does not: it feels `warm`, leans into the hand and waves its tail, and settles once that stops.
 Kept still, only its face answers a hand, and nobody nods off. Claude does neither.
 `PhyFriends.live.DOZE` holds the times.
 
-A friend may take part in something the page has going on. With `act`, a function
-that returns a pose, it does as that says and is not turned by hand; the pose may
-have `rise`, its height above its place, which moves the picture and takes no
-drawing, and `share`, how much of its attention it takes (0 to 1), the rest being
-left for looking about: `aim({ yaw, pitch, x, y })` says where. `hi` is what a
-click does in place of a greeting, unless the reader asks for less motion.
-`PhyFriends.live.run(f)` calls `f(time, dt)` before each frame's drawing, on the
-clock that all of them share, and keeps it going for as long as `f` returns true.
+### A crowd
+
+Twenty-one friends alive as SVG are more than a phone can draw, so a crowd is made of sprites.
+`new PhyFriends.Sprite(canvas, id, { unit, dark, holds })` draws a friend on a 2D canvas, from the same shapes and
+with the same grain as a `Drawing`; `ready` is a promise of its grain, `draw(pose)` draws it, and `still(pose)` and `show(canvas)`
+make a drawing before it is wanted and put it up when it is. A canvas is a layer of its own, so a page moves one by its
+`transform` for nothing, and one that keeps still costs nothing. `pieces/sheet.js` draws them all on one clock, which stops when nothing moves.
+
+The crowd is on 2D canvases rather than on WebGL, which the sea uses, because the pencil decides: beside the SVG, a
+WebGL sheet of pictures loses the grain and the soft edge at the size of a crowd, and a canvas is the same to the eye.
+Whoever is up close is alive in SVG (`live`), whose shapes stay sharp at any size.
 
 ### The wave
 
-`PhyFriends.leap(u)` is the pose of a friend `u` places after the crest of a wave
-has passed it: it gives, leaps, turns once with its hands up, lands and sits, all
-between -4 and 4. It is a function of the place alone, so a wave that stops
-leaves everybody at their moment, and one that runs back takes the leap back.
-`blockLeap` is the same for Claude, which works at its laptop until it comes.
-
-`PhyFriends.wave(hosts, ids, { at, announcer })` brings friends to life in their
-elements as one line. The wave comes in and stops at the friend `at`; `go(i)`
-runs it to another, the nearer way, and `round(i)` all the way round and back.
-Everybody looks at the crest. It stops at whole places only, since the back of the
-turn falls between two: a back is only ever seen going by. `past(i)` is a
-friend's `u`, `leap.height(u)` the height of its feet, and `data-crest` marks the
-element of whoever is at the crest. Neighbors need 348 units each to keep 40
-between them.
+`PhyFriends.lift(u, id)` is the pose of a friend `u` places after the crest of a wave
+has passed it: the arms go up and the feet leave the rule a little, all between -4 and 4. `PhyFriends.leap(u)` is a
+whole leap: it gives, leaps, turns once with its hands up, lands and sits. Both are functions of the place alone, so a wave
+that stops leaves everybody at their moment. `lift` has `hop` and `leap` has `rise`, the height of the feet. A place on the sheet is 371 units
+wide, and in it `lift` keeps strangers more than 40 apart (`tools/test.js`).
 
 `new PhyFriends.Drawing(host, id, { view })` is a picture that a page draws itself,
 with `draw(pose)`, `sheet(dark)` and `trace(on)`.
 
-`tools/render.py pages` opens `index.html`, `phy.html` and `style.html` as a
+`tools/render.py pages` opens the site's pages as a
 reader would, and `tools/render.py site` shoots them.
 
 ## What it cannot do yet
@@ -614,7 +609,7 @@ reader would, and `tools/render.py site` shoots them.
   tumble, at the chin or where an arm crosses the ruff.
 - What a friend holds is sorted among its parts, but two friends sort whole, so nobody can be hugged.
 - Only a scene whose camera has a `yaw`, a `pitch` or a `q` is one space, in which `flight`, `hold` and `walk` go any way
-  over the floor; that camera has no perspective. `pieces/friends_round.html`, `relay.html` and `other_end.html` keep
+  over the floor; that camera has no perspective. `pieces/relay.js` keeps
   the older one, in which each friend is seen from straight in front.
 - No hand closes, and a foot is one ball.
 

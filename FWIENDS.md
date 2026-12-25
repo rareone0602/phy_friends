@@ -1,6 +1,6 @@
-# phy's fwiends: the gallery and its characters
+# phy's fwiends: the sheet and its characters
 
-This file adds what only this project needs to `STYLE.md`: the gallery page,
+This file adds what only this project needs to `STYLE.md`: the sheet they are on,
 drawing a friend and staging scenes. Where the two disagree, `STYLE.md` wins
 unless this file says why. `lib/fwiends/ARCHITECTURE.md` is the reference for
 the code.
@@ -21,7 +21,7 @@ included, since the character is theirs.
 
 ---
 
-## the gallery page
+## the sheet
 
 `phy's fwiends` is the project's name wherever people read it (`phy_friends` is
 only the repository's and code's). The cast (`lib/fwiends/characters/cast.js`)
@@ -29,12 +29,12 @@ is the source of truth for each friend's name, species, credit, order and
 consent; Claude stands last, so new fwiends go before it, and any change of
 order is checked at every width.
 
-- **The wave:** the friends sit along the rows in a Mexican wave. It
-  goes to whoever the reader points at, focuses or scrolls to, and stops there;
-  a click sends it all the way round. Each friend leaps on its own ground:
-  nobody is carried, turned by hand or touched, and neighbours, who may be
-  strangers, keep their 40 units throughout. The
-  wave stops only where every friend shows its face.
+- **The sheet:** everybody sits on a rule of one page of paper, in the cast's order.
+  It comes alive in one wave of raised paws, and then only blinks. Whoever is up
+  close is alone; at sea they keep their rows and columns, so nobody's way crosses
+  anybody's. Nobody is carried or touched, and neighbours, who may be
+  strangers, keep their 40 units throughout. Only groups are published as
+  pictures: a sticker is of phy alone.
 
 ## drawing a friend
 
@@ -126,8 +126,8 @@ mascot, `lib/fwiends/characters/claude/claude.js`), the sole exception to the
 house template (`kind: 'block'`, drawn by `lib/fwiends/src/block.js`): a thick
 terracotta block with soft corners, two tall dark eyes and a blush. It never
 stands, shows no feelings, squashes whole, and smiles only to greet. On the
-third hi it gets out its laptop (its credit is Anthropic's); on the gallery it
-works at it until the wave comes, and goes back to it after.
+third hi it gets out its laptop (its credit is Anthropic's); after dark it
+works at it by the light of the screen.
 
 **Motion.** A friend at rest only blinks, and left alone it nods off. Under reduced motion or "keep still",
 only eyes and face respond. The eyes lead a turn of the head. A second hi of a
@@ -136,8 +136,8 @@ the hand and peeks back. A friend turned by hand comes round to face the reader.
 
 ## scenes: films and games
 
-Scenes (`lib/fwiends/src/scene.js`) are sheets of ruled paper in head units (54
-per rule on the gallery).
+Scenes (`lib/fwiends/src/scene.js`) are sheets of ruled paper in head units (64 to a
+rule on the sheet).
 
 **Who knows whom.** Every fwiend belongs to someone, and not every owner knows
 every other one. phy, the host, knows everyone; any other two are strangers
@@ -182,7 +182,7 @@ strangers in every frame of a film.
   frame, so that the bottom rule is not left as dead space.
 - **Consent is for the page, or for video** (`agreed` in
   `lib/fwiends/characters/cast.js`). `gallery` covers everything hosted on the
-  `phy's fwiends` page, its waves, toys and games included; no feature there
+  `phy's fwiends` pages, its waves, toys and games included; no feature there
   needs a permission of its own or the word "draft". `video` is separate only
   because a video is published elsewhere (YouTube, say): until an owner agrees,
   one that shows their fwiend stays a draft.
