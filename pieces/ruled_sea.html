@@ -28,7 +28,7 @@ body { background: var(--paper); --hand: 50; user-select: none; -webkit-user-sel
 #name b { display: block; font-weight: 400; font-size: clamp(30px, 5.6vh, 58px); line-height: 1.05; } #name span { display: block; font-size: clamp(14px, 2.1vh, 20px); line-height: 1.5; color: #dcd8cb; }
 
 #corner { right: max(16px, env(safe-area-inset-right)); top: 10px; pointer-events: auto; font-size: 15px; color: var(--ink-2); z-index: 3; }
-#corner button { font: inherit; color: inherit; background: none; border: 0; padding: 6px 4px; cursor: pointer; text-decoration: underline 1px; text-underline-offset: 3px; } #corner button[aria-pressed=false] { text-decoration: line-through 1px; } .night #corner { color: #a5a196; }
+#corner :is(a, button) { font: inherit; color: inherit; background: none; border: 0; padding: 6px 4px; cursor: pointer; text-decoration: underline 1px; text-underline-offset: 3px; } #corner button[aria-pressed=false] { text-decoration: line-through 1px; } .night #corner { color: #a5a196; }
 
 #sheet { position: fixed; inset: 0; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .9s, visibility 0s .9s; } .settled #sheet { opacity: 1; visibility: visible; transition: opacity .9s; }
 #sheet h2 { position: absolute; margin: 0; padding: 0; font-weight: 300; font-size: min(calc(var(--words) * 1.55), 5vw); line-height: 1.4; height: auto; width: max-content; max-width: 92vw; white-space: nowrap; color: var(--ink); --hand: 70; right: max(92px, 7.5vw); }
@@ -58,7 +58,7 @@ body { background: var(--paper); --hand: 50; user-select: none; -webkit-user-sel
 <svg id="tally" class="over" viewBox="0 0 74 150" aria-hidden="true"></svg>
 <p id="said" class="over" aria-hidden="true"></p>
 <div id="name" class="over" aria-hidden="true"><b></b><span></span></div>
-<div id="corner" class="over"><button type="button" id="hear" aria-pressed="true">sound</button></div>
+<div id="corner" class="over"><a href="index.html">pieces</a> <button type="button" id="hear" aria-pressed="true">sound</button></div>
 <section id="sheet" aria-label="everybody, and whose they are"><h2>every line on this page is somebody's.</h2><ul></ul>
 <p>press anybody to sail as them. the names lead to the people they belong to. Claude and its laptop are <a href="https://x.com/AnthropicAI">Anthropic's</a>. drawn live by <a href="https://github.com/rareone0602/phy_friends/tree/main/lib/fwiends">their library</a>.</p></section>
 <main id="plain"><h1>the ruled sea</h1><p>This one needs WebGL 2, which this browser has not got. Everybody was going to be in it:</p><ul></ul></main>

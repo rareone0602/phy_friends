@@ -1,37 +1,39 @@
 #!/usr/bin/env python3
 """Draw the fwiends to files, and check them.
 
-    python3 tools/render.py portrait phy terry   out/opus56/per_char/<id>.png, 512 x 512 on paper
-    python3 tools/render.py strip phy            out/opus56/strips/<id>.png: seated, standing, 45, 90, 135 and
+    python3 tools/render.py portrait phy terry   out/portraits/<id>.png, 512 x 512 on paper
+    python3 tools/render.py strip phy            out/strips/<id>.png: seated, standing, 45, 90, 135 and
                                                  180 degrees, happy and shy, on paper and on the dark sheet
     python3 tools/render.py close phy            out/scratch/close/<id>.png: seated and standing, large, to work from
     python3 tools/render.py sheets               the whole cast: gallery (light, dark), turnaround, feelings
     python3 tools/render.py pages                open the site's pages as a reader would, turn a friend, say hi, run
                                                  the wave, and report what goes wrong
-    python3 tools/render.py site                 out/opus56/site/: the site's pages, whole, on both sheets and on a phone
+    python3 tools/render.py site                 out/site/: the site's pages, whole, on both sheets and on a phone
     python3 tools/render.py signature            lib/style/site/signature.svg, phy for a page without the library
     python3 tools/render.py previews             preview.png and phy-preview.png, the link previews of index.html and phy.html
-    python3 tools/render.py film anim            demos/stress_test.html as out/opus56/anim.mp4 and anim_sheet.png
-    python3 tools/render.py film <name> <page>   any other film; one whose strangers come within 40 units is refused
-    python3 tools/render.py gaps <page>          that check alone, in every frame and without the pictures
-    python3 tools/render.py manifest             out/opus56/artifacts.sha256
+    python3 tools/render.py film goes_up         pieces/goes_up.html as out/films/goes_up.mp4 and goes_up_sheet.png; one whose
+                                                 strangers come within 40 units is refused
+    python3 tools/render.py gaps goes_up         that check alone, in every frame and without the pictures
+    python3 tools/render.py crossing             pieces/ruled_sea/crossing.mp4 and its poster, the game on the page of all the pieces
     python3 tools/render.py --test               every check (tools/test.js, then the pages in Chrome)
 
 portrait and strip take every friend with a spec when none is named, and --transparent leaves the paper out.
 Chrome comes from $CHROME.
 """
 import argparse
-import hashlib
 import io
 import json
 import subprocess
 import sys
+from functools import partial
 from pathlib import Path
+from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cdp import ROOT, HeadlessChrome  # noqa: E402
 
-OUT = ROOT / 'out' / 'opus56'
+OUT = ROOT / 'out'
+WEBGL = ('--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist')  # For the ruled sea, on a machine without a graphics card.
 CHARACTERS = ROOT / 'lib' / 'fwiends' / 'characters'
 
 
@@ -81,7 +83,7 @@ def save(path, data):
 def portraits(ids, transparent=False):
     with Stage(ids) as stage:
         for i in ids:
-            save(OUT / 'per_char' / f'{i}.png', stage.shoot(f'portrait({json.dumps(i)}, 512, {json.dumps(not transparent)})'))
+            save(OUT / 'portraits' / f'{i}.png', stage.shoot(f'portrait({json.dumps(i)}, 512, {json.dumps(not transparent)})'))
 
 
 def strips(ids):
@@ -104,36 +106,36 @@ def strips(ids):
 def closeups(ids):
     with Stage(ids) as stage:
         for i in ids:
-            save(ROOT / 'out' / 'scratch' / 'close' / f'{i}.png', stage.shoot(f'close({json.dumps(i)})'))
+            save(OUT / 'scratch' / 'close' / f'{i}.png', stage.shoot(f'close({json.dumps(i)})'))
 
 
 def sheets():
     ids = specs()
     with Stage(ids, scale=1.5) as stage:
-        save(OUT / 'cast_gallery_light.png', stage.shoot(f'gallery({json.dumps(ids)})'))
-        save(OUT / 'cast_turnaround_sheet.png', stage.shoot(f'table({json.dumps(ids)}, "turns")'))
-        save(OUT / 'cast_stand_feelings_sheet.png', stage.shoot(f'table({json.dumps(ids)}, "moods")'))
+        save(OUT / 'sheets' / 'gallery_light.png', stage.shoot(f'gallery({json.dumps(ids)})'))
+        save(OUT / 'sheets' / 'turnaround.png', stage.shoot(f'table({json.dumps(ids)}, "turns")'))
+        save(OUT / 'sheets' / 'feelings.png', stage.shoot(f'table({json.dumps(ids)}, "moods")'))
         stage.open(dark=True)
-        save(OUT / 'cast_gallery_dark.png', stage.shoot(f'gallery({json.dumps(ids)})'))
+        save(OUT / 'sheets' / 'gallery_dark.png', stage.shoot(f'gallery({json.dumps(ids)})'))
 
 
 # The site's pages, each with a friend on it to turn by hand and the live region that tells what a hi was. On the gallery
 # nobody is turned by hand: there the friends are in a wave.
-PAGES = {'index.html': None, 'phy.html': '.portrait', 'style.html': '#built'}
 MODES = {'light': ((1440, 900), {}), 'dark': ((1440, 900), {'prefers_color_scheme': 'dark'}),
          'phone': ((390, 844), {}), 'reduced': ((1440, 900), {'prefers_reduced_motion': 'reduce'})}
 CHECKS_JS = """(() => {
+  const ROOT = '%s/';
   const missing = (link) => link.startsWith('#') ? link.length > 1 && !document.getElementById(link.slice(1)) : false;
   return {
     // What the site or the repository's main branch publishes is a file here too.
-    local: [...document.querySelectorAll('[href], [src], [property="og:image"]')].map(e => e.getAttribute('href') || e.getAttribute('src') || e.content)
-      .map(link => link.replace(/^https:\\/\\/(rareone0602\\.github\\.io\\/phy_friends|github\\.com\\/rareone0602\\/phy_friends\\/(tree|blob)\\/main)\\//, '')).filter(link => link && !/^([a-z]+:|#|\\/\\/)/.test(link)),
+    local: [...document.querySelectorAll('[href], [src], [property="og:image"]')].map(e => e.getAttribute('href') || e.getAttribute('src') || e.content).filter(link => link && !link.startsWith('#'))
+      .map(link => new URL(link, location).href.replace(/^https:\\/\\/(rareone0602\\.github\\.io\\/phy_friends|github\\.com\\/rareone0602\\/phy_friends\\/(tree|blob)\\/main)\\//, ROOT)).filter(link => link.startsWith(ROOT)).map(link => link.slice(ROOT.length)),
     lost: [...document.querySelectorAll('a[href^="#"]')].map(e => e.getAttribute('href')).filter(missing),
     broken: [...document.images].filter(image => image.complete && !image.naturalWidth).map(image => image.getAttribute('src')),
     absent: document.querySelector('.friends') ? PhyFriends.cast.order.filter(id => PhyFriends.cast.agreed(id, 'gallery') !== !!document.querySelector(`#${id} svg path`)) : [],
     wide: document.documentElement.scrollWidth - innerWidth,
   };
-})()"""
+})()""" % ROOT.as_uri()
 
 
 def set_mode(chrome, mode):
@@ -146,7 +148,7 @@ def wait(chrome, milliseconds):
     chrome.evaluate(f'new Promise(done => setTimeout(done, {milliseconds}))')
 
 
-def handle(chrome, friend, still):
+def handle(chrome, still, friend):
     """Turns a friend by hand, lets go of it and says hi. Returns what it did wrong."""
     shape = f"[...document.querySelectorAll('{friend} .pf-figure path')].map(path => path.getAttribute('d'))"
     leave = "document.documentElement.dispatchEvent(new PointerEvent('pointerleave'))"
@@ -214,22 +216,77 @@ def wave(chrome, still):
     return problems
 
 
+def play(chrome, still):
+    """Plays a piece on its own page and stops it. Returns what it did wrong."""
+    shape = "[...document.querySelectorAll('.plate path')].map(path => path.getAttribute('d')).join()"
+    press = "document.querySelector('.play').click()"
+    chrome.evaluate('film.ready.then(() => 0)')
+    chrome.evaluate(press)
+    wait(chrome, 700)
+    was = chrome.evaluate(shape)
+    wait(chrome, 500)
+    problems = [] if chrome.evaluate(shape) != was else ['it does not run when it is asked to']
+    chrome.evaluate(press)
+    wait(chrome, 1500)  # A camera in the reader's hand comes to rest.
+    was = chrome.evaluate(shape)
+    wait(chrome, 400)
+    if still and chrome.evaluate(shape) != was:
+        problems.append('it does not stop when it is told to')
+    return problems
+
+
+def browse(chrome, still):
+    """Reads down the page of all the pieces, points at each and leaves it. Returns what they did wrong."""
+    problems = []
+    names = chrome.evaluate("[...document.querySelectorAll('[data-piece]')].map(sheet => sheet.dataset.piece)")
+    for name in names:
+        shape = f"[...document.querySelectorAll('[data-piece={name}] path')].map(path => path.getAttribute('d')).join()"
+        x, y = chrome.evaluate(f"(() => {{ const e = document.querySelector('[data-piece={name}]'); e.scrollIntoView({{ block: 'center' }}); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }})()")
+        wait(chrome, 900)
+        rest = chrome.evaluate(shape)
+        if not rest:
+            problems.append(f'{name} is not drawn')
+        chrome.mouse('mouseMoved', x, y, button='none')
+        ran = False
+        for _ in range(5):  # It may be standing at its end, for a second.
+            wait(chrome, 300)
+            ran = ran or chrome.evaluate(shape) != rest
+        chrome.mouse('mouseMoved', 2, 2, button='none')
+        wait(chrome, 100)
+        left = chrome.evaluate(shape)
+        wait(chrome, 300)
+        if ran == still:
+            problems.append(f'{name} runs, though the reader asks for less motion' if still else f'{name} does not run when it is pointed at')
+        if chrome.evaluate(shape) != left:
+            problems.append(f'{name} runs on when it is left')
+    return problems
+
+
+def turn(selector):
+    return partial(handle, friend=selector)
+
+
+PAGES = {'index.html': wave, 'phy.html': turn('.portrait'), 'style.html': turn('#built'), 'pieces/index.html': browse, 'pieces/ruled_sea.html': None,
+         **{f'pieces/{page.name}': play for page in sorted((ROOT / 'pieces').glob('*.html')) if page.stem not in ('index', 'ruled_sea')}}
+
+
 def check(page):
     """Opens a page from disk as a reader's browser does, light, dark, on a phone and with less motion, and returns what is
-    wrong: errors, links that lead nowhere, a page wider than its window, a friend who does not answer."""
+    wrong: errors, links that lead nowhere, a page wider than its window, a friend or a piece that does not answer."""
     problems = []
-    with HeadlessChrome(1440, 900, reader=True) as chrome:
+    with HeadlessChrome(1440, 900, reader=True, flags=WEBGL if page == 'pieces/ruled_sea.html' else ()) as chrome:
         for mode in MODES:
             set_mode(chrome, mode)
             found = chrome.visit(page)
             about = chrome.evaluate(CHECKS_JS)
-            found += [f'{link} is not there' for link in sorted(set(about['local'])) if not (ROOT / link.split('#')[0].split('?')[0]).exists()]
+            found += [f'{link} is not there' for link in sorted(set(about['local'])) if not (ROOT / unquote(link.split('#')[0].split('?')[0])).exists()]
             found += [f'{link} is not on the page' for link in about['lost']]
             found += [f'{image} does not load' for image in about['broken']]
             found += [f'{i} is drawn without consent, or not drawn' for i in about['absent']]
             if about['wide'] > 0:
                 found.append(f"the page is {about['wide']} px wider than the window")
-            found += handle(chrome, PAGES[page], still=mode == 'reduced') if PAGES[page] else wave(chrome, still=mode == 'reduced')
+            if PAGES[page]:
+                found += PAGES[page](chrome, still=mode == 'reduced')
             chrome.evaluate("document.querySelectorAll('.friend button, .workings').forEach(button => button.click())")
             wait(chrome, 500)
             problems += [f'{page}, {mode}: {problem}' for problem in found + chrome.take_errors()]
@@ -237,9 +294,9 @@ def check(page):
 
 
 def pages():
-    """What is wrong with the site's pages, each checked in a Chrome of its own."""
+    """What is wrong with the site's pages, each checked in a Chrome of its own, four at a time."""
     from concurrent.futures import ProcessPoolExecutor
-    with ProcessPoolExecutor(len(PAGES)) as pool:
+    with ProcessPoolExecutor(4) as pool:
         return [problem for problems in pool.map(check, PAGES) for problem in problems]
 
 
@@ -248,6 +305,7 @@ def site():
     from PIL import Image
     shots = {'index_light': ('index.html', 'light'), 'index_dark': ('index.html', 'dark'), 'index_mobile': ('index.html', 'phone'),
              'phy_light': ('phy.html', 'light'), 'phy_dark': ('phy.html', 'dark'), 'phy_mobile': ('phy.html', 'phone'),
+             'pieces_light': ('pieces/index.html', 'light'), 'pieces_dark': ('pieces/index.html', 'dark'), 'pieces_mobile': ('pieces/index.html', 'phone'),
              'style_light': ('style.html', 'light'), 'style_dark': ('style.html', 'dark'), 'style_mobile': ('style.html', 'phone')}
     # A mouse for the desktop, so that the notes are worded for one: headless Chrome has none.
     mouse = ('--blink-settings=availableHoverTypes=2,primaryHoverType=2,availablePointerTypes=4,primaryPointerType=4',)
@@ -394,26 +452,27 @@ def strangers(page, parts):
     return not runs
 
 
-def film(name, page='demos/stress_test.html', workers=4):
-    """Shoots a page that offers `film` = { duration, fps, size, keys, part, ready, seek(t), scene }, and a sheet of its key frames.
+def film(name, workers=4):
+    """Shoots a piece whose page offers `film` = { duration, fps, size, keys, part, ready, seek(t), scene }, and a sheet of its key frames.
     `keys` are [seconds, label] and `part` is what a label counts, "beat" unless given. One that offers its `scene` is refused
     if its strangers come too close."""
     from PIL import Image, ImageDraw, ImageFont
 
+    page, films = f'pieces/{name}.html', OUT / 'films'
     parts = in_parts(page, workers)
     if not strangers(page, parts):
         raise SystemExit(f'{page}: strangers keep {ROOM} units of paper between them (FWIENDS.md), so nothing was written')
     about, shots = parts[0][2], {i: data for part, *_ in parts for i, data in part.items()}
-    OUT.mkdir(parents=True, exist_ok=True)
+    films.mkdir(parents=True, exist_ok=True)
     encode = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'png', '-framerate', str(about['fps']), '-i', '-',
                                '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709',
-                               '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-movflags', '+faststart', str(OUT / f'{name}.mp4')], stdin=subprocess.PIPE)
+                               '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-movflags', '+faststart', str(films / f'{name}.mp4')], stdin=subprocess.PIPE)
     for i in range(about['n']):
         encode.stdin.write(shots[i])
     encode.stdin.close()
     if encode.wait():
         raise SystemExit('ffmpeg failed')
-    print((OUT / f'{name}.mp4').relative_to(ROOT))
+    print((films / f'{name}.mp4').relative_to(ROOT))
     width, height, columns, foot = 640, round(640 * about['size'][1] / about['size'][0]), 4, 34
     sheet = Image.new('RGB', (width * columns, (height + foot) * -(-len(about['keys']) // columns)), '#fbf9f3')
     pen, face = ImageDraw.Draw(sheet), ImageFont.load_default(20)
@@ -423,13 +482,53 @@ def film(name, page='demos/stress_test.html', workers=4):
         pen.text((x + 12, y + height + 4), f'{t:.2f} s   {about["part"]} {label}', fill='#4a4550', font=face)
     data = io.BytesIO()
     sheet.save(data, 'PNG')
-    save(OUT / f'{name}_sheet.png', data.getvalue())
+    save(films / f'{name}_sheet.png', data.getvalue())
 
 
-def manifest():
-    files = sorted(p for p in OUT.rglob('*') if p.is_file() and p.name != 'artifacts.sha256' and p.parent.name != 'checks')
-    lines = [f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(OUT)}\n' for p in files]
-    save(OUT / 'artifacts.sha256', ''.join(lines).encode())
+CROSSING = [[(0.3, 4.6), (9.5, 13.0), (55.6, 60.4)], [(102.6, 108.6)]]  # Seconds of the voyage: the page goes to sea, the weather, some of the lights, and all of them.
+SIZE, STILL = (1264, 416), (55.6, 2.9)  # Of the picture on pieces/index.html; and its poster, as a passage and the seconds into it.
+
+
+def sail(passages, fps=24):
+    """The frames of some passages of the ruled sea, which sails itself, so whatever comes before them has to be sailed as well."""
+    with HeadlessChrome(*SIZE, flags=WEBGL) as chrome:
+        errors = chrome.visit('pieces/ruled_sea.html', 'film')
+        if errors:
+            raise SystemExit('\n'.join(errors))
+        chrome.evaluate("film.ready.then(() => { document.head.append(Object.assign(document.createElement('style'), { textContent: '#corner, #said { display: none; }' })); film.voyage.cast(); film.voyage.drive = true; })")
+        shots = {}
+        for start, end in passages:
+            for i in range(round((end - start) * fps)):
+                chrome.evaluate(f'film.seek({start + i / fps}) && 0')
+                shots.setdefault(start, []).append(chrome.screenshot())
+        return shots
+
+
+def crossing(fps=24, fade=0.5):
+    """pieces/ruled_sea/crossing.mp4 and its poster: passages of a voyage, each faded into the next."""
+    import tempfile
+    from concurrent.futures import ProcessPoolExecutor
+    from PIL import Image
+    with ProcessPoolExecutor(len(CROSSING)) as pool:
+        shots = {start: frames for found in pool.map(sail, CROSSING) for start, frames in found.items()}
+    out = ROOT / 'pieces' / 'ruled_sea'
+    start, after = STILL
+    Image.open(io.BytesIO(shots[start][round(after * fps)])).convert('RGB').save(out / 'crossing.jpg', quality=86, optimize=True, progressive=True)
+    with tempfile.TemporaryDirectory() as work:
+        inputs, chain, last, long = [], [], '0:v', 0
+        for n, frames in enumerate(shots.values()):
+            for i, frame in enumerate(frames):
+                Path(work, f'{n}_{i:04}.png').write_bytes(frame)
+            inputs += ['-framerate', str(fps), '-i', f'{work}/{n}_%04d.png']
+            if n:
+                chain.append(f'[{last}][{n}:v]xfade=transition=fade:duration={fade}:offset={long - fade:.3f}[x{n}]')
+                last, long = f'x{n}', long - fade
+            long += len(frames) / fps
+        chain.append(f'[{last}]scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[out]')
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *inputs, '-filter_complex', ';'.join(chain), '-map', '[out]', '-c:v', 'libx264', '-crf', '30', '-preset', 'slow',
+                        '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', str(out / 'crossing.mp4')], check=True)
+    for name in ('crossing.jpg', 'crossing.mp4'):
+        print(f'{(out / name).relative_to(ROOT)}  {(out / name).stat().st_size // 1024} KB')
 
 
 def test():
@@ -451,7 +550,7 @@ def test():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', nargs='?', choices=['portrait', 'strip', 'close', 'sheets', 'pages', 'site', 'signature', 'previews', 'film', 'gaps', 'manifest'])
+    parser.add_argument('command', nargs='?', choices=['portrait', 'strip', 'close', 'sheets', 'pages', 'site', 'signature', 'previews', 'film', 'gaps', 'crossing'])
     parser.add_argument('ids', nargs='*')
     parser.add_argument('--transparent', action='store_true')
     parser.add_argument('--test', action='store_true')
@@ -477,11 +576,12 @@ def main():
         print('\n'.join(problems) or '0 errors')
         return int(bool(problems))
     elif args.command == 'film':
-        film(*args.ids)
+        for name in args.ids:
+            film(name)
     elif args.command == 'gaps':
-        return int(not all([strangers(page, in_parts(page, pictures=False)) for page in args.ids]))
-    elif args.command == 'manifest':
-        manifest()
+        return int(not all([strangers(page, in_parts(page, pictures=False)) for page in (f'pieces/{name}.html' for name in args.ids)]))
+    elif args.command == 'crossing':
+        crossing()
     else:
         parser.print_help()
     return 0

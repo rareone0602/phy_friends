@@ -4,8 +4,8 @@ phy's personal style, and the fwiends drawn in it. The repository is in two
 parts. The **library**, `lib/`, is what other work uses: a tiny factory for
 characters in coloured pencil (`lib/fwiends/`), phy's style as a CSS kit and
 as styles for figures (`lib/style/`), and phy's dotfiles in the same inks
-(`lib/dotfiles/`). The **pages** use it: the site at the root, and the animations
-in `demos/`. The repository and the code are named `phy_friends`.
+(`lib/dotfiles/`). The **pages** use it: the site at the root, and in `pieces/` the
+game, the films and the studies. The repository and the code are named `phy_friends`.
 
 ## Layout
 
@@ -19,7 +19,7 @@ lib/                      the library: what other work uses
   style/site/             the kit, phy's CSS library: the stylesheets, the face, the graphite filter and the icons
   style/figures/          the house style for charts and diagrams
   dotfiles/               phy's setup on every machine: the vimrc, and Claude Code's settings, status line and house-style skill
-demos/                    one-off pieces
+pieces/                   what the fwiends get up to: a game, four films, four studies, and the page that holds them
 tools/                    the drawings, the films and the checks
 out/                      generated output (git-ignored)
 ```
@@ -39,9 +39,13 @@ step, as the kit's README says.
 | `lib/style/figures/` | the house style for charts, slides and a paper's diagram (its README lists the data colours and the rules): matplotlib styles; `phy-diagram.sty`, for a paper's TikZ diagram (`diagram.tex` is an example); and `fonts/`, the house face, Shantell Sans, and its Chinese partner, Iansui, each with its licence |
 | `lib/style/CASEBOOK.md` | phy's finished pieces, one line each: what it is, its idea in one sentence and a link, so that the next piece can do something else |
 | `lib/dotfiles/` | phy's setup, one set of files for every machine (its README says how to set one up): `vimrc`; Claude Code's recommended settings, its status line, its instructions and the `phy-style` skill (`claude/`); and `install.sh`, which links all but the settings from a clone of their own, so that a `git pull` updates them |
-| `demos/` | `jump_plate.html`, a page on which any friend turns a somersault along the path of a thrown ball, `balloon_alone.html`, on which one of the five is carried off by a balloon and let down again, `fetch_cup.html`, on which one of them gets up, fetches a cup and sits down with it, `desk_diorama.html`, one of them at a desk to be turned round and looked at from any side, `ruled_sea.html`, a game in which a page of notebook paper turns out to be a sea and all of the fwiends are out on it with a lantern each (`?as=howdi` gives Howdi the boat; its scripts are in `ruled_sea/`), and four films for the five-friend cast (`Howdi`, `Yuda`, `YuanYuan`, `Terry`, `phy`, plus `Claude` in the short film): `short_film.html`, `acrobatics.html`, `physics_film.html`, and `stress_test.html`, in which phy goes up with a balloon (`ANIMATION_GAPS.md` says what the library could not do and what was done about it) |
+| `pieces/index.html` | the page of all the pieces: each is drawn live, runs while the reader is at it and stops where they leave it |
+| `pieces/ruled_sea.html` | a game: a page of notebook paper turns out to be a sea, and all of the fwiends are out on it with a lantern each (`?as=howdi` gives Howdi the boat). Its scripts are in `ruled_sea/`, with `crossing.mp4`, the clip of it on the page of all the pieces |
+| `pieces/goes_up.html`, `friends_round.html`, `relay.html`, `other_end.html` | the films, for Howdi, Yuda, YuanYuan, Terry and phy (and Claude, who comes to the second): phy goes up with a balloon, the rule they stand on is a string, a pencil is the baton of a relay, and a string over two wheels has a peg at each end |
+| `pieces/jump.html`, `balloon.html`, `cup.html`, `desk.html` | the studies, each of one friend and one thing that a body does: a somersault along the path of a thrown ball, being carried off by one hand, walking without a foot that slides, and a desk to be looked at from any side |
+| `pieces/plate.js`, `pieces.css` | the frame that the films and the studies share: a sheet, the controls under it, the credits, and the way to the next. A piece is a script beside its page (`jump.js`) that says how it is drawn on a sheet of any size, so that its own page and the page of all of them draw the same thing |
 | `tools/render.py` | the command line: draws the friends, shoots the site's pages and films, and runs every check (headless Chrome, Pillow, and ffmpeg for a film) |
-| `tools/test.js` | the checks that need no browser: the specs, the one shade, the frame, turns without a jump, arms that do not stretch too far, hands that stay on what they hold, feet that do not slide, near parts over far ones, one camera for the ground and all that stands on it, all of these again in the film `stress_test.html`, the strip of paper between neighbours in the gallery's wave, a line and a boat for everybody in `ruled_sea.html`, and no CJK text where `STYLE.md` §2 does not allow it |
+| `tools/test.js` | the checks that need no browser: the specs, the one shade, the frame, turns without a jump, arms that do not stretch too far, hands that stay on what they hold, feet that do not slide, near parts over far ones, one camera for the ground and all that stands on it, all of these again in the film `goes_up.html`, the strip of paper between neighbours in the gallery's wave, a line and a boat for everybody in `ruled_sea.html`, a page, a title and a place among the others for every piece, and no CJK text where `STYLE.md` §2 does not allow it |
 | `tools/stage.html` | the page on which `render.py` draws its stills and sheets |
 | `tools/cdp.py` | a small client for the Chrome DevTools Protocol, with which `render.py` drives Chrome |
 | `STYLE.md` | phy's style guide, a short programme for everything phy makes, written to be handed to anyone, or any agent, making something for phy |
@@ -60,34 +64,36 @@ New work goes where it will be used from:
   class in the kit (its README lists them), a rule for charts in `figures/`.
   The kit may add and restyle, but keeps every name a page may use.
 - **phy's own setup goes in `lib/dotfiles/`**, one file for every machine.
-- **A one-off goes in `demos/`.** It may use anything in the library, but nothing
-  outside `demos/` may use it.
+- **A piece goes in `pieces/`**, as a script and a page that frames it, and joins
+  the list in `plate.js`, the page of all the pieces and the casebook. It may use
+  anything in the library, but nothing outside `pieces/` may use it.
 - **Working output goes in `out/`**, which git ignores.
 
 ## CLI
 
 ```sh
 python3 tools/render.py close howdi      # out/scratch/close/howdi.png: seated and standing, large, to work from
-python3 tools/render.py strip howdi      # out/opus56/strips/howdi.png: every angle, on both sheets
-python3 tools/render.py portrait howdi   # out/opus56/per_char/howdi.png
+python3 tools/render.py strip howdi      # out/strips/howdi.png: every angle, on both sheets
+python3 tools/render.py portrait howdi   # out/portraits/howdi.png
 python3 tools/render.py sheets           # The whole cast: the gallery, the turnaround and the feelings
 python3 tools/render.py signature        # lib/style/site/signature.svg, after a change to phy
 python3 tools/render.py previews         # preview.png and phy-preview.png, the link previews, after a change to a character
-python3 tools/render.py site             # out/opus56/site/: the site's pages, whole, on both sheets and on a phone
-python3 tools/render.py film anim        # demos/stress_test.html as out/opus56/anim.mp4
-python3 tools/render.py film NAME PAGE   # Any other film, by name and page
-python3 tools/render.py gaps PAGE        # The paper between strangers in every frame of a film, without shooting it
+python3 tools/render.py site             # out/site/: the site's pages, whole, on both sheets and on a phone
+python3 tools/render.py film goes_up     # pieces/goes_up.html as out/films/goes_up.mp4, and so any other film or study
+python3 tools/render.py gaps goes_up     # The paper between strangers in every frame of a film, without shooting it
+python3 tools/render.py crossing         # pieces/ruled_sea/crossing.mp4 and its poster, after a change to the game
 python3 tools/render.py --test           # Every check: tools/test.js, then the pages in Chrome
 node tools/test.js howdi                 # The checks of one friend that need no browser
 ```
 
-`--test` opens the site's three pages from disk as a reader's browser does,
+`--test` opens the site's pages and every piece from disk as a reader's browser does,
 light, dark, on a phone and with less motion. It fails on any error a page
 reports, a link to a file of the site or the repository that is not there, a friend drawn without its owner's
-consent, a page wider than its window, and a phy who does not turn when dragged,
-come back upright or answer a hi.
+consent, a page wider than its window, a phy who does not turn when dragged,
+come back upright or answer a hi, and a piece that does not run when it is asked to
+and stop when it is left.
 
-`film` shoots any page that offers `film` (the docstring of `film` in `tools/render.py`): it
+`film` shoots any piece, whose page offers `film` (the docstring of `film` in `tools/render.py`): it
 seeks the page to each frame's time in turn, so the video is frame-exact however
 slow the machine. A film that offers its `scene` as well is refused if two strangers
 come within 40 units of each other (FWIENDS.md, "scenes").

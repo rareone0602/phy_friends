@@ -562,16 +562,16 @@ if (PF.specs.claude) {
     if (process.env.SAY) console.log(id, desk, beside);
   }
 
-  // `demos/ruled_sea.html`: everybody in the cast has a boat, in colors of their own palette, and a line in a hand that nobody else has.
+  // `pieces/ruled_sea.html`: everybody in the cast has a boat, in colors of their own palette, and a line in a hand that nobody else has.
   if (present.includes('phy')) {
-    for (const file of ['sea.js', 'fleet.js']) require(path.join(ROOT, 'demos/ruled_sea', file));
+    for (const file of ['sea.js', 'fleet.js']) require(path.join(ROOT, 'pieces/ruled_sea', file));
     const { FLEET, HANDS } = globalThis.RuledSea, fleet = Object.entries(FLEET);
     check(Object.keys(FLEET).sort().join() === [...PF.cast.order].sort().join(), 'ruled sea: the fleet is not the cast');
     check(new Set(fleet.map(([, { hand }]) => hand)).size === fleet.length && fleet.every(([, { hand }]) => HANDS.includes(hand)), 'ruled sea: two friends have one hand, or a hand is unknown');
     for (const id of present) check([FLEET[id]?.ink, FLEET[id]?.sheet].every((name) => PF.specOf(id).palette[name]), `ruled sea: a color of ${id}'s boat is not in the palette`);
   }
 
-  // `demos/stress_test.html`, a film with five friends in it, by the measures of a body and of one camera: its own script, run with as much of a page as it needs.
+  // `pieces/goes_up.js`, a film with five friends in it, by the measures of a body and of one camera, run with as much of a page as it needs.
   // Whoever has no foot on the ground is on a flight or a hold; there the mass falls freely and the friend turns at one speed; a foot that is down stays where it is, no arm is drawn out,
   // whoever stands is drawn on their spot of the paper, and strangers keep a strip of it between them.
   if (present.includes('phy')) { // Once, however the friends are shared out among runs of this file.
@@ -580,8 +580,10 @@ if (PF.specs.claude) {
     PF.Scene = function (host, options) { return Object.assign(Object.create(Scene.prototype), { focus: 1200, actors: {}, camera: {}, set: node(), ground: node(), floor: node(), id: 'film', sheet() {} }, options); };
     Object.assign(globalThis.document, { getElementById: any, createElement: any, body: any(), fonts: { ready: new Promise(() => {}) } });
     require(path.join(LIB, 'src/physics.js')); require(path.join(LIB, 'props.js'));
-    const script = fs.readFileSync(path.join(ROOT, 'demos/stress_test.html'), 'utf8').match(/<script>\n([\s\S]*?)<\/script>/)[1], media = () => ({ matches: false, addEventListener() {} });
-    const { cast, film, taken } = new Function('location', 'matchMedia', `${script}\nreturn { cast, film, taken };`)({ search: '?film' }, media), { scene, duration } = film, say = (...words) => { if (process.env.SAY) console.log(...words); };
+    let make;
+    globalThis.Pieces = { define(name, about, how) { make = how; }, handle: () => '' };
+    require(path.join(ROOT, 'pieces/goes_up.js'));
+    const { cast, taken, scene, seek, duration } = make({ host: any(), filmed: true }), say = (...words) => { if (process.env.SAY) console.log(...words); };
     PF.Scene = Scene;
 
     for (const [id, one] of Object.entries(cast)) {
@@ -613,7 +615,7 @@ if (PF.specs.claude) {
     const names = Object.keys(cast), arm = ({ parts }, side) => lengthOf(parts[`arm${side}`].tube), ROUND = Array.from({ length: 48 }, (_, i) => [Math.cos((i * Math.PI) / 24), Math.sin((i * Math.PI) / 24)]);
     const reach = Object.fromEntries(names.map((id) => [id, 0])); let [off, near, pair, flat] = [0, 1e9, '', null];
     for (let i = 0; i <= duration * 10; i++) {
-      film.seek(i / 10);
+      seek(i / 10);
       if (!scene.camera.yaw && !scene.camera.pitch) flat ??= i / 10;
       const outlines = {};
       for (const id of names) {
@@ -691,6 +693,18 @@ if (PF.specs.claude) {
       check(gap >= 40, `${id} and ${next}: ${Math.round(gap)} units apart, ${u} places after the crest`);
     }
   }
+}
+
+// Every piece has a page of its own under its own title, a place on the page of them all, and a line in the casebook.
+{
+  const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8'), all = read('pieces/index.html'), casebook = read('lib/style/CASEBOOK.md');
+  const pieces = [...read('pieces/plate.js').match(/const LIST = \[([\s\S]*?)\n {2}\];/)[1].matchAll(/\['(\w+)', '([^']+)'\]/g)];
+  for (const [, name, title] of pieces) {
+    check(read(`pieces/${name}.html`).includes(`<title>${title}</title>`), `pieces/${name}.html: its title is not ${title}`);
+    check(all.includes(`href="${name}.html"`) && all.includes(`<span class="name">${title}</span>`), `pieces/index.html: no ${title}`);
+    check(casebook.includes(`pieces/${name}.html`), `CASEBOOK.md: no ${title}`);
+  }
+  check(fs.readdirSync(path.join(ROOT, 'pieces')).filter((file) => file.endsWith('.html')).length === pieces.length + 1, 'pieces/: a page that is not in the list of plate.js');
 }
 
 // English files hold no CJK text (CLAUDE.md, rule 7). Escapes, so that this file holds none either.

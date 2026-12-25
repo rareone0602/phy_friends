@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>what they get up to</title>
+<meta name="description" content="one game, four films and four studies with phy's fwiends in them. each runs while you point at it, and stops where you leave it.">
+<meta name="theme-color" content="#fbf9f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#3d3c39" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../lib/style/site/icon.svg" type="image/svg+xml">
+<link rel="icon" href="../lib/style/site/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../lib/style/site/apple-touch-icon.png">
+<link rel="stylesheet" href="../lib/style/site/notebook.css">
+<link rel="stylesheet" href="../lib/style/site/pencil.css">
+<link rel="stylesheet" href="pieces.css">
+<style>
+  /* Three kinds of piece, each kept as its kind is: the game is a picture, by its own light; the films are panels of a storyboard, the wide one of
+     each row on the other side from the last; and the studies stand on the page's own rules, all on one of them and all to one scale. */
+  :root { --informal: 100; }  /* A hobby project sits at the top of the dial (STYLE.md §3). */
+  main, body > header { max-width: 1420px; }
+  header .note { width: fit-content; height: var(--L); margin: calc(var(--L) * -1) 0 0 auto; white-space: nowrap; transform: rotate(-1deg); transform-origin: 100% 100%; }
+  .note .touch, .note .calm { display: none; }
+  @media (hover: none) { .note .mouse { display: none; } .note .touch { display: inline; } }
+  @media (prefers-reduced-motion: reduce) { .note :is(.mouse, .touch) { display: none; } .note .calm { display: inline; } }
+
+  .pieces a { display: block; background: none; text-decoration: none; }
+  .pieces a:is(:hover, :focus-visible) .name { background: var(--mark-line) 0 100% / 100% 8px no-repeat; }
+  .name, .line { display: block; position: relative; top: var(--sit); }
+  .name { --hand: 50; width: fit-content; font-size: 31px; line-height: var(--L); }
+  .line { font-size: 15px; line-height: var(--L); color: var(--ink-2); text-wrap: balance; }
+
+  .sea { margin-top: var(--L); }
+  .sea video { display: block; width: 100%; height: calc(var(--L) * 13); object-fit: cover; object-position: 50% 62%; background: #292a30; }
+  .sea .name { font-size: 52px; line-height: calc(var(--L) * 2); }
+
+  .films { --gap: calc(var(--L) * 1.75); display: flex; flex-wrap: wrap; align-items: flex-end; gap: calc(var(--L) * 2) var(--gap); margin-top: calc(var(--L) * 2); }
+  .films a { flex: none; width: calc((100% - var(--gap)) * .42); }
+  .films a:is(:nth-child(1), :nth-child(4)) { width: calc((100% - var(--gap)) * .58); }
+  .films .film { display: block; width: 100%; }
+  .films .name { margin-top: calc(var(--L) * .25); }
+
+  /* `--of` is how many of its units each needs across. */
+  .studies { display: flex; margin-top: calc(var(--L) * 2); }
+  .studies a { flex: var(--of) 1 0; min-width: 0; }
+  .studies .name { font-size: 24px; } .studies :is(.name, .line) { margin-right: 24px; }
+  .studies .study { display: block; width: 100%; }
+
+  @media (max-width: 1180px) {
+    header .note { margin-top: 0; }
+    .sea video { height: calc(var(--L) * 10); }
+    .studies { flex-wrap: wrap; row-gap: var(--L); } .studies a { flex: none; width: 50%; }
+  }
+  @media (max-width: 720px) {
+    header .note { margin-left: 0; transform: rotate(-2deg); transform-origin: 0 100%; }
+    .films, .studies { display: block; margin-top: var(--L); } .studies a { width: auto; } :is(.films, .studies) a + a { margin-top: calc(var(--L) * 1.5); }
+    .films a:nth-child(n) { width: auto; }
+    h1 { font-size: min(44px, 8.6vw); }
+    .sea video { height: calc(var(--L) * 5); object-position: 22% 62%; }
+    .name, .studies .name { font-size: 26px; } .sea .name { font-size: 40px; margin-top: calc(var(--L) * .25); line-height: calc(var(--L) * 1.75); }
+  }
+</style>
+<script src="../lib/fwiends/load.js" data-only="phy,howdi,yuda,yuanyuan,terry,claude"></script>
+<script src="../lib/fwiends/src/physics.js"></script>
+<script src="../lib/fwiends/props.js"></script>
+<script src="plate.js"></script>
+<script src="goes_up.js"></script>
+<script src="friends_round.js"></script>
+<script src="other_end.js"></script>
+<script src="relay.js"></script>
+<script src="jump.js"></script>
+<script src="balloon.js"></script>
+<script src="cup.js"></script>
+<script src="desk.js"></script>
+</head>
+<body>
+<script src="../lib/style/site/graphite.js"></script>
+<header>
+  <h1>what they get up to</h1>
+  <p class="intro">one game, four films and four studies, drawn live. each stops where you leave&nbsp;it.</p>
+  <nav aria-label="pages">
+    <ul>
+      <li><a href="../phy.html">phy</a></li>
+      <li><a href="../index.html">fwiends</a></li>
+      <li><span aria-current="page">pieces</span></li>
+      <li><a href="../style.html">style guide</a></li>
+    </ul>
+  </nav>
+  <p class="note">psst: <span class="mouse">point at one to run it, click to go in</span><span class="touch">scroll to run one, tap to go in</span><span class="calm">nothing runs until you go in</span></p>
+</header>
+<main class="pieces">
+  <a class="sea" href="ruled_sea.html">
+    <video src="ruled_sea/crossing.mp4" poster="ruled_sea/crossing.jpg" muted playsinline loop preload="none" tabindex="-1" aria-hidden="true"></video>
+    <span class="name">the ruled sea</span>
+    <span class="line">a game. a page of notebook paper turns out to be a sea, and all of them are out on it with a lantern each. sound helps.</span>
+  </a>
+  <section class="films" aria-label="films">
+    <a href="goes_up.html"><span class="plate film" data-piece="goes_up"></span><span class="name">phy goes up</span><span class="line">holding on was the mistake. 15 seconds.</span></a>
+    <a href="friends_round.html"><span class="plate film" data-piece="friends_round"></span><span class="name">phy has friends round</span><span class="line">the rule they stand on is a string. 18 seconds.</span></a>
+    <a href="other_end.html"><span class="plate film" data-piece="other_end"></span><span class="name">the other end is Howdi</span><span class="line">one string, two pegs. 12 seconds.</span></a>
+    <a href="relay.html"><span class="plate film" data-piece="relay"></span><span class="name">the baton is a pencil</span><span class="line">so every stunt draws itself. 15 seconds.</span></a>
+  </section>
+  <section class="studies" aria-label="studies">
+    <a href="jump.html"><span class="plate study" data-piece="jump"></span><span class="name">a somersault is a thrown ball</span><span class="line">the ears go where they like.</span></a>
+    <a href="balloon.html"><span class="plate study" data-piece="balloon"></span><span class="name">the feet let go last</span><span class="line">a balloon has the hand.</span></a>
+    <a href="cup.html"><span class="plate study" data-piece="cup"></span><span class="name">a foot down stays down</span><span class="line">tea, fetched.</span></a>
+    <a href="desk.html"><span class="plate study" data-piece="desk"></span><span class="name">the desk has a back</span><span class="line">nobody has dusted there.</span></a>
+  </section>
+</main>
+<footer>
+  <ul>
+    <li><span class="credits"></span></li>
+    <li>source: <a href="https://github.com/rareone0602/phy_friends/tree/main/pieces" aria-label="github.com/rareone0602/phy_friends">github.com/<wbr>rareone0602/<wbr>phy_friends</a></li>
+  </ul>
+</footer>
+<script>Pieces.contents();</script>
+</body>
+</html>

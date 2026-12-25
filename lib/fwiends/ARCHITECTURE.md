@@ -348,7 +348,7 @@ up to a quarter wider at the root.
 `PhyFriends.figure(id, pose)` returns `{ items, ground, at, frame, parts, box, solids }`; `parts` are
 the solids themselves, for the workings, and `frame` is the trunk's: `frame.at(point)` puts a
 point of the friend's own in the picture, and `frame.of(point)` takes one back. An item of an
-eye says `eye: true`, for a set that is dark but for eyes (`demos/ruled_sea.html`). A pose is a plain
+eye says `eye: true`, for a set that is dark but for eyes (`pieces/ruled_sea.html`). A pose is a plain
 object and every field is optional; `L` is the friend's own left, and the numbers
 of both sides are given as for `L`.
 
@@ -469,7 +469,7 @@ one that holds it, each by its depth: a string lies over the arm and the ear, an
 The camera looks from far off through a long lens: nothing is larger for being nearer. `scene.at({ x, up, z })` is where any point of the set
 is on the sheet, `{ x, y, k, z }`, for a page that draws a floor. Without `yaw` and `pitch` a scene is what it was: what is nearer is larger and
 lower, and every friend is seen from straight in front. `scene.paper = { x: [left, right], z: [back, front], every, margin }` lays a sheet of ruled paper on the
-ground. `demos/desk_diorama.html` is an example with the camera in the reader's hand, and `demos/stress_test.html` one with a camera that follows a balloon.
+ground. `pieces/desk.html` is an example with the camera in the reader's hand, and `pieces/goes_up.html` one with a camera that follows a balloon.
 
 **A contact** is the few strokes of graphite the scene draws on the sheet wherever a friend touches the ground, in the
 color of the sheet's text and under the friend. Every ball, tube and box that comes near the ground has a patch of it, and the strokes start at the near edge of the patch, so they
@@ -594,6 +594,18 @@ with `draw(pose)`, `sheet(dark)` and `trace(on)`.
 `tools/render.py pages` opens `index.html`, `phy.html` and `style.html` as a
 reader would, and `tools/render.py site` shoots them.
 
+## What it cannot do yet
+
+- Marks lie on balls and tubes, not on ears: a stripe down the back of an ear has to be a zone.
+- Wings are flat plates, so side on they are a sliver.
+- Two parts that are about as near as each other change places all at once: a small pop, in a slow tilt or a
+  tumble, at the chin or where an arm crosses the ruff.
+- What a friend holds is sorted among its parts, but two friends sort whole, so nobody can be hugged.
+- Only a scene whose camera has a `yaw` or a `pitch` is one space, in which `flight`, `hold` and `walk` go any way
+  over the floor; that camera has no perspective. `pieces/friends_round.html`, `relay.html` and `other_end.html` keep
+  the older one, in which each friend is seen from straight in front.
+- No hand closes, a foot is one ball, and the tail bends but does not whip.
+
 ## Working on a friend
 
 1. Look at its pictures in place. Never copy, describe or commit them.
@@ -605,8 +617,8 @@ reader would, and `tools/render.py site` shoots them.
 
 ```
 python3 tools/render.py close <id>     # out/scratch/close/<id>.png, large: work from this
-python3 tools/render.py strip <id>     # out/opus56/strips/<id>.png, every angle, both sheets
-python3 tools/render.py portrait <id>  # out/opus56/per_char/<id>.png
+python3 tools/render.py strip <id>     # out/strips/<id>.png, every angle, both sheets
+python3 tools/render.py portrait <id>  # out/portraits/<id>.png
 node tools/test.js <id>                # must pass
 ```
 

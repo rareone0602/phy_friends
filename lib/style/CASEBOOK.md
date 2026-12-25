@@ -11,7 +11,16 @@ quiet ground stay out of the sentence, since they are meant to repeat.
 |---|---|
 | [the gallery](https://rareone0602.github.io/phy_friends/) (page) | one leap goes round the fwiends as a Mexican wave, and stops, in mid-air if need be, wherever the reader does |
 | [phy's page](https://rareone0602.github.io/phy_friends/phy.html) (page) | the page is signed as you arrive: the name is written and underlined, and phy hops on to sit on the line |
-| the ruled sea (game) | the lines of a notebook page rise into a sea, and in the dark each friend's lantern turns the water near it back into a page, ruled in that friend's own hand |
+| [what they get up to](https://rareone0602.github.io/phy_friends/pieces/) (page) | a contents page on which every piece runs under the reader's hand, and stops where it is left |
+| [the ruled sea](https://rareone0602.github.io/phy_friends/pieces/ruled_sea.html) (game) | the lines of a notebook page rise into a sea, and in the dark each friend's lantern turns the water near it back into a page, ruled in that friend's own hand |
+| [phy goes up](https://rareone0602.github.io/phy_friends/pieces/goes_up.html) (film) | the camera belongs to a balloon, and whoever takes hold of it leaves the ground |
+| [a somersault is a thrown ball](https://rareone0602.github.io/phy_friends/pieces/jump.html) (study) | a strobe photograph, over which a blue pencil draws the one point of a body that keeps to its path |
+| [the feet let go last](https://rareone0602.github.io/phy_friends/pieces/balloon.html) (study) | a friend is held by one hand, and the rest of the body finds out in order |
+| [a foot down stays down](https://rareone0602.github.io/phy_friends/pieces/cup.html) (study) | a cup of tea is fetched, and the proof of the walk is its footprints |
+| [the desk has a back](https://rareone0602.github.io/phy_friends/pieces/desk.html) (study) | a drawing on flat paper turns out to have an underside |
+| [phy has friends round](https://rareone0602.github.io/phy_friends/pieces/friends_round.html) (film) | the rule that everybody stands on is a string, and whoever plucks it moves the rest |
+| [the baton is a pencil](https://rareone0602.github.io/phy_friends/pieces/relay.html) (film) | five stunts are one unbroken line, drawn by whoever is doing them |
+| [the other end is Howdi](https://rareone0602.github.io/phy_friends/pieces/other_end.html) (film) | a string over two wheels has a friend at either end, so nobody goes up alone |
 | say hi (film) | a library introduces itself by drawing its own music video, cut bar by bar to Komiku's "The road we use to travel when we were kids" |
 | a card (scene) | phy carries a cake to someone, and its candles light on cue |
 | roll call (scene) | the fwiends hop on one at a time, and each signs in |
