@@ -313,7 +313,7 @@ ASHORE_JS = """(() => {
   return {
     boats: ids(boats.slice().sort((a, b) => a.rule - b.rule).map(({ id }) => id)) && rows(order.map((id) => { const b = boats.find((b) => b.id === id); return voyage.project([b.x, 0, b.z]); }), voyage.last),
     names: ids(named.map((li) => li.querySelector('button').dataset.id)) && rows(named.map(middle), voyage.last) && named.every((li, n) => li.querySelector('b').textContent === PhyFriends.cast.friends[order[n]].name),
-    rules: [...voyage.owner].every((i, n) => boats[i].id === order[n]),
+    rules: [...voyage.ownHands].every((hand, n) => hand === voyage.inks[order[n]].hand),
   };
 })()"""
 

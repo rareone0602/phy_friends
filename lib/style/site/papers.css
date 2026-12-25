@@ -30,7 +30,7 @@
 [data-paper=tracing] { --paper: var(--tracing); }
 
 /* What each sheet is made of: its grain and its fibres. */
-[data-paper] { --sheet-grain: var(--tooth); --sheet-grain-opacity: .4; --sheet-grain-blend: multiply; --sheet-texture: none; }
+[data-paper] { --sheet-own: none; --sheet-grain: var(--tooth); --sheet-grain-opacity: .4; --sheet-grain-blend: multiply; --sheet-texture: none; }
 [data-paper=graphite], [data-paper=cyanotype] { --sheet-grain: var(--speckle); --sheet-grain-opacity: .22; --sheet-grain-blend: screen; }
 [data-paper=cyanotype] { --sheet-grain-opacity: .12;
   --sheet-texture: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420'><filter id='c'><feTurbulence type='fractalNoise' baseFrequency='.008 .03' numOctaves='4' seed='9'/><feColorMatrix values='0 0 0 0 .1  0 0 0 0 .2  0 0 0 0 .42  1.3 0 0 0 -.45'/></filter><rect width='100%' height='100%' filter='url(%23c)'/></svg>"); }
@@ -73,9 +73,8 @@
 [data-paper=sketchbook], [data-paper=kraft], [data-paper=tracing], [data-ruling][data-ruling=plain] { --sheet-ruling: none; }
 
 /* The page's own paper. */
-:root:is([data-paper], [data-ruling]) body { background: var(--sheet-ruling, none), var(--sheet-texture, none), var(--paper); background-attachment: local; }
-:root[data-paper] body::before { background-image: var(--sheet-grain); opacity: var(--sheet-grain-opacity); mix-blend-mode: var(--sheet-grain-blend); }
-:root[data-paper] body::after { content: none; }
+:root:is([data-paper], [data-ruling]) body { background: var(--sheet-ruling, none), var(--sheet-texture, none), var(--sheet-own, var(--grain)), var(--paper); background-attachment: local; }
+:root[data-paper] body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 10; background-image: var(--sheet-grain); opacity: var(--sheet-grain-opacity); mix-blend-mode: var(--sheet-grain-blend); }
 @media (forced-colors: none) {
   :root[data-paper=graphite] body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9; mix-blend-mode: screen; opacity: .035;
     background: var(--streaks) 0 0 / 1600px 1600px; }
@@ -83,7 +82,6 @@
 /* A sheet that is not light keeps its own colours on a page that would otherwise turn to the dark sheet. */
 :root:is([data-paper=graphite], [data-paper=sketchbook], [data-paper=kraft], [data-paper=cyanotype]):has(meta[name="color-scheme"][content~="dark"]) body::before {
   background-image: var(--sheet-grain); opacity: var(--sheet-grain-opacity); mix-blend-mode: var(--sheet-grain-blend); }
-:root:is([data-paper=sketchbook], [data-paper=kraft], [data-paper=cyanotype]):has(meta[name="color-scheme"][content~="dark"]) body::after { content: none; }
 
 @media print { :root:is([data-paper], [data-ruling]) body { background: none; } }
 

@@ -64,8 +64,8 @@
    * What the scene is drawn into, with smooth edges: `open(w, h)` before it, and `show()` to put it on the canvas. The canvas could smooth its own edges, but then,
    * on some machines, whole frames come out with nothing drawn on the sea (NVIDIA, OpenGL, about one in three hundred).
    */
-  RS.glass = function glass(gl) {
-    const frame = gl.createFramebuffer(), color = gl.createRenderbuffer(), depth = gl.createRenderbuffer(), samples = Math.min(4, gl.getParameter(gl.MAX_SAMPLES)); let size = [0, 0];
+  RS.glass = function glass(gl, most = 4) {
+    const frame = gl.createFramebuffer(), color = gl.createRenderbuffer(), depth = gl.createRenderbuffer(), samples = Math.min(most, gl.getParameter(gl.MAX_SAMPLES)); let size = [0, 0];
     return {
       open(w, h) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
@@ -74,6 +74,24 @@
         for (const [buffer, format, at] of [[color, gl.RGBA8, gl.COLOR_ATTACHMENT0], [depth, gl.DEPTH_COMPONENT24, gl.DEPTH_ATTACHMENT]]) { gl.bindRenderbuffer(gl.RENDERBUFFER, buffer); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, format, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, at, gl.RENDERBUFFER, buffer); }
       },
       show() { gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); gl.blitFramebuffer(0, 0, ...size, 0, 0, ...size, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); },
+    };
+  };
+
+  /**
+   * How finely a canvas is drawn, in its pixels to one of the page: as finely as the screen, but no more than `most` pixels in all. A machine that falls
+   * behind gets a coarser picture, and not a slower one, and a finer one again once it keeps up; what it could not keep up with it tries again later each time.
+   */
+  RS.pace = function pace(most) {
+    let share = 1, late = 16, since = 0, patience = 3;
+    return {
+      ratio(wide, tall) { return Math.min(globalThis.devicePixelRatio || 1, Math.sqrt(most / (wide * tall))) * share; },
+      /** Told how many milliseconds a frame took, it says whether the ratio has changed. */
+      took(ms) {
+        late += (Math.min(ms, 100) - late) * 0.04; since += ms / 1000;
+        if (late > 21 && share > 0.5 && since > 0.6) { share = Math.max(0.5, share * 0.82); patience = Math.min(60, patience * 2); } else if (late < 18 && share < 1 && since > patience) share = Math.min(1, share / 0.82); else return false;
+        late = 17; since = 0;
+        return true;
+      },
     };
   };
 

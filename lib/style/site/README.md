@@ -106,9 +106,10 @@ The tokens, in `notebook.css`, on the paper and on the dark sheet:
 | `--blue-pencil` | `#1c77ad` | `#66afe8` | `4.6:1`: a page's workings (the construction under a drawing, notes on how the page is made), shown only when the reader asks |
 | `--green` | `#7c930c` | `#8ca02b` | `3.3:1`: a work with no colour of its own (`STYLE.md` §1), as a fill or a line, never words; phy's eye colour a house step deeper. Never beside the data colours: under red-green colour blindness it is the ochre |
 
-- The paper's tooth is a fine fractal noise at `40%`, multiplied over
-  everything (`--tooth`; the dark sheet's specks and strokes are `--speckle`
-  and `--streaks`).
+- The paper's tooth is a fine fractal noise, as faint as it lies on the page,
+  in a tile of the page's background (`--grain`). Another sheet lays it on by
+  itself, from the same noise at full strength (`--tooth`; the dark sheet's
+  specks and strokes are `--speckle` and `--streaks`).
 - On the dark sheet every ink but the paper and graphite keeps its hue and its
   contrast with the sheet, as the table's numbers say; they and their marks
   are kept by hand, in `notebook.css`, `pencil.css` and `papers.css`.
@@ -116,8 +117,7 @@ The tokens, in `notebook.css`, on the paper and on the dark sheet:
   paper returns on a dark sheet towards that colour, as far as it keeps the
   floor and stays as far from the red and the blue pencil, under every kind of
   colour vision, as it is on the paper: the green, phy's iris (`#9cac47`), is
-  `3.3:1` on the paper and `3.8:1` on the dark sheet, where the red stops it. The tooth shows through the graphite as light specks, and the
-  graphite lies in strokes rising to the right.
+  `3.3:1` on the paper and `3.8:1` on the dark sheet, where the red stops it. The tooth shows through the graphite as light specks.
 
 ## Papers
 

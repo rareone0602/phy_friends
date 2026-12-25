@@ -233,7 +233,7 @@
     uniform vec3 uEye; uniform float uWild, uDots, uNight, uTone, uMoon, uOwned, uFirst, uApart;
     uniform vec3 uDay, uDayRule, uDark, uDarkRule, uMargin, uCream, uSun, uLead;
     uniform sampler2D uGrain, uRipple, uInk; uniform vec4 uPond, uInkAt; uniform float uInkOn;
-    uniform vec4 uLamp[${LAMPS}]; uniform vec3 uLampInk[${LAMPS}]; uniform int uLampHand[${LAMPS}], uOwner[${LAMPS}]; uniform vec2 uPluck[${LAMPS}], uSpan; uniform float uBerth[${LAMPS}];
+    uniform int uLit; uniform vec4 uLamp[${LAMPS}]; uniform vec3 uLampInk[${LAMPS}], uOwnInk[${LAMPS}]; uniform int uLampHand[${LAMPS}], uOwnHand[${LAMPS}]; uniform vec2 uPluck[${LAMPS}], uSpan; uniform float uBerth[${LAMPS}];
     ${WATER}
     ${HAND}
     ${FALL}
@@ -265,11 +265,12 @@
       // Light on the water: from the sky, and from each lamp that is near. A lamp far off lies on it only in glints.
       float sky = clamp(dot(n, uSun), 0.0, 1.0), lit = 0.0, most = 0.0, glint = 0.0; int whose = -1;
       vec3 rough = normalize(n + 0.16 * vec3(texture(uGrain, vPage * 0.021 + uTime * 0.004).b - 0.5, 0.0, texture(uGrain, vPage.yx * 0.027 - uTime * 0.005).b - 0.5));
-      if (night > 0.0) for (int i = 0; i < ${LAMPS}; i++) {
+      if (night > 0.0) for (int i = 0; i < uLit; i++) { // Only those that are lit, and near enough to be seen on the water.
         float reach = uLamp[i].w;
-        if (reach <= 0.0) continue;
-        vec3 to = uLamp[i].xyz - vAt; float d = length(to); to /= d;
-        if (d < 95.0) glint += smoothstep(0.984, 0.998, dot(rough, normalize(to + see))) * (1.0 - d / 95.0);
+        vec3 to = uLamp[i].xyz - vAt; float d = dot(to, to);
+        if (d > 9025.0) continue;
+        d = sqrt(d); to /= d;
+        glint += smoothstep(0.984, 0.998, dot(rough, normalize(to + see))) * (1.0 - d / 95.0);
         if (d > reach) continue;
         float by = (1.0 - d / reach) * (0.30 + 0.95 * clamp(dot(n, to) * 1.4, 0.0, 1.0));
         lit += by; if (by > most) { most = by; whose = i; }
@@ -285,9 +286,9 @@
       float s = vPage.y + ripple * 0.62, per = length(vec2(dFdx(vPage.y), dFdy(vPage.y))) + 1e-5, pu = length(vec2(dFdx(vPage.x), dFdy(vPage.x))) + 1e-5;
       float mine = 0.0, row = floor(s + 0.5); vec3 mineInk = ink; int k = int(floor((vPage.y - uFirst) / uApart + 0.5));
       if (uOwned > 0.0 && k >= 0 && k < ${LAMPS}) { // On the last page every rule is somebody's, and may be plucked.
-        int who = uOwner[k]; float home = uFirst + float(k) * uApart, along = clamp((vPage.x - uSpan.x) / (uSpan.y - uSpan.x), 0.0, 1.0) * 3.14159, off = s - home - (uPluck[who].x * sin(along) + uPluck[who].y * sin(3.0 * along)) * uApart;
-        mine = hand(uLampHand[who], vPage.x / uApart, off / uApart, pu / uApart, per / uApart, 1.05 * uDots) * uOwned; own = uOwned * (1.0 - step(0.5, abs(row - home)));
-        mineInk = mix(uDay, uLampInk[who], 0.40 + 0.60 * smoothstep(4.6, 2.0, abs(vPage.x - uBerth[who]) / uApart) + 0.5 * min(1.0, abs(uPluck[who].x) * 8.0)); // The strongest where whoever drew it is.
+        float home = uFirst + float(k) * uApart, along = clamp((vPage.x - uSpan.x) / (uSpan.y - uSpan.x), 0.0, 1.0) * 3.14159, off = s - home - (uPluck[k].x * sin(along) + uPluck[k].y * sin(3.0 * along)) * uApart;
+        mine = hand(uOwnHand[k], vPage.x / uApart, off / uApart, pu / uApart, per / uApart, 1.05 * uDots) * uOwned; own = uOwned * (1.0 - step(0.5, abs(row - home)));
+        mineInk = mix(uDay, uOwnInk[k], 0.40 + 0.60 * smoothstep(4.6, 2.0, abs(vPage.x - uBerth[k]) / uApart) + 0.5 * min(1.0, abs(uPluck[k].x) * 8.0)); // The strongest where whoever drew it is.
       }
       float shade = mix(1.0 - sky, 1.0 - clamp(lit * 1.2, 0.0, 1.0), pool), crest = smoothstep(0.34, 0.66, fold);
       float press = mix(0.62, (0.42 + 1.5 * shade * shade) * (0.55 + 0.9 * coarse.b), uWild) * uDots;
@@ -328,7 +329,7 @@
     }`;
 
   class Sea {
-    constructor(gl, across = 320) {
+    constructor(gl, across = 160) {
       this.gl = gl;
       this.program = RS.program(gl, VERTEX, FRAGMENT);
       const grid = new Float32Array((across + 1) ** 2 * 2), index = new Uint32Array(across * across * 6);

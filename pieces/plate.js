@@ -94,7 +94,7 @@ globalThis.Pieces = (() => {
   /** Settles once the pencils of a piece have the picture of their grain, or after three seconds without it. */
   async function ready({ scene, pencils = [scene.pencil] }) {
     await document.fonts.load('300 40px "Shantell Sans"');
-    for (let i = 0; i < 60 && !pencils.every(({ defs }) => defs.querySelector('feImage')); i++) await new Promise((done) => { setTimeout(done, 50); });
+    for (let i = 0; i < 60 && !pencils.every(({ grain }) => grain); i++) await new Promise((done) => { setTimeout(done, 50); });
   }
 
   /** A piece's own page: its sheet, its controls, its credits and the two pieces next to it. */

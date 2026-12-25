@@ -32,11 +32,11 @@
       this.canvas = canvas; this.calm = calm; this.ui = ui; this.sound = sound;
       const gl = this.gl = RS.context(canvas);
       if (!gl) throw new Error('This browser has no WebGL 2.');
-      this.glass = RS.glass(gl); this.sea = new RS.Sea(gl); this.crew = new RS.Crew(gl, this.sea.grain); this.weather = new RS.Weather(gl, this.sea.grain);
+      this.glass = RS.glass(gl, (globalThis.devicePixelRatio || 1) > 1.4 ? 2 : 4); this.sea = new RS.Sea(gl); this.crew = new RS.Crew(gl, this.sea.grain); this.weather = new RS.Weather(gl, this.sea.grain);
       this.ids = cast.order.filter((id) => FLEET[id] && PF.specs[id]);
       this.sheets = {};
       this.inks = Object.fromEntries(this.ids.map((id) => [id, { ink: RS.inkOf(id), sheet: RS.sheetOf(id), hand: RS.HANDS.indexOf(FLEET[id].hand) }]));
-      this.lamps = new Float32Array(FULL * 4); this.lampInks = new Float32Array(FULL * 3); this.lampHands = new Int32Array(FULL); this.owner = new Int32Array(FULL); this.plucks = new Float32Array(FULL * 2); this.berths = new Float32Array(FULL);
+      this.lamps = new Float32Array(FULL * 4); this.lampInks = new Float32Array(FULL * 3); this.lampHands = new Int32Array(FULL); this.ownInks = new Float32Array(FULL * 3); this.ownHands = new Int32Array(FULL); this.plucks = new Float32Array(FULL * 2); this.berths = new Float32Array(FULL);
       this.begin(captain);
     }
 
@@ -102,7 +102,7 @@
     /** Where everybody sits on the last page: 21 boats on 21 rules, one each, in the order of the cast (cast.js), as on the gallery, in rows that go down the page like a stair. In a narrow window there are plain rules between. */
     settle() {
       const { wide, tall } = this, { across, apart, over, rule, room, size, edge } = this.plan(), first = Math.round(this.captain.z) - 8;
-      this.boats.forEach((b, n) => { b.berth = [((n % across) + 0.5) * (room / across), first + n * apart]; b.rule = n; this.owner[n] = b.i; this.berths[b.i] = b.berth[0]; });
+      this.boats.forEach((b, n) => { b.berth = [((n % across) + 0.5) * (room / across), first + n * apart]; b.rule = n; this.ownInks.set(this.inks[b.id].ink, n * 3); this.ownHands[n] = this.inks[b.id].hand; this.berths[n] = b.berth[0]; });
       this.last = { edge, first, across, apart, over, rule, room, size, middle: [(wide / 2 - edge) / rule, first - over + tall / rule / 2], span: [-edge / rule, room] };
       return this.last;
     }
@@ -323,7 +323,7 @@
         b.turn = (b.turn || 0) + (yaw - (b.turn || 0)) * swift; b.head = (b.head || 0) + (head - (b.head || 0)) * swift; b.looks = b.looks.map((v, i) => v + (look[i] - v) * ease(9, dt));
       }
       for (let i = 0; i < FULL * 2; i++) this.plucks[i] = 0;
-      for (const b of this.boats) if (b.pluck) { const t = this.clock - b.pluck.at; if (t > 3) b.pluck = null; else { const k = b.pluck.by * Math.exp(-t * 2.1); this.plucks[b.i * 2] = k * Math.cos(t * 21); this.plucks[b.i * 2 + 1] = k * 0.45 * Math.cos(t * 63) * Math.exp(-t * 3); } }
+      for (const b of this.boats) if (b.pluck) { const t = this.clock - b.pluck.at; if (t > 3) b.pluck = null; else { const k = b.pluck.by * Math.exp(-t * 2.1); this.plucks[b.rule * 2] = k * Math.cos(t * 21); this.plucks[b.rule * 2 + 1] = k * 0.45 * Math.cos(t * 63) * Math.exp(-t * 3); } }
     }
 
     /** What boats leave on the water. */
@@ -429,7 +429,7 @@
       const { cam } = this, lying = this.page > 0 ? this.lean * RAD : 0, act = b.met !== null && b !== this.captain ? FLEET[b.id].does(Math.min(7, this.clock - b.met)) : {}, t = b.greets ? this.clock - b.greets : 99, more = t < 7 ? FLEET[b.id].does(t) : {};
       const tip = (v) => [v[0], v[1] * Math.cos(lying) + v[2] * Math.sin(lying), v[2] * Math.cos(lying) - v[1] * Math.sin(lying)]; // On a page a boat lies as if it were drawn there: it is stood up again as the page tips.
       const up = tip(b.up), cos = Math.cos(b.heading), sin = Math.sin(b.heading), ahead = tip([cos, 0, -sin]), X = unit(add(ahead, up, -dot(ahead, up))), Z = cross(X, up), k = b.size, lay = lying > 0 ? smooth(0, 0.9, lying) : 0;
-      const pluck = this.owned && b.pluck ? this.plucks[b.i * 2] * Math.sin(Math.PI * (b.x - this.last.span[0]) / (this.last.span[1] - this.last.span[0])) : 0;
+      const pluck = this.owned && b.pluck ? this.plucks[b.rule * 2] * Math.sin(Math.PI * (b.x - this.last.span[0]) / (this.last.span[1] - this.last.span[0])) : 0;
       const rise = b.y + lay * 2.6 * k, near = lay * rise / cam.eye[1], at = [mix(b.x, cam.eye[0], near), rise, mix(b.z - 0.75 * k * lay, cam.eye[2], near) + pluck], hop = ((act.hop || 0) + (more.hop || 0)) / RS.UNIT, squash = act.squash || more.squash || 0;
       const hull = hop > 0 && FLEET[b.id].brings === 'bounce' ? add(at, up, hop * 0.45 * k) : at;
       const stands = unit(mix3(up, tip(UP), 0.5)), foot = add(add(hull, up, RS.DECK * k), stands, (hull === at ? hop : hop * 0.55) * k), ground = PF.specOf(b.id).ground ?? PF.GROUND.sit;
@@ -455,15 +455,16 @@
       });
 
       // Every lamp is where the drawing has it.
-      this.lamps.fill(0); const alone = this.mode === 'crest' ? smooth(1, 6, this.since) : this.mode === 'dawn' ? 1 : 0; // From the top of the swell each light is one of its own, until they all go up.
+      let lit = 0; const alone = this.mode === 'crest' ? smooth(1, 6, this.since) : this.mode === 'dawn' ? 1 : 0; // From the top of the swell each light is one of its own, until they all go up.
       for (const p of placed) {
         const { b } = p, sheet = this.sheets[b.id], ink = this.inks[b.id];
-        this.lampInks.set(ink.ink, b.i * 3); this.lampHands[b.i] = ink.hand;
         if (!sheet || b.glow < 0.02) continue;
         const [x, y, z] = sheet.lamp, at = [0, 1, 2].map((i) => p.at[i] + (p.right[i] * x - p.up[i] * y + p.back[i] * z) / RS.UNIT * p.size), flicker = 1 + 0.025 * Math.sin(this.clock * 9 + b.seed) + 0.015 * Math.sin(this.clock * 23 + b.seed);
         const since = b === c || b.met === null ? 9 : this.clock - b.met, bloom = 1 + 0.55 * Math.exp(-since * 1.8) * Math.sin(Math.min(since * 4, Math.PI));
         p.lamp = [...at, mix(b === c ? 14 + 13 * b.raise : 13.5 + 5 * b.raise, b === c ? 11 + 9 * b.raise : 8.2 + 11 * b.raise, alone) * b.glow * bloom * flicker * mix(1, 1 + 2.2 * smooth(0, 5, this.mode === 'dawn' ? this.since : 0), 1)];
-        this.lamps.set(p.lamp, b.i * 4);
+        const [across, , deep] = this.project(p.lamp), off = Math.max(-across, across - this.wide, 0);
+        if (deep < -p.lamp[3] || (deep > 0 && off > this.wide * 0.5 && off * deep / this.tall > p.lamp[3])) continue; // Behind the camera, or so far to the side that none of its light is seen.
+        this.lamps.set(p.lamp, lit * 4); this.lampInks.set(ink.ink, lit * 3); this.lampHands[lit] = ink.hand; lit++;
       }
       const shining = placed.filter((p) => p.lamp).map((p) => p.lamp);
       if (this.flash && this.clock - this.flash.at < 2.2) shining.push([this.flash.x, this.flash.y, this.flash.z, 26 * Math.exp(-(this.clock - this.flash.at) * 1.1)]);
@@ -475,7 +476,7 @@
       const span = this.last ? this.last.span : [0, 1];
       const middle = this.page > 0.5 ? [cam.eye[0], cam.eye[2]] : [cam.eye[0] + cam.ahead[0] * 15, cam.eye[2] + cam.ahead[2] * 15];
       sea.draw({ ...wave, ...sheetInk, uSeen: cam.seen, uMiddle: middle, uEye: cam.eye, uWild: mood.wild, uNight: mood.night, uTone: 0.42 * storm * (1 - mood.night * 0.6), uMoon: mood.moon, uSun: mood.moon > 0.02 ? moonAt : unit([-0.45, 0.62, 0.64]), uOwned: this.owned, uFirst: this.last ? this.last.first : 0, uApart: this.last ? this.last.apart : 1, uBerth: this.berths, uSpan: span, uLead: PAPER.ink,
-        uInkOn: (1 - smooth(60, 110, this.far)) * (this.mode === 'dawn' || this.mode === 'sheet' ? 0 : 1), uInkAt: this.inkAt, uLamp: this.lamps, uLampInk: this.lampInks, uLampHand: this.lampHands, uOwner: this.owner, uPluck: this.plucks });
+        uInkOn: (1 - smooth(60, 110, this.far)) * (this.mode === 'dawn' || this.mode === 'sheet' ? 0 : 1), uInkAt: this.inkAt, uLit: lit, uLamp: this.lamps, uLampInk: this.lampInks, uLampHand: this.lampHands, uOwnInk: this.ownInks, uOwnHand: this.ownHands, uPluck: this.plucks });
       if (cam.pitch < 62) weather.drawSky({ ...sheetInk, uRight: cam.right, uUp: cam.up, uAhead: cam.ahead, uLens: [Math.tan(cam.lens / 2) * this.wide / this.tall, Math.tan(cam.lens / 2)], uNight: mood.night, uStorm: storm, uMoon: mood.moon, uStars: mood.stars, uTime: this.clock, uMorning: this.morning, uMoonAt: moonAt, uBearing: Math.atan2(-cam.eye[0], 560), uRain: mood.rain });
 
       const shared = { uSeen: cam.seen, uEye: cam.eye, uPaper: mix3(dark, dark.map((v) => v * 1.25), mood.moon * 0.6), uCream: PAPER.day, uDots: dots };
