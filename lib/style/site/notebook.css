@@ -165,12 +165,12 @@ footer a:hover { color: var(--ink); }
   header > .intro { margin-top: 0; }  /* The smaller title's descenders clear the next line. */
 }
 /* Phones in landscape: a shorter header keeps the characters on the first screen. It is
-   the phone's header: the title and the intro step down one, and the title's two rules
+   the phone's header and margin: the title and the intro step down one, and the title's two rules
    give its descenders room, so the intro follows at once. A phone on its side is at least
    568px wide; a narrower window as short, such as a desktop window zoomed to 400%, keeps
    the header of a phone held upright, whose title fits its width. */
 @media (max-height: 500px) and (orientation: landscape) and (min-width: 568px) {
-  :root { --band: 2; }
+  :root { --band: 2; --margin-x: 22px; --column-left: calc(var(--margin-x) + 12px); --column-right: 12px; }
   main, body > header { padding-top: var(--L); }
   h1 { font-size: 54px; height: calc(var(--L) * 2); line-height: calc(var(--L) * 2); top: calc(var(--sit) + var(--L) / 2); }
   .intro { font-size: 18px; }

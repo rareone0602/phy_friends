@@ -321,7 +321,8 @@ What a page leaves out, and what it says:
 
 The parts:
 - **Small print**, in `--ink-2`: the nav, a date line, a contents line and the
-  footer. The nav sits on the rule under the intro: plain words spaced apart,
+  footer. The nav stands in the top corner, in the same place on every page,
+  and on a phone under the intro: plain words spaced apart,
   underlined only while hovered, with the ring round the current page. A date
   line, a contents line and the footer split their items with middle dots:
   "28 sep 2026 · pencils · paper". A long page opens its writing with a

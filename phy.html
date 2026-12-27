@@ -32,25 +32,29 @@
 <link rel="stylesheet" href="lib/style/site/notebook.css">
 <link rel="stylesheet" href="lib/style/site/pencil.css">
 <style>
-  /* phy's card: the signature with phy in it, five links, and beside them a leap to print and cut out. Every block is a whole number of rules tall, as the kit's are. */
+  /* phy's card: the signature with phy in it, five links, and beside them, smaller, a leap to print and cut out. Every block is a whole number of rules tall, as the kit's are. */
   :root { --informal: 100; }
   main { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 calc(var(--L) * 3); max-width: 1400px; }
-  body > header nav { margin-top: 0; }
   .who .titleline { gap: 40px; margin-top: calc(var(--L) * 2); } .who .portrait { --size: calc(var(--L) * 11); cursor: grab; touch-action: pan-y; } .who .portrait:active { cursor: grabbing; }
   .who h1 { font-size: 150px; line-height: calc(var(--L) * 5); height: calc(var(--L) * 5); top: calc(var(--sit) + var(--L) * 2); }
+  .who .intro { margin-top: calc(var(--L) * 2); }
   .links, .do { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 1.3em; position: relative; top: var(--sit); }
-  .links { font-size: 22px; margin-top: calc(var(--L) * 3); } .links + .do { margin-top: var(--L); }
+  .links { font-size: 22px; margin-top: var(--L); } .links + .do { margin-top: var(--L); }
   .do :is(button, a) { font: 300 18px/var(--L) var(--face); color: var(--ink-2); background: none; border: 0; padding: 0; min-height: 0; cursor: pointer; text-decoration: underline 1px; text-underline-offset: 4px; }
+  @media screen and (forced-colors: none) { .do :is(button, a) { text-decoration: none; background: var(--mark-line) 0 calc(50% + .67em - 1px) / 100% 8px no-repeat; } }
   .who li a, .do :is(button, a) { position: relative; } .who li a::after, .do :is(button, a)::after { content: ''; position: absolute; inset: -7px -8px; }
-  #disc { width: calc(var(--L) * 15); max-width: 100%; margin-top: var(--L); scroll-margin-top: 0; }
+  #disc { width: calc(var(--L) * 11); max-width: 100%; margin-top: calc(var(--L) * 4); scroll-margin-top: 0; }
   .disc { width: 100%; aspect-ratio: 1; touch-action: pan-y; cursor: grab; border-radius: 50%; -webkit-user-select: none; user-select: none; } .disc:active { cursor: grabbing; }
   .disc svg { display: block; width: 100%; height: 100%; will-change: transform; } .disc text { font: 300 44px var(--face); --hand: 100; fill: #6d6a63; text-anchor: middle; }
   #disc h2 { font: 300 26px/var(--L) var(--face); --hand: 50; margin: var(--L) 0 0; height: var(--L); white-space: nowrap; position: relative; top: var(--sit); }
+  @media (max-width: 860px) { .who .titleline { margin-top: calc(var(--L) * 3); } .who .portrait { --size: calc(var(--L) * 9); } }
   @media (max-width: 720px) {
-    .who { width: 100%; } .who .titleline { gap: 14px; margin-top: var(--L); } .who .portrait { --size: calc(var(--L) * 6); } .who h1 { font-size: 80px; line-height: calc(var(--L) * 4); height: calc(var(--L) * 4); top: calc(var(--sit) + var(--L) * 1.5); }
-    .links { display: block; margin-top: calc(var(--L) * 2); } .links li { height: calc(var(--L) * 1.5); } .links + .do { margin-top: 0; } #disc { width: 100%; margin-top: calc(var(--L) * 2); } #disc h2 { font-size: 23px; }
+    .who { width: 100%; } .who .intro { margin-top: calc(var(--L) * 1.5); } .who .titleline { gap: 14px; margin-top: calc(var(--L) * 2); } .who .portrait { --size: calc(var(--L) * 6); } .who h1 { font-size: 80px; line-height: calc(var(--L) * 4); height: calc(var(--L) * 4); top: calc(var(--sit) + var(--L) * 1.5); }
+    .links { display: block; margin-top: calc(var(--L) * .5); } .links li { height: calc(var(--L) * 1.5); } .links + .do { margin-top: 0; } #disc { width: 100%; margin-top: calc(var(--L) * 2); } #disc h2 { font-size: 23px; }
     .who li a::after, .do :is(button, a)::after { inset: -9px -8px; }
   }
+  @media (max-width: 374px) { .who .portrait { --size: calc(var(--L) * 4.5); } .who h1 { font-size: 64px; } #disc h2 { font-size: 20px; } }
+  @media (max-height: 500px) and (orientation: landscape) and (min-width: 568px) { .who .titleline { margin-top: var(--L); } .who .portrait { --size: calc(var(--L) * 6); } .who h1 { font-size: 110px; line-height: calc(var(--L) * 4); height: calc(var(--L) * 4); top: calc(var(--sit) + var(--L) * 1.5); } .who .intro { margin-top: var(--L); } }
   @media print { #disc, .do { display: none; } }
 </style>
 </head>
@@ -65,6 +69,7 @@
       <div class="portrait" role="button" tabindex="0" aria-label="say hi to phy; the arrow keys turn them round" aria-describedby="looks-phy"><img src="lib/style/site/signature.svg" alt=""></div>
       <p id="looks-phy" hidden>a tuxedo eevee, with cookies-and-cream crumbs on their ruff and tail</p>
     </div>
+    <p class="intro">that's me. I can be turned any way round.</p>
     <ul class="links">
       <li><a href="https://github.com/rareone0602">GitHub</a></li>
       <li><a href="https://x.com/rareone0602">X</a></li>
