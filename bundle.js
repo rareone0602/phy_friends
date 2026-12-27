@@ -2988,8 +2988,9 @@
   const HI = { hop: 1300, twirl: 1500, shy: 2100, laptop: 3600 }; // Milliseconds each takes,
   const SAYS = { hop: ['hops', 'smiles'], twirl: ['twirls', 'smiles'], shy: ['goes shy', 'goes shy'], laptop: ['gets out its laptop and types', 'winks'] }; // and how it is told, moving and still.
   const RUN = 4500; // Milliseconds within which another hi counts as the same run.
-  const DIZZY = { after: 600, lasts: 1500 }; // Degrees turned by hand, and milliseconds.
+  const DIZZY = { after: 600, lasts: 2100 }; // Degrees turned by hand, and milliseconds.
   const STROKE = { from: 190, to: 340, fades: 750 }; // Units rubbed over the head, more than going by it once covers, and the milliseconds in which they are forgotten.
+  const RUB = 700; // Milliseconds within which a finger put down on the head turns back, if it is there to stroke.
   const DOZE = { after: 90000, spread: 45000, falls: 4200, perks: 1000 }; // Milliseconds left alone, up to how many more, nodding off, and waking.
   const NOD = PF.motion.track([0, 0], [0.3, 0.62], [0.4, 0.12], [0.55, 0.18], [1, 1]); // How far its head has sunk on the way: it catches itself once.
   const STILL = [1, 0, 0, 0];
@@ -3040,26 +3041,28 @@
       const { host, ends: { signal } } = this;
       let from = null;
       host.style.touchAction = 'pan-y'; // A finger that moves across turns the friend, and one that moves down scrolls the page, unless the page itself is held still.
-      host.addEventListener('pointerdown', (e) => { from = { x: e.clientX, y: e.clientY, time: e.timeStamp }; }, { signal });
+      host.addEventListener('pointerdown', (e) => { if (!e.button) from = { x: e.clientX, y: e.clientY, time: e.timeStamp, id: e.pointerId, way: [0, 0], rubs: e.pointerType === 'touch' && this.house && this.over(e.clientX, e.clientY) ? e.timeStamp + RUB : 0 }; }, { signal });
       addEventListener('pointermove', (e) => {
-        if (!from || calm()) return;
+        if (from?.id !== e.pointerId) return;
+        if (this.rubs) { this.feel(e.clientX, e.clientY); wake(); return; }
+        if (calm()) return;
         const dx = e.clientX - from.x, dy = e.clientY - from.y, far = Math.hypot(dx, dy) * 0.9;
         if (!this.held && far < 6) return;
+        if (e.timeStamp < from.rubs && dx * from.way[0] + dy * from.way[1] < -4) { this.held = false; this.rubs = true; this.let = -1e9; this.spin = [0, 0, 0]; this.rubbed = STROKE.from; return; }
         this.held = true;
         this.stir();
         const axis = [-dy, dx, 0], dt = Math.max(8, e.timeStamp - from.time);
         if (far) this.q = quat.dragged(this.q, dx, dy, 0.9);
         this.spin = this.spin.map((v, i) => mix(v, (axis[i] * 0.9) / dt, 0.5));
         this.turned += far;
-        from = { x: e.clientX, y: e.clientY, time: e.timeStamp };
+        from = { ...from, x: e.clientX, y: e.clientY, time: e.timeStamp, way: [dx, dy] };
         wake();
       }, { passive: true, signal });
-      const drop = () => {
-        if (this.held) {
-          this.dragged = this.let = performance.now();
-          if (this.turned > DIZZY.after) this.reels = this.dragged;
-        }
-        from = null; this.held = false; this.turned = 0;
+      const drop = (e) => {
+        if (from?.id !== e.pointerId) return;
+        if (this.held || this.rubs) this.dragged = performance.now();
+        if (this.held) { this.let = this.dragged; if (this.turned > DIZZY.after) { this.reels = this.dragged; this.let = -1e9; } } // Dizzy, it comes round at once.
+        from = this.hand = null; this.held = this.rubs = false; this.turned = 0; this.goal.side = 0;
         wake();
       };
       addEventListener('pointerup', drop, { signal });
@@ -3069,10 +3072,11 @@
     attend(element) {
       const start = () => { this.stir(); this.look(...middle(element.getBoundingClientRect(), 0.5), 1); this.goal.smile = PF.specs[this.id].kind === 'block' ? 0 : 1; this.fond = element; wake(); };
       const stop = () => { if (this.fond !== element) return; this.fond = null; this.rest(); wake(); };
-      element.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') start(); });
-      element.addEventListener('pointerleave', stop);
-      element.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) start(); });
-      element.addEventListener('focusout', stop);
+      const until = { signal: this.ends.signal };
+      element.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') start(); }, until);
+      element.addEventListener('pointerleave', stop, until);
+      element.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) start(); }, until);
+      element.addEventListener('focusout', stop, until);
     }
 
     rest() { if (!this.fond) for (const k of Object.keys(this.goal)) this.goal[k] = 0; }
@@ -3105,12 +3109,17 @@
       const was = this.hand;
       this.hand = null;
       if (this.held || x < box.left || x > box.right || y > box.bottom || y < box.top - box.height) return; // A friend that leaps is above its place.
+      this.hand = this.over(x, y);
+      if (!this.hand) return;
+      const [u, v] = this.hand;
+      if (was) this.rubbed = Math.min(STROKE.to * 1.3, this.rubbed + Math.hypot(u - was[0], v - was[1]) * (this.rubs ? 2 : 1)); // A finger goes over less of it than a pointer does.
+      this.goal.side = u / 90;
+    }
+
+    over(x, y) {
       const { view, at: { head, crown }, svg } = this.drawing, on = svg.getBoundingClientRect(), unit = on.width / view[2];
       const [u, v] = [(x - on.left) / unit + view[0] - head[0], (y - on.top) / unit + view[1] - head[1]];
-      if (Math.abs(u) > 90 || v > 8 || v < crown[1] - head[1] - 45) return;
-      this.hand = [u, v];
-      if (was) this.rubbed = Math.min(STROKE.to * 1.3, this.rubbed + Math.hypot(u - was[0], v - was[1]));
-      this.goal.side = u / 90;
+      return Math.abs(u) > 90 || v > 8 || v < crown[1] - head[1] - 45 ? null : [u, v];
     }
 
     look(x, y, all = 0) {
@@ -5934,7 +5943,7 @@ PhyFriends.define('claude', {
 
   class Voyage {
     constructor(canvas, { lie, calm = false, ui = {}, sound = null, waits = false }) {
-      this.canvas = canvas; this.calm = calm; this.ui = ui; this.sound = sound; this.lie = lie;
+      this.canvas = canvas; this.calm = calm; this.ui = ui; this.sound = sound; this.lie = lie; this.waits = waits;
       const gl = this.gl = RS.context(canvas);
       if (!gl) throw new Error('This browser has no WebGL 2.');
       this.soft = RS.soft(gl); this.hurries = this.soft && !waits; // The processor draws a coarser sea, and so several times as many frames.
@@ -5950,7 +5959,7 @@ PhyFriends.define('claude', {
 
     begin(captain) {
       const id = this.ids.includes(captain) ? captain : cast.host;
-      Object.assign(this, { seed: 20261223, mode: 'push', since: 0, clock: 0, lit: 0, far: 0, mood: { swell: 0, night: 0, storm: 0, rain: 0, moon: 0, stars: 0, wild: 0 }, front: -1e4, morning: 0, great: 0, crestZ: 0, owned: 0, focus: null, lastFocus: null, named: null, flash: null, last: null, lifted: false, hinted: false, queue: null, moonrise: false, plans: [], close: 0, idle: 0, first: null, drive: null, lane: 1 });
+      Object.assign(this, { seed: 20261223, mode: 'push', since: 0, clock: 0, lit: 0, far: 0, mood: { swell: 0, night: 0, storm: 0, rain: 0, moon: 0, stars: 0, wild: 0 }, front: -1e4, morning: 0, great: 0, crestZ: 0, owned: 0, focus: null, lastFocus: null, named: null, flash: null, last: null, lifted: false, hinted: false, shows: false, queue: null, moonrise: false, plans: [], close: 0, idle: 0, first: null, drive: null, lane: 1 });
       this.weather.bits = []; this.steer = [0, 0];
       this.rests = 0; this.near = null; this.turned = this.side = this.risen = 0;
       const { seats, middle, rule, size, dusk, across } = this.sheet = this.lie();
@@ -5981,7 +5990,7 @@ PhyFriends.define('claude', {
     }
 
 
-    push(way) { this.steer = way; if (Math.hypot(...way) > 0.1) this.idle = 0; }
+    push(way) { this.steer = way; if (Math.hypot(...way) > 0.1) { this.idle = 0; if (this.shows) { this.shows = false; this.ui.hint?.(''); } } }
     lift(only = false) {
       this.idle = 0;
       const c = this.captain;
@@ -6019,7 +6028,7 @@ PhyFriends.define('claude', {
 
     story(dt) {
       const { captain: c, mood } = this;
-      if (this.mode === 'push' && this.since > 4.6) { this.mode = 'sea'; this.since = 0; }
+      if (this.mode === 'push' && this.since > 4.6) { this.mode = 'sea'; this.since = 0; if (this.idle > 4 && !this.waits) { this.shows = true; this.ui.hint?.(RS.touch ? 'drag: the boat.' : 'drag, or the arrow keys: the boat.'); } }
       if (this.mode === 'sea') {
         if (!this.first && this.far > 132) { // The first to answer is out there by the time it is dark.
           const b = this.first = this.boats.find((b) => b.id === FIRST.find((id) => id !== c.id));
@@ -6329,6 +6338,7 @@ PhyFriends.define('claude', {
   'use strict';
   const { cast } = globalThis.PhyFriends, FRIENDS = cast.friends, STEP = 1 / 60, filmed = new URLSearchParams(location.search).has('film');
   const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
+  const HELD = 260; // Milliseconds after which a finger that is down steers, and no longer taps.
   const ramp = (from, to, t) => { const k = Math.min(1, Math.max(0, (t - from) / (to - from))); return k * k * (3 - 2 * k); };
   const TALLY = Array.from({ length: 21 }, (_, i) => { const five = Math.floor(i / 5), n = i % 5, y = 8 + five * 27, w = Math.sin(i * 7.7) * 1.6; return n < 4 ? `M${(10 + n * 9 + w).toFixed(1)} ${(y - w).toFixed(1)}l${(-1.5 + w).toFixed(1)} ${(19 + w).toFixed(1)}` : `M3 ${y + 16}L44 ${(y + 2 + w).toFixed(1)}`; });
 
@@ -6339,8 +6349,8 @@ PhyFriends.define('claude', {
         + '<div class="over corner"><button type="button" class="hear" aria-pressed="true">sound</button> <button type="button" class="ashore">back</button></div>' });
       const $ = (name) => el.querySelector(name);
       Object.assign(this, { sound, announcer, home, canvas: $('canvas'), tally: $('.tally'), said: $('.said'), name: $('.named'), held: new Set(), grip: null, frame: 0, met: new Set() });
-      document.body.append(el);
       this.voyage = new RS.Voyage(this.canvas, { lie, calm, ui: this.ui(), sound: filmed ? null : sound, waits: filmed });
+      document.body.append(el); // Which it is not where there is no WebGL.
       this.pace = RS.pace(RS.touch ? 1.0e6 : 1.6e6, this.voyage.hurries ? 0.35 : 1);
       $('.ashore').onclick = back;
       $('.hear').onclick = ({ currentTarget: hear }) => { const on = hear.getAttribute('aria-pressed') !== 'true'; hear.setAttribute('aria-pressed', on); sound.wake(); sound.set(on); };
@@ -6354,7 +6364,7 @@ PhyFriends.define('claude', {
     ui() {
       const { el } = this;
       return {
-        begin: (id) => { this.met = new Set([id]); this.count(1); this.say(''); el.classList.remove('counting', 'night', 'sailing'); this.tell(`The sheet is a sea. ${FRIENDS[id].name} has the boat: drag, or use the arrow keys, to sail.`); },
+        begin: (id) => { this.met = new Set([id]); this.count(1); this.say(''); el.classList.remove('counting', 'night'); this.tell(`The sheet is a sea. ${FRIENDS[id].name} has the boat: drag, or use the arrow keys, to sail.`); },
         hint: (words) => { this.say(words); if (words) this.tell(words); },
         met: (id, n) => { const { name, credit, species } = FRIENDS[id]; this.met.add(id); this.count(n); el.classList.add('counting'); this.name.firstElementChild.textContent = name; this.name.lastElementChild.textContent = credit.handle; this.tell(`${name}, a ${species}, has a light too. ${n} of 21.`); },
         crest: () => this.tell('All twenty-one lights, at once.'),
@@ -6366,21 +6376,21 @@ PhyFriends.define('claude', {
     steered() {
       const { voyage: { captain: c }, grip } = this; let x = 0, y = 0;
       for (const key of this.held) { x += KEYS[key][0]; y += KEYS[key][1]; }
-      if (!x && !y && grip?.drags) { const [cx, cy] = this.voyage.project([c.x, c.y + 2, c.z]), dx = grip.at[0] - cx, dy = grip.at[1] - cy, far = Math.hypot(dx, dy * 1.5); if (far > 22) { const k = Math.min(1, far / 170) / far; x = dx * k; y = dy * 1.5 * k; } }
+      if (!x && !y && (grip?.drags || performance.now() - grip?.since > HELD)) { const [cx, cy] = this.voyage.project([c.x, c.y + 2, c.z]), dx = grip.at[0] - cx, dy = grip.at[1] - cy, far = Math.hypot(dx, dy * 1.5); if (far > 22) { const k = Math.min(1, far / 170) / far; x = dx * k; y = dy * 1.5 * k; } }
       const long = Math.hypot(x, y); return long > 1 ? [x / long, y / long] : [x, y];
     }
 
     listen() {
       const { canvas, el, sound, held } = this;
-      canvas.addEventListener('pointerdown', (event) => { if (event.button) return; el.classList.add('sailing'); sound.wake(); canvas.setPointerCapture(event.pointerId); this.grip = { at: [event.clientX, event.clientY], from: [event.clientX, event.clientY], since: performance.now(), drags: false, id: event.pointerId }; });
+      canvas.addEventListener('pointerdown', (event) => { if (event.button) return; sound.wake(); canvas.setPointerCapture(event.pointerId); this.grip = { at: [event.clientX, event.clientY], from: [event.clientX, event.clientY], since: performance.now(), drags: false, id: event.pointerId }; });
       canvas.addEventListener('pointermove', ({ pointerId, clientX: x, clientY: y }) => { const { grip } = this; if (grip?.id !== pointerId) return; grip.at = [x, y]; if (Math.hypot(x - grip.from[0], y - grip.from[1]) > 9) grip.drags = true; });
-      const drop = ({ type, pointerId }) => { const { grip } = this; if (grip?.id !== pointerId) return; this.grip = null; if (type === 'pointerup' && !grip.drags && performance.now() - grip.since < 420) this.voyage.lift(); };
+      const drop = ({ type, pointerId }) => { const { grip } = this; if (grip?.id !== pointerId) return; this.grip = null; if (type === 'pointerup' && !grip.drags && performance.now() - grip.since < HELD) this.voyage.lift(); };
       canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop);
       addEventListener('keydown', (event) => {
         if (!this.on || event.ctrlKey || event.metaKey || event.altKey) return;
         if (event.code === 'KeyM') { el.querySelector('.hear').click(); return; }
         if (event.target.closest?.('button, a')) return;
-        if (KEYS[event.code]) { el.classList.add('sailing'); sound.wake(); held.add(event.code); event.preventDefault(); } else if ((event.code === 'Space' || event.code === 'Enter') && !event.repeat) { sound.wake(); this.voyage.lift(); event.preventDefault(); }
+        if (KEYS[event.code]) { sound.wake(); held.add(event.code); event.preventDefault(); } else if ((event.code === 'Space' || event.code === 'Enter') && !event.repeat) { sound.wake(); this.voyage.lift(); event.preventDefault(); }
       });
       addEventListener('keyup', (event) => held.delete(event.code)); addEventListener('blur', () => held.clear());
       addEventListener('resize', () => { if (!el.hidden) this.fit(); });
@@ -6425,7 +6435,7 @@ PhyFriends.define('claude', {
     async end() {
       cancelAnimationFrame(this.frame); this.frame = 0; this.el.classList.add('away'); this.el.classList.remove('shown'); this.held.clear(); this.say(''); this.sound.mood({ swell: 0, storm: 0, rain: 0, moon: 0, front: 1, speed: 0, sheet: true });
       await new Promise((done) => { setTimeout(done, 720); });
-      if (this.el.classList.contains('away')) { this.el.hidden = true; this.voyage.furl(); }
+      if (this.el.classList.contains('away')) { this.el.hidden = true; this.voyage.furl(); this.sound.hush(true); }
     }
 
     strips(how) { const { voyage: { gl, ownInks: inks, ownHands: hands } } = this; return RS.strips(gl, { inks, hands, ...how }); }
@@ -6493,13 +6503,13 @@ PhyFriends.define('claude', {
     const step = (by) => { speed = 0; at = Math.round(at) + by; show(); };
     button.onclick = () => { if (calm.matches) step(1); else if (speed) speed = 0; else { speed = FAST; button.textContent = 'stop'; start(); } };
     const angle = (e) => { const b = host.getBoundingClientRect(); return (Math.atan2(e.clientY - b.y - b.height / 2, e.clientX - b.x - b.width / 2) / Math.PI) * 6; };
-    host.onpointerdown = (e) => { if (e.button) return; host.setPointerCapture(e.pointerId); held = { angle: angle(e), time: e.timeStamp }; speed = 0; start(); };
+    host.onpointerdown = (e) => { if (e.button) return; host.setPointerCapture(e.pointerId); held = { angle: angle(e), time: e.timeStamp }; speed = 0; button.textContent = verb; start(); };
     host.onpointermove = (e) => {
       if (!held) return;
       const to = angle(e), by = to - held.angle - N * Math.round((to - held.angle) / N), dt = Math.max(4, e.timeStamp - held.time) / 1000;
       at += by; speed += (by / dt - speed) * Math.min(1, dt * 18); held = { angle: to, time: e.timeStamp };
     };
-    host.onpointerup = host.onpointercancel = (e) => { if (!held) return; speed = calm.matches || e.timeStamp - held.time > 90 ? 0 : Math.max(-FAST, Math.min(FAST, speed)); held = null; };
+    host.onpointerup = host.onpointercancel = (e) => { if (!held) return; speed = calm.matches || e.type === 'pointercancel' || e.timeStamp - held.time > 90 ? 0 : Math.max(-FAST, Math.min(FAST, speed)); held = null; };
     host.onkeydown = (e) => { const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (by) { e.preventDefault(); step(by); } };
   }
 

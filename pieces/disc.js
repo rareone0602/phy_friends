@@ -38,13 +38,13 @@
     const step = (by) => { speed = 0; at = Math.round(at) + by; show(); };
     button.onclick = () => { if (calm.matches) step(1); else if (speed) speed = 0; else { speed = FAST; button.textContent = 'stop'; start(); } };
     const angle = (e) => { const b = host.getBoundingClientRect(); return (Math.atan2(e.clientY - b.y - b.height / 2, e.clientX - b.x - b.width / 2) / Math.PI) * 6; };
-    host.onpointerdown = (e) => { if (e.button) return; host.setPointerCapture(e.pointerId); held = { angle: angle(e), time: e.timeStamp }; speed = 0; start(); };
+    host.onpointerdown = (e) => { if (e.button) return; host.setPointerCapture(e.pointerId); held = { angle: angle(e), time: e.timeStamp }; speed = 0; button.textContent = verb; start(); };
     host.onpointermove = (e) => {
       if (!held) return;
       const to = angle(e), by = to - held.angle - N * Math.round((to - held.angle) / N), dt = Math.max(4, e.timeStamp - held.time) / 1000;
       at += by; speed += (by / dt - speed) * Math.min(1, dt * 18); held = { angle: to, time: e.timeStamp };
     };
-    host.onpointerup = host.onpointercancel = (e) => { if (!held) return; speed = calm.matches || e.timeStamp - held.time > 90 ? 0 : Math.max(-FAST, Math.min(FAST, speed)); held = null; };
+    host.onpointerup = host.onpointercancel = (e) => { if (!held) return; speed = calm.matches || e.type === 'pointercancel' || e.timeStamp - held.time > 90 ? 0 : Math.max(-FAST, Math.min(FAST, speed)); held = null; };
     host.onkeydown = (e) => { const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (by) { e.preventDefault(); step(by); } };
   }
 

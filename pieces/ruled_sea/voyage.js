@@ -32,7 +32,7 @@
   class Voyage {
     /** `lie()` says how the sheet lies in the window: { rule, middle, seats: { id: [x, z] }, across, apart, size, span, dusk, paper: { day, rule, margin }, write() }, in rules from its margin line, and `waits` whether a camera waits for every frame. */
     constructor(canvas, { lie, calm = false, ui = {}, sound = null, waits = false }) {
-      this.canvas = canvas; this.calm = calm; this.ui = ui; this.sound = sound; this.lie = lie;
+      this.canvas = canvas; this.calm = calm; this.ui = ui; this.sound = sound; this.lie = lie; this.waits = waits;
       const gl = this.gl = RS.context(canvas);
       if (!gl) throw new Error('This browser has no WebGL 2.');
       this.soft = RS.soft(gl); this.hurries = this.soft && !waits; // The processor draws a coarser sea, and so several times as many frames.
@@ -49,7 +49,7 @@
     /** The sheet begins to swell under somebody. */
     begin(captain) {
       const id = this.ids.includes(captain) ? captain : cast.host;
-      Object.assign(this, { seed: 20261223, mode: 'push', since: 0, clock: 0, lit: 0, far: 0, mood: { swell: 0, night: 0, storm: 0, rain: 0, moon: 0, stars: 0, wild: 0 }, front: -1e4, morning: 0, great: 0, crestZ: 0, owned: 0, focus: null, lastFocus: null, named: null, flash: null, last: null, lifted: false, hinted: false, queue: null, moonrise: false, plans: [], close: 0, idle: 0, first: null, drive: null, lane: 1 });
+      Object.assign(this, { seed: 20261223, mode: 'push', since: 0, clock: 0, lit: 0, far: 0, mood: { swell: 0, night: 0, storm: 0, rain: 0, moon: 0, stars: 0, wild: 0 }, front: -1e4, morning: 0, great: 0, crestZ: 0, owned: 0, focus: null, lastFocus: null, named: null, flash: null, last: null, lifted: false, hinted: false, shows: false, queue: null, moonrise: false, plans: [], close: 0, idle: 0, first: null, drive: null, lane: 1 });
       this.weather.bits = []; this.steer = [0, 0];
       this.rests = 0; this.near = null; this.turned = this.side = this.risen = 0;
       const { seats, middle, rule, size, dusk, across } = this.sheet = this.lie();
@@ -85,7 +85,7 @@
     // ---- What the reader does
 
     /** The reader, or whoever sails for them, wants to go this way: [right, down the page], up to 1 long. */
-    push(way) { this.steer = way; if (Math.hypot(...way) > 0.1) this.idle = 0; }
+    push(way) { this.steer = way; if (Math.hypot(...way) > 0.1) { this.idle = 0; if (this.shows) { this.shows = false; this.ui.hint?.(''); } } }
     /** Lifts the lantern of whoever is at the helm, who also does what is their own to do, by day or by night; `only` lifts it and no more. */
     lift(only = false) {
       this.idle = 0;
@@ -126,7 +126,7 @@
 
     story(dt) {
       const { captain: c, mood } = this;
-      if (this.mode === 'push' && this.since > 4.6) { this.mode = 'sea'; this.since = 0; }
+      if (this.mode === 'push' && this.since > 4.6) { this.mode = 'sea'; this.since = 0; if (this.idle > 4 && !this.waits) { this.shows = true; this.ui.hint?.(RS.touch ? 'drag: the boat.' : 'drag, or the arrow keys: the boat.'); } }
       if (this.mode === 'sea') {
         if (!this.first && this.far > 132) { // The first to answer is out there by the time it is dark.
           const b = this.first = this.boats.find((b) => b.id === FIRST.find((id) => id !== c.id));

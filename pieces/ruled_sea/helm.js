@@ -14,6 +14,7 @@
   'use strict';
   const { cast } = globalThis.PhyFriends, FRIENDS = cast.friends, STEP = 1 / 60, filmed = new URLSearchParams(location.search).has('film');
   const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1] };
+  const HELD = 260; // Milliseconds after which a finger that is down steers, and no longer taps.
   const ramp = (from, to, t) => { const k = Math.min(1, Math.max(0, (t - from) / (to - from))); return k * k * (3 - 2 * k); };
   // The tally of who has been met, in the margin, by fives.
   const TALLY = Array.from({ length: 21 }, (_, i) => { const five = Math.floor(i / 5), n = i % 5, y = 8 + five * 27, w = Math.sin(i * 7.7) * 1.6; return n < 4 ? `M${(10 + n * 9 + w).toFixed(1)} ${(y - w).toFixed(1)}l${(-1.5 + w).toFixed(1)} ${(19 + w).toFixed(1)}` : `M3 ${y + 16}L44 ${(y + 2 + w).toFixed(1)}`; });
@@ -25,8 +26,8 @@
         + '<div class="over corner"><button type="button" class="hear" aria-pressed="true">sound</button> <button type="button" class="ashore">back</button></div>' });
       const $ = (name) => el.querySelector(name);
       Object.assign(this, { sound, announcer, home, canvas: $('canvas'), tally: $('.tally'), said: $('.said'), name: $('.named'), held: new Set(), grip: null, frame: 0, met: new Set() });
-      document.body.append(el);
       this.voyage = new RS.Voyage(this.canvas, { lie, calm, ui: this.ui(), sound: filmed ? null : sound, waits: filmed });
+      document.body.append(el); // Which it is not where there is no WebGL.
       this.pace = RS.pace(RS.touch ? 1.0e6 : 1.6e6, this.voyage.hurries ? 0.35 : 1);
       $('.ashore').onclick = back;
       $('.hear').onclick = ({ currentTarget: hear }) => { const on = hear.getAttribute('aria-pressed') !== 'true'; hear.setAttribute('aria-pressed', on); sound.wake(); sound.set(on); };
@@ -40,7 +41,7 @@
     ui() {
       const { el } = this;
       return {
-        begin: (id) => { this.met = new Set([id]); this.count(1); this.say(''); el.classList.remove('counting', 'night', 'sailing'); this.tell(`The sheet is a sea. ${FRIENDS[id].name} has the boat: drag, or use the arrow keys, to sail.`); },
+        begin: (id) => { this.met = new Set([id]); this.count(1); this.say(''); el.classList.remove('counting', 'night'); this.tell(`The sheet is a sea. ${FRIENDS[id].name} has the boat: drag, or use the arrow keys, to sail.`); },
         hint: (words) => { this.say(words); if (words) this.tell(words); },
         met: (id, n) => { const { name, credit, species } = FRIENDS[id]; this.met.add(id); this.count(n); el.classList.add('counting'); this.name.firstElementChild.textContent = name; this.name.lastElementChild.textContent = credit.handle; this.tell(`${name}, a ${species}, has a light too. ${n} of 21.`); },
         crest: () => this.tell('All twenty-one lights, at once.'),
@@ -53,21 +54,21 @@
     steered() {
       const { voyage: { captain: c }, grip } = this; let x = 0, y = 0;
       for (const key of this.held) { x += KEYS[key][0]; y += KEYS[key][1]; }
-      if (!x && !y && grip?.drags) { const [cx, cy] = this.voyage.project([c.x, c.y + 2, c.z]), dx = grip.at[0] - cx, dy = grip.at[1] - cy, far = Math.hypot(dx, dy * 1.5); if (far > 22) { const k = Math.min(1, far / 170) / far; x = dx * k; y = dy * 1.5 * k; } }
+      if (!x && !y && (grip?.drags || performance.now() - grip?.since > HELD)) { const [cx, cy] = this.voyage.project([c.x, c.y + 2, c.z]), dx = grip.at[0] - cx, dy = grip.at[1] - cy, far = Math.hypot(dx, dy * 1.5); if (far > 22) { const k = Math.min(1, far / 170) / far; x = dx * k; y = dy * 1.5 * k; } }
       const long = Math.hypot(x, y); return long > 1 ? [x / long, y / long] : [x, y];
     }
 
     listen() {
       const { canvas, el, sound, held } = this;
-      canvas.addEventListener('pointerdown', (event) => { if (event.button) return; el.classList.add('sailing'); sound.wake(); canvas.setPointerCapture(event.pointerId); this.grip = { at: [event.clientX, event.clientY], from: [event.clientX, event.clientY], since: performance.now(), drags: false, id: event.pointerId }; });
+      canvas.addEventListener('pointerdown', (event) => { if (event.button) return; sound.wake(); canvas.setPointerCapture(event.pointerId); this.grip = { at: [event.clientX, event.clientY], from: [event.clientX, event.clientY], since: performance.now(), drags: false, id: event.pointerId }; });
       canvas.addEventListener('pointermove', ({ pointerId, clientX: x, clientY: y }) => { const { grip } = this; if (grip?.id !== pointerId) return; grip.at = [x, y]; if (Math.hypot(x - grip.from[0], y - grip.from[1]) > 9) grip.drags = true; });
-      const drop = ({ type, pointerId }) => { const { grip } = this; if (grip?.id !== pointerId) return; this.grip = null; if (type === 'pointerup' && !grip.drags && performance.now() - grip.since < 420) this.voyage.lift(); };
+      const drop = ({ type, pointerId }) => { const { grip } = this; if (grip?.id !== pointerId) return; this.grip = null; if (type === 'pointerup' && !grip.drags && performance.now() - grip.since < HELD) this.voyage.lift(); };
       canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop);
       addEventListener('keydown', (event) => {
         if (!this.on || event.ctrlKey || event.metaKey || event.altKey) return;
         if (event.code === 'KeyM') { el.querySelector('.hear').click(); return; }
         if (event.target.closest?.('button, a')) return;
-        if (KEYS[event.code]) { el.classList.add('sailing'); sound.wake(); held.add(event.code); event.preventDefault(); } else if ((event.code === 'Space' || event.code === 'Enter') && !event.repeat) { sound.wake(); this.voyage.lift(); event.preventDefault(); }
+        if (KEYS[event.code]) { sound.wake(); held.add(event.code); event.preventDefault(); } else if ((event.code === 'Space' || event.code === 'Enter') && !event.repeat) { sound.wake(); this.voyage.lift(); event.preventDefault(); }
       });
       addEventListener('keyup', (event) => held.delete(event.code)); addEventListener('blur', () => held.clear());
       addEventListener('resize', () => { if (!el.hidden) this.fit(); });
@@ -115,7 +116,7 @@
     async end() {
       cancelAnimationFrame(this.frame); this.frame = 0; this.el.classList.add('away'); this.el.classList.remove('shown'); this.held.clear(); this.say(''); this.sound.mood({ swell: 0, storm: 0, rain: 0, moon: 0, front: 1, speed: 0, sheet: true });
       await new Promise((done) => { setTimeout(done, 720); });
-      if (this.el.classList.contains('away')) { this.el.hidden = true; this.voyage.furl(); }
+      if (this.el.classList.contains('away')) { this.el.hidden = true; this.voyage.furl(); this.sound.hush(true); }
     }
 
     /** The rules of all of them, each in its own hand, as canvases (sea.js). */
