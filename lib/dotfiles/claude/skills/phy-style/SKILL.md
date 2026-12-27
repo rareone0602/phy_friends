@@ -28,4 +28,4 @@ their paths in reading order.
   It fetches the kit (the cache is used offline) and drops the kit's local `@font-face` for the hand;
   the template loads the hand from Google Fonts instead. A project's own build script can instead
   `import phy_kit` and call `kit_css()` and `graphite_js()`.
-- Committing, pushing, posting and sharing are phy's call, each time.
+- Posting and sharing are phy's call, each time.

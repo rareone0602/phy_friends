@@ -35,8 +35,7 @@ order is checked at every width.
   anybody's. A name leads to the friend up close, and the handle under it to
   the owner. Nobody is carried or touched, and neighbours, who may be
   strangers, keep their 40 units throughout. Each has an address to be sent by,
-  whose preview shows them alone, with their owner's credit. A sticker is of
-  phy alone.
+  whose preview shows them alone, with their owner's credit.
 
 ## drawing a friend
 

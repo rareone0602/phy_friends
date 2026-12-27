@@ -753,7 +753,7 @@ for (const id of present) {
   }
 }
 
-// What is published besides the pages themselves: old addresses lead to where their pages have gone, a sticker is phy's alone, and everybody on the sheet has a page and a picture for a link to them.
+// What is published besides the pages themselves: old addresses lead to where their pages have gone, everybody on the sheet has a page and a picture for a link to them, and a sticker is of phy only.
 if (present.includes('phy')) {
   const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8'), HOME = { goes_up: '../films.html#goes_up', relay: '../films.html#relay', other_end: '../films.html', ruled_sea: '../#sea', disc: '../phy.html#disc', stage: '../#phy', desk: '../#phy', stave: '../', friends_round: '../', index: '../' };
   check(fs.readdirSync(path.join(ROOT, 'pieces')).filter((file) => file.endsWith('.html')).map((file) => file.slice(0, -5)).sort().join() === Object.keys(HOME).sort().join(), 'pieces/: an old address is missing, or there is a new one');
@@ -768,12 +768,33 @@ if (present.includes('phy')) {
     const picture = fs.readFileSync(path.join(ROOT, 'fwiends', `${name}.png`));
     check(picture.readUInt32BE(16) === 1200 && picture.readUInt32BE(20) === 630 && picture.length <= 250 * 1024, `fwiends/${name}.png: not 1200 x 630, or more than 250 KB`);
   }
-  check(read('pieces/sticker.js').includes("PF.STICKERS = ['phy'];"), 'sticker.js: a sticker of somebody other than phy');
+  // A product choice (sticker.js), not a term of any owner's. Whoever is refused is never drawn.
+  require(path.join(ROOT, 'pieces/sticker.js'));
+  const saved = [];
+  for (const id of PF.cast.order) PF.sticker({ id, drawing: new Proxy({}, { get() { saved.push(id); throw new Error('drawn'); } }) }).catch(() => {});
+  check(saved.join() === 'phy', `sticker.js: saves a sticker of ${saved.join(', ') || 'nobody'}, and not of phy only`);
   check(fs.readdirSync(path.join(ROOT, 'posters')).sort().join() === 'tall-dark.webp,tall.webp,wide-dark.webp,wide.webp', 'posters/: something other than the four pictures of everybody');
   for (const file of fs.readdirSync(path.join(ROOT, 'posters'))) check(fs.statSync(path.join(ROOT, 'posters', file)).size <= 150 * 1024, `posters/${file}: more than 150 KB`);
 }
 
-// English files hold no CJK text (CLAUDE.md, rule 7). Escapes, so that this file holds none either.
+// Touch takes a yes from both owners, each to the other, and owners who know each other.
+if (present.includes('phy')) {
+  const { cast } = PF, { optIn, order } = cast, pairs = order.flatMap((a) => order.map((b) => [a, b]));
+  const touching = (yes) => { cast.optIn = yes; const may = pairs.filter(([a, b]) => cast.mayTouch(a, b)); cast.optIn = optIn; return may; };
+  check(optIn.phy === 'anybody', 'cast.js: phy has opted in to touch');
+  for (const [a, b] of touching(optIn)) check(optIn[a] && optIn[b], `cast.js: ${a} and ${b} may touch, though one of their owners has not opted in`);
+  for (const [says, yes, may] of [
+    ['phy alone', { phy: 'anybody' }, ''], ['a friend alone', { howdi: ['phy'] }, ''], ['two strangers', { howdi: 'anybody', yuanyuan: 'anybody' }, ''],
+    ['phy and a friend', { phy: 'anybody', howdi: ['phy'] }, 'howdi+phy phy+howdi'],
+    ['two who know each other, each to phy only', { phy: 'anybody', yuda: ['phy'], fruit: ['phy'] }, 'phy+fruit phy+yuda fruit+phy yuda+phy'],
+  ]) {
+    const got = touching(yes).map((pair) => pair.join('+')).join(' ');
+    check(got === may, `cast.js: with a yes from ${says}, ${got || 'nobody'} may touch, not ${may || 'nobody'}`);
+  }
+}
+
+// No file of the types below, tracked or about to be, holds CJK text, STYLE.md alone excepted. That is stricter than STYLE.md §2, which allows a page in
+// Traditional Chinese where phy asks for one: the first such page needs an exception here. Escapes, so that this file holds none either.
 const CJK = /[\u2e80-\u303f\u3040-\u30ff\u3100-\u312f\u31a0-\u31bf\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/;
 const listed = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: ROOT, encoding: 'utf8' }).split('\n');
 for (const file of listed.filter((f) => /\.(js|ts|html|css|py|md|svg|json|sty|tex|sh|txt|mplstyle)$/.test(f) && f !== 'STYLE.md')) {

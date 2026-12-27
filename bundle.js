@@ -2147,14 +2147,14 @@
   'use strict';
   const cast = {
     host: null, friends: {}, order: [],
-    define({ host, friends, know = [], optIn = [] }) {
-      const has = (pairs) => new Set(pairs.map((pair) => [...pair].sort().join('+')));
-      Object.assign(cast, { host, friends, order: Object.keys(friends), pairs: has(know), touching: has(optIn) });
+    define({ host, friends, know = [], optIn = {} }) {
+      Object.assign(cast, { host, friends, order: Object.keys(friends), pairs: new Set(know.map((pair) => [...pair].sort().join('+'))), optIn });
     },
     agreed: (id, medium) => Boolean(cast.friends[id]?.agreed.includes(medium)),
     know: (a, b) => a === cast.host || b === cast.host || cast.pairs.has([a, b].sort().join('+')),
-    mayTouch: (a, b) => cast.touching.has([a, b].sort().join('+')),
+    mayTouch: (a, b) => a !== b && cast.know(a, b) && lets(a, b) && lets(b, a),
   };
+  const lets = (id, other) => cast.optIn[id] === 'anybody' || Boolean(cast.optIn[id]?.includes(other));
   PF.cast = cast;
 })(globalThis.PhyFriends);
 
@@ -3451,7 +3451,7 @@ PhyFriends.cast.define({
     },
   },
   know: [['yuda', 'fruit']],
-  optIn: [],
+  optIn: { phy: 'anybody' },
 });
 
 // lib/fwiends/characters/howdi/howdi.js

@@ -1,7 +1,7 @@
 /*
  * A friend as a picture that stands alone, with a white edge to cut along.
  *
- * A sticker is a file that leaves the page, which is neither the gallery nor a video, the two that owners have agreed to (cast.js). So it is phy's alone.
+ * The pages offer a sticker of phy only: a product choice, not a term of any owner's.
  */
 (function (PF) {
   'use strict';
