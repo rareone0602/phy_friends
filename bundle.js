@@ -6745,8 +6745,9 @@ PhyFriends.define('claude', {
 
 
   const near = document.body.appendChild(Object.assign(document.createElement('section'), { className: 'near', hidden: true, innerHTML: '<div class="lit"></div><div class="rig" role="button" tabindex="0"></div>'
-    + '<div class="card"><h2></h2><p class="kind"></p><p><a class="whose"></a></p><div class="do"><a class="out" href="#sea">put to sea</a><button type="button" class="how" aria-pressed="false">workings</button><a class="spec" hidden>the spec</a><button type="button" class="sticker">save as a sticker</button><a class="me" href="phy.html">that\'s me</a></div></div>'
+    + '<div class="card"><h2></h2><p class="kind"></p><p><a class="whose"></a></p><div class="do"><a class="out" href="#sea">put to sea</a><button type="button" class="how" aria-pressed="false">workings</button><a class="spec" hidden>the spec</a><button type="button" class="sticker">save as a sticker</button><a class="me" href="phy.html">that\'s me</a><a class="link"></a></div></div>'
     + '<nav class="beside" aria-label="neighbours"><a></a><a></a></nav><p class="hint" aria-hidden="true"></p><button type="button" class="back">phy\'s fwiends</button>' }));
+  const canonical = Object.assign(document.createElement('link'), { rel: 'canonical' }), addressOf = (id) => `https://rareone0602.github.io/phy_friends/fwiends/${FRIENDS[id].name.toLowerCase()}`; // Where a friend has a preview of their own (tools/render.py, link_page), which an address after a # cannot have.
   const rig = $('.rig', near), card = $('.card', near), lit = $('.lit', near), how = $('.how', near), hint = $('.hint', near);
   let shown = null; // Whoever is up close: { f, friend, k }, the last being how far the sheet has come, and how it lies there.
   function zoomed(k) {
@@ -6788,6 +6789,7 @@ PhyFriends.define('claude', {
     $('h2', card).textContent = name; $('.kind', card).textContent = species;
     Object.assign($('.whose', card), { textContent: credit.handle, href: credit.href });
     $('.out', card).href = `#sea=${id}`; $('.spec', card).href = `${SPEC}/${id}/${id}.js`; $('.spec', card).hidden = true;
+    Object.assign($('.link', card), { textContent: 'copy a link', href: addressOf(id) });
     $('.sticker', card).hidden = !PF.STICKERS.includes(id); $('.me', card).hidden = id !== cast.host; how.setAttribute('aria-pressed', false);
     near.setAttribute('aria-label', `${name}, up close`); rig.setAttribute('aria-label', `say hi to ${name}${live.calm() ? '' : `; the arrow keys turn ${name === 'phy' ? 'them' : 'the friend'} round`}`); rig.setAttribute('aria-description', FRIENDS[id].looks);
     const block = PF.specs[id].kind === 'block', at = crowd.findIndex((f) => f.id === id); lit.hidden = block;
@@ -6800,7 +6802,7 @@ PhyFriends.define('claude', {
     if (!f.block) shown.friend.attend($('.whose', card));
   }
   const painted = async () => { for (let i = 0; i < 2; i++) await new Promise((done) => { requestAnimationFrame(done); }); }; // Somebody drawn large takes a moment, before anything moves.
-  const called = (id) => { document.title = `${FRIENDS[id].name} · phy's fwiends`; };
+  const called = (id) => { document.title = `${FRIENDS[id].name} · phy's fwiends`; canonical.href = addressOf(id); document.head.append(canonical); }; // A phone's own share button sends the canonical address.
   async function approach(id) {
     const f = crowd.find((f) => f.id === id), left = () => asked().who !== id;
     await grained(); if (left()) return;
@@ -6829,11 +6831,12 @@ PhyFriends.define('claude', {
     near.classList.remove('there'); $('main', sheet).style.visibility = ''; friend.q = [1, 0, 0, 0]; friend.spin = [0, 0, 0]; friend.hi = null; friend.trace(false); live.wake();
     await go(k, 0, 460 * Math.sqrt(k));
     sheet.classList.remove('zooming'); sheet.inert = false; sheet.style.transform = ''; for (const el of sheet.children) el.style.opacity = '';
-    f.canvas.style.visibility = ''; friend.leave(); near.hidden = true; root.classList.remove('held'); shown = null; document.title = "phy's fwiends";
+    f.canvas.style.visibility = ''; friend.leave(); near.hidden = true; root.classList.remove('held'); shown = null; document.title = "phy's fwiends"; canonical.remove();
     f.rig.focus({ preventScroll: true });
   }
   addEventListener('pointerup', () => { if (shown?.friend?.dragged) near.classList.add('handled'); });
   how.onclick = () => { const on = how.getAttribute('aria-pressed') !== 'true'; how.setAttribute('aria-pressed', on); shown.friend.trace(on); $('.spec', card).hidden = !on; };
+  $('.link', card).onclick = (event) => { const link = event.currentTarget; if (!navigator.clipboard) return; event.preventDefault(); navigator.clipboard.writeText(link.href).then(() => { link.textContent = 'copied'; live.tell(announcer, 'copied'); setTimeout(() => { link.textContent = 'copy a link'; }, 2000); }, () => { location.href = link.href; }); };
   $('.sticker', card).onclick = () => PF.sticker(shown.friend);
   $('.back', near).onclick = () => home();
 

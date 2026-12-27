@@ -12,8 +12,8 @@ which is also a sea, phy's card, two films and the style guide. The repository a
 ```
 index.html  phy.html  films.html  style.html
                           the site (GitHub Pages serves it from the root)
-bundle.js  posters/  films/  preview.png  phy-preview.png
-                          what tools/render.py makes for it: every script in one file, the sheet as a picture, the two films, the link previews
+bundle.js  posters/  films/  fwiends/  preview.png  phy-preview.png
+                          what tools/render.py makes for it: every script in one file, the sheet as a picture, the two films, a page for a link to each friend, the link previews
 lib/                      the library: what other work uses
   fwiends/src/            what a friend is and does
   fwiends/characters/     the fwiends: a spec each, and the cast
@@ -36,6 +36,7 @@ step, as the kit's README says.
 | path | what |
 |---|---|
 | `index.html` | the sheet: everybody in the order of the cast, alive. A rule can be plucked, a name brings a friend up close (`#howdi`), to be turned any way round and stroked, with the neighbours a link away, and `#sea` (or `#sea=howdi`, which gives Howdi the boat) takes the sheet to sea and back. Its names come from `cast.js` (`render.py bundle`) |
+| `fwiends/` | an address to send each friend by (`fwiends/howdi`), named as the sheet writes them, in lower case. Its page holds a preview for whoever shows the link, and leads a reader on to `#howdi`; up close, "copy a link" gives it, and a phone's own share button finds it. `cast.js` writes the pages (`render.py bundle`), and `render.py previews` draws the pictures |
 | `phy.html` | phy's card: the signature with phy in it, five links, a sticker, and at `#disc` a disc of twelve drawings to spin, or to print and cut out |
 | `films.html` | *phy goes up* and *the baton is a pencil*, which load nothing until somebody plays them |
 | `style.html` | the style guide, `STYLE.md` and `FWIENDS.md` drawn by hand, with the kit at work |
@@ -72,8 +73,8 @@ New work goes where it will be used from:
   `render.py` (`scripts`), so that it is in `bundle.js`. It may use anything in the
   library, but the library may not use it. A finished piece joins the casebook.
 - **After any change to a script or to the cast, `render.py bundle`** writes
-  `bundle.js` and the names in `index.html` again; after one to how somebody looks
-  at rest, `render.py posters` draws the sheet again. `--test` says when the bundle is stale.
+  `bundle.js`, the names in `index.html` and the pages in `fwiends/` again; after one to how somebody looks
+  at rest, `render.py posters` draws the sheet again, and `render.py previews` the link previews. `--test` says when the bundle is stale.
 - **Working output goes in `out/`**, which git ignores.
 
 ## CLI
@@ -84,9 +85,9 @@ python3 tools/render.py strip howdi      # out/strips/howdi.png: every angle, on
 python3 tools/render.py portrait howdi   # out/portraits/howdi.png
 python3 tools/render.py sheets           # The whole cast: the gallery, the turnaround and the feelings
 python3 tools/render.py signature        # lib/style/site/signature.svg, after a change to phy
-python3 tools/render.py previews         # preview.png and phy-preview.png, the link previews, after a change to a character
+python3 tools/render.py previews         # The link previews (preview.png, phy-preview.png, fwiends/*.png), after a change to a character
 python3 tools/render.py site             # out/site/: the site's pages, whole, on both sheets and on a phone
-python3 tools/render.py bundle           # bundle.js and the names in index.html, after a change to a script or to the cast
+python3 tools/render.py bundle           # bundle.js, the names in index.html and fwiends/*.html, after a change to a script or to the cast
 python3 tools/render.py posters          # posters/, the sheet as a picture, after a change to how somebody looks at rest
 python3 tools/render.py film goes_up     # films/goes_up.mp4 and its poster, from pieces/goes_up.js
 python3 tools/render.py gaps goes_up     # The paper between strangers in every frame of a film, without shooting it
@@ -100,7 +101,8 @@ file of the site or the repository that is not there, a sheet that does not hold
 cast in its order or keeps drawing when nothing moves, a page wider than its window,
 a phy who does not turn when dragged, over any pole, come back upright or answer a
 hi, a voyage on which anybody leaves the order of the cast, a film that is loaded
-before it is asked for, and an old address that leads nowhere.
+before it is asked for, an old address that leads nowhere, and a friend's address that
+leads to anybody else.
 
 `film` shoots a film that offers `film` (the docstring of `film` in `tools/render.py`): it
 seeks to each frame's time in turn, so the video is frame-exact however

@@ -10,11 +10,12 @@
                                                  the last page, play the films, and report what goes wrong
     python3 tools/render.py site                 out/site/: the site's pages, whole, on both sheets and on a phone
     python3 tools/render.py signature            lib/style/site/signature.svg, phy for a page without the library
-    python3 tools/render.py previews             preview.png and phy-preview.png, the link previews of index.html and phy.html
+    python3 tools/render.py previews             the link previews: preview.png, phy-preview.png, and fwiends/<name>.png for each friend
     python3 tools/render.py film goes_up         films/goes_up.mp4 and its poster, from pieces/goes_up.js, and out/films/goes_up_sheet.png; one
                                                  whose strangers come within 40 units is refused
     python3 tools/render.py gaps goes_up         that check alone, in every frame and without the pictures
-    python3 tools/render.py bundle               bundle.js, every script of the pages in one file, and the names in index.html, from cast.js
+    python3 tools/render.py bundle               bundle.js, every script of the pages in one file, and from cast.js the names in index.html
+                                                 and fwiends/<name>.html, the address by which a friend is sent to somebody
     python3 tools/render.py posters              posters/: everybody at rest on the sheet, for the moment before they are drawn live
     python3 tools/render.py --test               every check (tools/test.js, then the pages in Chrome)
 
@@ -36,6 +37,7 @@ from cdp import ROOT, HeadlessChrome  # noqa: E402
 OUT = ROOT / 'out'
 WEBGL = ('--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist')  # For the ruled sea, on a machine without a graphics card.
 CHARACTERS = ROOT / 'lib' / 'fwiends' / 'characters'
+SITE = 'https://rareone0602.github.io/phy_friends/'
 
 
 def specs(names=(), everyone=False):
@@ -338,6 +340,21 @@ def moved():
     return problems
 
 
+def sent(stubs):
+    """Whether the address by which a friend is sent (fwiends/*.html) leads to that friend up close, whose own address it is there."""
+    problems = []
+    with HeadlessChrome(1440, 900, reader=True) as chrome:
+        chrome.media(prefers_reduced_motion='reduce')
+        for name in stubs:
+            chrome.visit(f'fwiends/{name}.html')
+            got = chrome.evaluate("""(async () => { for (let n = 0; n < 300 && !document.querySelector('.near.there'); n++) await new Promise((done) => setTimeout(done, 60));
+              return [document.querySelector('.near.there h2')?.textContent.toLowerCase(), document.querySelector('link[rel=canonical]')?.href, document.querySelector('.near .link')?.href]; })()""")
+            if got != [name, *[f'{SITE}fwiends/{name}'] * 2]:
+                problems.append(f'fwiends/{name}.html leads to {got}')
+            problems += [f'fwiends/{name}.html: {error}' for error in chrome.take_errors()]
+    return problems
+
+
 def check(page, mode):
     """Opens a page from disk as a reader's browser does, light, dark, on a phone or with less motion, and returns what is
     wrong: errors, links that lead nowhere, a page wider than its window, somebody or something on it that does not answer."""
@@ -346,7 +363,8 @@ def check(page, mode):
         set_mode(chrome, mode)
         found = chrome.visit(path, query)
         about = chrome.evaluate(CHECKS_JS)
-        found += [f'{link} is not there' for link in sorted(set(about['local'])) if not (ROOT / unquote(link.split('#')[0].split('?')[0])).exists()]
+        there = lambda link: any((ROOT / (unquote(link.split('#')[0].split('?')[0]) + end)).exists() for end in ('', '.html'))  # GitHub Pages serves a page without its .html too.
+        found += [f'{link} is not there' for link in sorted(set(about['local'])) if not there(link)]
         found += [f'{link} is not on the page' for link in about['lost']]
         found += [f'{image} does not load' for image in about['broken']]
         found += about['absent']
@@ -359,8 +377,9 @@ def check(page, mode):
 def pages():
     """What is wrong with the site's pages, each checked in a Chrome of its own, four at a time."""
     from concurrent.futures import ProcessPoolExecutor
+    stubs = sorted(path.stem for path in (ROOT / 'fwiends').glob('*.html'))
     with ProcessPoolExecutor(4) as pool:
-        jobs = [pool.submit(check, page, mode) for page in sorted(PAGES, key=lambda page: '?' not in page) for mode in MODES] + [pool.submit(moved)]  # The longest first.
+        jobs = [pool.submit(check, page, mode) for page in sorted(PAGES, key=lambda page: '?' not in page) for mode in MODES] + [pool.submit(moved)] + [pool.submit(sent, stubs[k::3]) for k in range(3)]  # The longest first.
         return [problem for job in jobs for problem in job.result()]
 
 
@@ -407,33 +426,67 @@ def scripts():
             *[f'pieces/{name}.js' for name in (*sea, 'sticker', 'disc', 'sheet')]]
 
 
+def link_page(i, friend, host):
+    """The page by which a friend is sent to somebody. Whoever makes a preview of the link reads it, and runs no script; a reader is taken on
+    to the friend up close. It has no <meta> refresh, which some of the former would follow."""
+    name, credit = friend['name'], friend['credit']['handle']
+    at = f'{SITE}fwiends/{name.lower()}'
+    says = (f"that's me: a {friend['species']} in coloured pencil, to be turned any way round." if host
+            else f"{friend['species']}, in coloured pencil, to be turned any way round. {name} belongs to {credit}.")
+    return f"""<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{name} · phy's fwiends</title>
+<meta name="description" content="{says}">
+<link rel="canonical" href="{at}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="phy's fwiends">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="{name}">
+<meta property="og:description" content="{says}">
+<meta property="og:url" content="{at}">
+<meta property="og:image" content="{at}.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{name}, {friend['looks']}, seated on a rule of notebook paper, in coloured pencil">
+<meta name="twitter:card" content="summary_large_image">
+<script>location.replace((location.protocol === 'file:' ? '../index.html' : '../') + '#{i}');</script>
+<p><a href="../#{i}">{name}, up close</a></p>
+</html>
+"""
+
+
 def bundled():
-    """What bundle.js and index.html are to say, from the scripts and the cast: { path: text }."""
+    """What bundle.js, index.html and fwiends/*.html are to say, from the scripts and the cast: { path: text }."""
     cast = json.loads(subprocess.check_output(['node', '-e', f"globalThis.PhyFriends = {{ cast: {{ define: (c) => console.log(JSON.stringify(c)) }} }}; require({json.dumps(str(CHARACTERS / 'cast.js'))})"]))
-    rows = []
+    rows, links = [], {}
     for i, friend in cast['friends'].items():
         if 'gallery' in friend['agreed'] and (CHARACTERS / i / f'{i}.js').is_file():
             name, credit, mark = friend['name'], friend['credit'], ' data-host' if i == cast['host'] else ''
             rows.append(f'      <li class="friend" data-id="{i}"{mark}><a class="rig" href="#{i}" aria-label="{name}, up close" draggable="false"><b class="hand">{name}</b></a><a class="owner" href="{credit["href"]}"><span>{credit["handle"]}</span></a></li>\n')
+            links[f'fwiends/{name.lower()}.html'] = link_page(i, friend, i == cast['host'])
     page = (ROOT / 'index.html').read_text()
     head, tail = page.index('-->\n', page.index('<!-- cast')) + 4, page.index('<!-- /cast -->')
     banner = ('/* Every script of the pages in one file, so that a phone asks once: python3 tools/render.py bundle writes it, and nobody edits it.\n'
               '   The sources, with their comments, and the licence (AGPL-3.0-only): https://github.com/rareone0602/phy_friends */\n')
     bare = lambda text: re.sub(r'(?m)^[ \t]*(/\*[\s\S]*?\*/|//.*)[ \t]*\n', '', text)  # Comments that have lines of their own.
-    return {'index.html': page[:head] + ''.join(rows) + page[tail:], 'bundle.js': banner + ''.join(f'\n// {path}\n{bare((ROOT / path).read_text())}' for path in scripts())}
+    return {'index.html': page[:head] + ''.join(rows) + page[tail:], 'bundle.js': banner + ''.join(f'\n// {path}\n{bare((ROOT / path).read_text())}' for path in scripts()), **links}
 
 
 def bundle():
     for name, text in bundled().items():
+        (ROOT / name).parent.mkdir(exist_ok=True)
         (ROOT / name).write_text(text)
-        print(f'{name}  {len(text.encode()) // 1024} KB')
+        print(f'{name}  {len(text.encode()) / 1024:.0f} KB')
 
 
 POSTERS = {'wide': ((1440, 900), 1.5), 'tall': ((390, 844), 2)}  # The window each is shot in, and the pixels to one of its own: a phone's are those of a `Sprite`.
 
 
 def posters():
-    """posters/: everybody at rest on the sheet, without its words, for the moment before they are drawn live. They are pictures of the whole group alone."""
+    """posters/: everybody at rest on the sheet, without its words, for the moment before they are drawn live."""
     from PIL import Image
     for shape, (size, dots) in POSTERS.items():
         for sheet in ('light', 'dark'):
@@ -473,7 +526,8 @@ def previews():
     from PIL import Image
     ids = specs()
     with Stage(ids) as stage:
-        for name, call in {'preview': f'preview({json.dumps(ids)})', 'phy-preview': 'signed()'}.items():
+        names = stage.chrome.evaluate('Object.fromEntries(Object.entries(PhyFriends.cast.friends).map(([id, friend]) => [id, friend.name]))')
+        for name, call in {'preview': f'preview({json.dumps(ids)})', 'phy-preview': 'signed()', **{f'fwiends/{names[i].lower()}': f'friend({json.dumps(i)})' for i in ids}}.items():
             picture = Image.open(io.BytesIO(stage.shoot(call))).convert('RGB')
             pixels = [color for count, color in picture.getcolors(picture.width * picture.height) for _ in range(round(count ** 0.2))]
             colors = Image.new('RGB', (len(pixels), 1))
@@ -620,7 +674,7 @@ def test():
             print(said, end='')
     if not failed:
         print(f'{checks} checks passed for {len(ids)} friends')
-    stale = [name for name, text in bundled().items() if (ROOT / name).read_text() != text]
+    stale = [name for name, text in bundled().items() if not (ROOT / name).is_file() or (ROOT / name).read_text() != text]
     problems = [f'{name} is not what its sources say: python3 tools/render.py bundle' for name in stale] + pages()
     print('\n'.join(problems) or f"{', '.join(PAGES)}: 0 errors in {', '.join(MODES)}")
     failed = failed or bool(problems)

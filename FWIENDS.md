@@ -34,8 +34,9 @@ order is checked at every width.
   close is alone; at sea they keep their rows and columns, so nobody's way crosses
   anybody's. A name leads to the friend up close, and the handle under it to
   the owner. Nobody is carried or touched, and neighbours, who may be
-  strangers, keep their 40 units throughout. Only groups are published as
-  pictures: a sticker is of phy alone.
+  strangers, keep their 40 units throughout. Each has an address to be sent by,
+  whose preview shows them alone, with their owner's credit. A sticker is of
+  phy alone.
 
 ## drawing a friend
 
@@ -185,8 +186,8 @@ strangers in every frame of a film.
   frame, so that the bottom rule is not left as dead space.
 - **Consent is for the page, or for video** (`agreed` in
   `lib/fwiends/characters/cast.js`). `gallery` covers everything hosted on the
-  `phy's fwiends` pages, its waves, toys and games included; no feature there
-  needs a permission of its own or the word "draft". `video` is separate only
+  `phy's fwiends` pages, its waves, toys, games and link previews included; no
+  feature there needs a permission of its own or the word "draft". `video` is separate only
   because a video is published elsewhere (YouTube, say): until an owner agrees,
   one that shows their fwiend stays a draft.
 - **Share-alike music** (`STYLE.md` §4) passes its licence to the film, and

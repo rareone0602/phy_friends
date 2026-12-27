@@ -28,6 +28,12 @@ svg { display: block; overflow: visible; }
 .seat:nth-child(even)::after { transform: scaleX(-1); }
 .card .signature { --s: 200px; position: absolute; left: 150px; top: 80px; }
 :root:has(.card .signature) { --band: 0; } /* The line lies on a rule. */
+/* One friend, as the sheet shows them up close: a rule is 64 units, they sit on the fifth, and what is written lies on the rules beside them. */
+:root:has(.card.one) { --L: 105px; --band: 0; --margin-x: -9px; }
+.one .who { position: absolute; left: 62px; top: calc(var(--L) * 5 - 1px); } .one .who svg { position: absolute; bottom: 0; }
+.one :is(h1, p) { position: absolute; left: 612px; margin: 0; white-space: nowrap; line-height: var(--L); }
+.one h1 { top: calc(var(--L) * 3 + var(--sit)); font-size: 104px; } .one p { font-size: 44px; color: var(--ink-2); }
+.one .whose { top: calc(var(--L) * 4 + var(--sit)); } .one .from { top: var(--sit); left: auto; right: 48px; }
 </style>
 <script src="../lib/style/site/graphite.js"></script>
 <script src="../lib/fwiends/load.js"></script>
@@ -40,6 +46,7 @@ let serial = 0;
 const dark = () => matchMedia('(prefers-color-scheme: dark)').matches;
 const draw = (id, pose, width, view) => PhyFriends.still(id, pose, { width, view, dark: dark(), id: `s${serial++}` });
 const nameOf = (id) => PhyFriends.cast.friends[id].name;
+const handleOf = (id) => (id === PhyFriends.cast.host ? 'rareone0602' : PhyFriends.cast.friends[id].credit.handle); // As in the films (pieces/plate.js).
 const show = (html, className = '') => {
   document.body.className = className;
   document.body.innerHTML = html;
@@ -62,6 +69,7 @@ const stage = {
   gallery: (ids) => show(`<div class="sheet" style="grid-template-columns:repeat(7,auto);column-gap:8px">${ids.map((id) => `<div class="cell">${draw(id, {}, 224, FULL)}<p class="hand">${nameOf(id)}</p></div>`).join('')}</div>`),
   preview: (ids) => show(`<div class="card"><h1>phy's fwiends</h1><div class="seats">${ids.map((id) => `<div class="seat">${draw(id, {}, 143, SEAT)}</div>`).join('')}</div></div>`, 'lined'),
   signed: () => show(`<div class="card"><span class="signature"><span class="words">phy</span><span class="sitter">${draw('phy', {}, 400, SITTER)}</span></span></div>`, 'lined'),
+  friend: (id) => show(`<div class="card one"><div class="who">${draw(id, {}, 304 * 105 / 64, SEAT)}</div><h1>${nameOf(id)}</h1><p class="whose">${handleOf(id)}</p><p class="from">phy's fwiends</p></div>`, 'lined'),
   table: (ids, looks) => {
     const half = Math.ceil(ids.length / 2);
     const [width, view, rows] = looks === 'turns' ? [128, FULL, 4] : [128, TALL, 5];

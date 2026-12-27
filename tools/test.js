@@ -753,7 +753,7 @@ for (const id of present) {
   }
 }
 
-// What is published besides the pages themselves: old addresses lead to where their pages have gone, a sticker is phy's alone, and the only pictures of the others are of all of them.
+// What is published besides the pages themselves: old addresses lead to where their pages have gone, a sticker is phy's alone, and everybody on the sheet has a page and a picture for a link to them.
 if (present.includes('phy')) {
   const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8'), HOME = { goes_up: '../films.html#goes_up', relay: '../films.html#relay', other_end: '../films.html', ruled_sea: '../#sea', disc: '../phy.html#disc', stage: '../#phy', desk: '../#phy', stave: '../', friends_round: '../', index: '../' };
   check(fs.readdirSync(path.join(ROOT, 'pieces')).filter((file) => file.endsWith('.html')).map((file) => file.slice(0, -5)).sort().join() === Object.keys(HOME).sort().join(), 'pieces/: an old address is missing, or there is a new one');
@@ -761,6 +761,12 @@ if (present.includes('phy')) {
     const stub = read(`pieces/${name}.html`), [, file, hash] = to.match(/^\.\.\/([^#]*)#?(.*)$/);
     check(stub.includes(`location.replace('${to}')`) && stub.includes(`content="0; url=${to}"`) && stub.includes(`<a href="${to}">`), `pieces/${name}.html does not lead to ${to}`);
     check(!hash || hash === 'sea' || PF.cast.order.includes(hash) || read(file).includes(`id="${hash}"`), `pieces/${name}.html: ${to} is not there`);
+  }
+  const sent = PF.cast.order.filter((id) => PF.cast.agreed(id, 'gallery')).map((id) => PF.cast.friends[id].name.toLowerCase());
+  check(fs.readdirSync(path.join(ROOT, 'fwiends')).sort().join() === sent.flatMap((name) => [`${name}.html`, `${name}.png`]).sort().join(), 'fwiends/: not a page and a picture for everybody on the sheet, and for nobody else');
+  for (const name of sent) {
+    const picture = fs.readFileSync(path.join(ROOT, 'fwiends', `${name}.png`));
+    check(picture.readUInt32BE(16) === 1200 && picture.readUInt32BE(20) === 630 && picture.length <= 250 * 1024, `fwiends/${name}.png: not 1200 x 630, or more than 250 KB`);
   }
   check(read('pieces/sticker.js').includes("PF.STICKERS = ['phy'];"), 'sticker.js: a sticker of somebody other than phy');
   check(fs.readdirSync(path.join(ROOT, 'posters')).sort().join() === 'tall-dark.webp,tall.webp,wide-dark.webp,wide.webp', 'posters/: something other than the four pictures of everybody');

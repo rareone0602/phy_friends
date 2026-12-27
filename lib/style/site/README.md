@@ -388,7 +388,8 @@ The parts:
   `1200×630` with every character at one size, under a title large enough to
   lead at a feed's 300 pixels wide; not a designed card, with no extra text
   and no logo. A page about phy alone shows the name and its sign-off alone, large;
-  a formal site, the legal name alone, with no sign-off.
+  one about one character, the character large, as the page shows them, beside
+  the name, the owner's credit and the site's name; a formal site, the legal name alone, with no sign-off.
 - **README:** GitHub strips CSS, so the style lives in the words, in sentence
   case: a title, one honest line, the preview picture and short plain
   sections. No badges, no emoji and no feature lists.
