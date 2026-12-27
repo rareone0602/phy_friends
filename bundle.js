@@ -6560,7 +6560,7 @@ PhyFriends.define('claude', {
   if (!document.querySelector('.friends')) return;
   const PF = globalThis.PhyFriends, RS = globalThis.RuledSea, { cast, live } = PF, { clamp, mix, smooth } = PF.space, { keyOf } = PF.paint, FRIENDS = cast.friends;
   const root = document.documentElement, $ = (selector, from = document) => from.querySelector(selector), sheet = $('.sheet'), grid = $('.friends'), announcer = $('.announcer');
-  const night = matchMedia('(prefers-color-scheme: dark)'), upright = matchMedia('(max-aspect-ratio: 1/1)'), SPEC = 'https://github.com/rareone0602/phy_friends/blob/main/lib/fwiends/characters';
+  const night = matchMedia('(prefers-color-scheme: dark)'), upright = matchMedia('(max-aspect-ratio: 1/1), (max-width: 760px)'), SPEC = 'https://github.com/rareone0602/phy_friends/blob/main/lib/fwiends/characters';
   const UNITS = 64; // Of a friend, to a rule.
   const ONS = 1000 / 12; // A drawing is new at most every other frame of a film.
   const BUDGET = 7; // Milliseconds of a frame for drawing.
@@ -6571,12 +6571,15 @@ PhyFriends.define('claude', {
   const sound = new RS.Sound();
 
 
-  const size = {}; // `L` is a rule in pixels, `row` and `across` as in the stylesheet, `margin` the place of its margin line and `middle` that of each column.
+  const ROW = 8; // Rules from one row to the next, as in the stylesheet.
+  const size = {}; // `L` is a rule in pixels, `across` as in the stylesheet, `margin` the place of its margin line and `middle` that of each column.
   function measure() {
+    const bent = sheet.style.transform; sheet.style.transform = ''; // As it lies when nobody is up close.
     const box = sheet.getBoundingClientRect(), at = grid.getBoundingClientRect(), across = upright.matches ? 3 : 7;
-    Object.assign(size, { across, row: across > 3 ? 8 : 7, L: at.width / across / 5.8, margin: parseFloat(getComputedStyle(sheet).paddingLeft), left: at.left - box.left, wide: at.width, high: box.height, first: Math.round((at.top - box.top) / (at.width / across / 5.8)) + 5 });
+    Object.assign(size, { across, L: at.width / across / 5.8, margin: parseFloat(getComputedStyle(sheet).paddingLeft), left: at.left - box.left, wide: at.width, high: box.height, first: Math.round((at.top - box.top) / (at.width / across / 5.8)) + 5 });
+    sheet.style.transform = bent;
   }
-  const ground = (i) => size.first + Math.floor(i / size.across) * size.row; // The rule somebody sits on, from the head of the sheet,
+  const ground = (i) => size.first + Math.floor(i / size.across) * ROW; // The rule somebody sits on, from the head of the sheet,
   const column = (i) => size.left + ((i % size.across) + 0.5) * 5.8 * size.L; // and how far in.
 
 
@@ -6602,7 +6605,7 @@ PhyFriends.define('claude', {
 
   let made = 0;
   async function draw() {
-    const mine = ++made; measure();
+    const mine = ++made; measure(); size.drawn = size.L;
     const dark = night.matches;
     for (const f of crowd) {
       const canvas = document.createElement('canvas'), sprite = new PF.Sprite(canvas, f.id, { unit: size.L / UNITS, dark, holds: dark && !f.block ? PF.lantern : null });
@@ -6670,6 +6673,13 @@ PhyFriends.define('claude', {
     blinks = setTimeout(blink, 350 + Math.random() * 900);
   }
 
+  function perk(f) {
+    if (f.perks || !alive || now.at !== 'sheet' || live.calm()) return;
+    f.perks = true; const from = performance.now();
+    act((time) => { const t = clamp((time - from) / 240, 0, 1); f.hop = -0.17 * size.L * Math.sin(t * Math.PI); return f.perks = t < 1; });
+  }
+  for (const f of crowd) { f.rig.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch' && !event.buttons) perk(f); }); f.rig.addEventListener('focus', () => { if (f.rig.matches(':focus-visible')) perk(f); }); }
+
 
   const strings = new Map(), LASTS = 1.9;
   function pluck(k, x, force = 1, quiet = false) {
@@ -6715,7 +6725,7 @@ PhyFriends.define('claude', {
     const mouse = event.pointerType !== 'touch', y = ruleAt(event.clientY), was = finger, down = Boolean(event.buttons) && Boolean(was?.down);
     if (mouse) { hand = [event.clientX, event.clientY]; gaze(); }
     finger = { ...was, y, x: event.clientX, time: event.timeStamp, down };
-    if (!was || (!mouse && !down)) return;
+    if (!was || !mouse) return; // A finger that moves scrolls the page.
     const fast = Math.abs(y - was.y) * size.L / Math.max(4, event.timeStamp - was.time), [a, b] = [was.y, y].sort((p, q) => p - q);
     if (!down && (fast < 0.5 || strings.size > 8)) return; // A hand that only goes by hardly touches them.
     for (let k = Math.ceil(a), n = 0; k < b && n < 6; k++, n++) pluck(k, event.clientX, down ? clamp(0.45 + fast * 0.4, 0.45, 1) : clamp(fast * 0.18, 0.08, 0.3), !down);
@@ -6729,72 +6739,100 @@ PhyFriends.define('claude', {
   addEventListener('pointercancel', () => { finger = null; });
   root.addEventListener('pointerleave', () => { hand = null; finger = null; if (now.at === 'sheet') gaze(); });
   addEventListener('scroll', () => { about = performance.now(); if (alive && now.at === 'sheet') blinks ||= setTimeout(blink, 500); }, { passive: true });
-  grid.addEventListener('click', (event) => { if (finger?.slid && event.target.closest('.rig')) event.preventDefault(); }); // The end of a stroke over the rules is no click.
+  grid.addEventListener('click', (event) => { if (event.detail && finger?.slid && event.target.closest('.rig')) event.preventDefault(); }); // The end of a stroke over the rules is no click, and a key is one.
+  for (const link of sheet.querySelectorAll('[href="#sea"]')) link.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch' && now.at === 'sheet') pluck(Math.round(ruleAt(link.getBoundingClientRect().bottom)), event.clientX, 0.7, true); }); // The water moves for whoever thinks of putting to sea.
   grid.addEventListener('dragstart', (event) => event.preventDefault());
 
 
   const near = document.body.appendChild(Object.assign(document.createElement('section'), { className: 'near', hidden: true, innerHTML: '<div class="lit"></div><div class="rig" role="button" tabindex="0"></div>'
-    + '<div class="card"><h2></h2><p class="kind"></p><p><a class="whose"></a></p><div class="do"><a class="out" href="#sea"></a><button type="button" class="how" aria-pressed="false">workings</button><a class="spec" hidden>the spec</a><button type="button" class="sticker">save as a sticker</button><a class="me" href="phy.html">that\'s me</a></div></div>'
-    + '<button type="button" class="back">back</button>' }));
-  const rig = $('.rig', near), card = $('.card', near), lit = $('.lit', near), how = $('.how', near);
-  let shown = null;
+    + '<div class="card"><h2></h2><p class="kind"></p><p><a class="whose"></a></p><div class="do"><a class="out" href="#sea">put to sea</a><button type="button" class="how" aria-pressed="false">workings</button><a class="spec" hidden>the spec</a><button type="button" class="sticker">save as a sticker</button><a class="me" href="phy.html">that\'s me</a></div></div>'
+    + '<nav class="beside" aria-label="neighbours"><a></a><a></a></nav><p class="hint" aria-hidden="true"></p><button type="button" class="back">phy\'s fwiends</button>' }));
+  const rig = $('.rig', near), card = $('.card', near), lit = $('.lit', near), how = $('.how', near), hint = $('.hint', near);
+  let shown = null; // Whoever is up close: { f, friend, k }, the last being how far the sheet has come, and how it lies there.
   function zoomed(k) {
     const { from, to, scale } = shown, by = scale ** k, share = scale === 1 ? k : (by - 1) / (scale - 1);
     return { by, dx: (to[0] - from[0]) * share, dy: (to[1] - from[1]) * share };
   }
   function zoom(k) {
     const { from, to, scale, f, at } = shown, { by, dx, dy } = zoomed(k), { L } = size, x = from[0] + dx, y = from[1] + dy;
-    sheet.style.transform = `translate(${dx}px, ${dy}px) scale(${by})`;
+    shown.k = k;
+    sheet.style.transform = `translate(${dx - at[0] * (by - 1)}px, ${dy - at[1] * (by - 1)}px) scale(${by})`; // It grows about their seat, so that they keep it.
     rig.style.transform = k === 1 ? '' : `translate(${x - to[0]}px, ${y - to[1]}px) scale(${by / scale})`; lit.style.transform = rig.style.transform;
     for (const [name, value] of Object.entries({ '--apart': L * by, '--at-y': (y + 0.5 * by) % (L * by) + (k === 1 ? 0.5 : 0), '--at-x': x + (size.margin - at[0]) * by, '--head': Math.max(0, y - (ground(f.i) - 1.5) * L * by) })) near.style.setProperty(name, `${value}px`);
-    grid.style.opacity = $('header', sheet).style.opacity = $('footer', sheet).style.opacity = 1 - smooth(0, 0.62, k);
+    for (const el of sheet.children) el.style.opacity = 1 - smooth(0, 0.62, k);
   }
-  const go = (a, b, ms) => new Promise((done) => {
+  const go = (a, b, ms, over = () => false) => new Promise((done) => {
     if (live.calm()) { zoom(b); done(); return; }
-    const from = performance.now(), step = (now) => { const t = clamp((now - from) / ms, 0, 1), k = t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2; zoom(mix(a, b, k)); if (t < 1) requestAnimationFrame(step); else done(); };
+    const from = performance.now(), step = (now) => { if (over()) { done(); return; } const t = clamp((now - from) / ms, 0, 1), k = t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2; zoom(mix(a, b, k)); if (t < 1) requestAnimationFrame(step); else done(); };
     requestAnimationFrame(step);
   });
-  const close = () => Math.round(upright.matches ? Math.min((innerWidth * 0.92) / 6.2, (innerHeight * 0.56) / 6.4) : Math.min(innerHeight / 8.2, (innerWidth * 0.56) / 6.4));
+  const tall = () => innerHeight >= innerWidth;
+  const close = () => Math.round(tall() ? Math.min((innerWidth * 0.92) / 6.2, (innerHeight * 0.56) / 6.4) : Math.min(innerHeight / 8.2, (innerWidth * 0.56) / 6.4));
   const grained = () => { const u = close() / UNITS; return PF.paint.bake(Math.round(304 * u), Math.round(312 * u)).catch(() => { /* The noise does as well, more slowly. */ }); };
   function stand(f) {
-    const box = sheet.getBoundingClientRect(), wide = innerWidth, tall = innerHeight, high = upright.matches, L = close();
-    const at = [column(f.i), ground(f.i) * size.L], to = high ? [Math.round(wide / 2), Math.round(L * 6.3)] : [Math.round(wide * 0.37), Math.round(tall / 2 + 2.9 * L)];
-    shown = { f, at, L, scale: L / size.L, from: [box.left + at[0], box.top + at[1]], to };
+    sheet.style.transform = '';
+    const seat = f.rig.getBoundingClientRect(); if (seat.top < 0 || seat.bottom > innerHeight) f.el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    measure();
+    const box = sheet.getBoundingClientRect(), wide = innerWidth, deep = innerHeight, high = tall(), L = close();
+    const at = [column(f.i), ground(f.i) * size.L], to = high ? [Math.round(wide / 2), Math.round(Math.max(L * 6.3, deep * 0.5))] : [Math.round(wide * 0.37), Math.round(deep / 2 + 2.9 * L)];
+    shown = { ...shown, f, at, scale: L / size.L, from: [box.left + at[0], box.top + at[1]], to };
     const u = L / UNITS, foot = PF.specOf(f.id).ground ?? PF.GROUND.sit;
     Object.assign(rig.style, { left: `${to[0] - 152 * u}px`, top: `${to[1] - 1 - (foot + 172) * u}px`, width: `${Math.round(304 * u)}px`, height: `${Math.round(312 * u)}px`, transformOrigin: `${152 * u}px ${(foot + 172) * u}px` });
     Object.assign(lit.style, { left: `${to[0] - 4.2 * L}px`, top: `${to[1] - 5.4 * L}px`, width: `${8.4 * L}px`, height: `${6.6 * L}px`, transformOrigin: `${4.2 * L}px ${5.4 * L}px` });
-    const line = L / Math.max(1, Math.round(L / 33)), first = high ? to[1] : to[1] - Math.round(4 * L / line) * line;
-    card.style.setProperty('--L', `${line}px`); Object.assign(card.style, { left: high ? `max(24px, ${Math.round(wide / 2 - 2.6 * L)}px)` : `${Math.round(to[0] + 3.7 * L + 24)}px`, right: '20px', top: `${first}px` });
+    const line = L / Math.max(1, Math.round(L / (high || deep < 500 ? 30 : 33))), first = high ? to[1] + (deep > 640 ? line : 0) : to[1] - Math.round((deep < 500 ? 5 : 4) * L / line) * line;
+    near.style.setProperty('--L', `${line}px`); near.style.setProperty('--foot', `${to[1] + Math.floor((deep - 24 - to[1]) / line) * line}px`);
+    Object.assign(hint.style, high ? { left: '24px', top: `${to[1] - Math.floor((to[1] - 60) / line + 1) * line}px`, transform: '' } : { left: `${to[0]}px`, top: `${to[1]}px`, transform: 'translateX(-50%)' }); Object.assign(card.style, { left: high ? `max(24px, ${Math.round(wide / 2 - 2.6 * L)}px)` : `${Math.round(to[0] + 3.7 * L + 24)}px`, right: '20px', top: `${first}px` });
   }
   function fill(id) {
     const { name, species, credit } = FRIENDS[id];
     $('h2', card).textContent = name; $('.kind', card).textContent = species;
     Object.assign($('.whose', card), { textContent: credit.handle, href: credit.href });
-    Object.assign($('.out', card), { textContent: 'take the boat out', href: `#sea=${id}` }); $('.spec', card).href = `${SPEC}/${id}/${id}.js`; $('.spec', card).hidden = true;
+    $('.out', card).href = `#sea=${id}`; $('.spec', card).href = `${SPEC}/${id}/${id}.js`; $('.spec', card).hidden = true;
     $('.sticker', card).hidden = !PF.STICKERS.includes(id); $('.me', card).hidden = id !== cast.host; how.setAttribute('aria-pressed', false);
-    near.setAttribute('aria-label', `${name}, up close`); rig.setAttribute('aria-label', `say hi to ${name}; the arrow keys turn ${name === 'phy' ? 'them' : 'the friend'} round`); rig.setAttribute('aria-description', FRIENDS[id].looks);
+    near.setAttribute('aria-label', `${name}, up close`); rig.setAttribute('aria-label', `say hi to ${name}${live.calm() ? '' : `; the arrow keys turn ${name === 'phy' ? 'them' : 'the friend'} round`}`); rig.setAttribute('aria-description', FRIENDS[id].looks);
+    const block = PF.specs[id].kind === 'block', at = crowd.findIndex((f) => f.id === id); lit.hidden = block;
+    hint.textContent = [live.calm() ? '' : 'drag to turn.', block ? '' : 'stroke the head.'].join(' ').trim();
+    [...$('.beside', near).children].forEach((link, i) => { const { id } = crowd[(at + (i ? 1 : -1) + crowd.length) % crowd.length]; link.href = `#${id}`; link.textContent = FRIENDS[id].name; });
   }
-  const alight = (f) => (night.matches && !f.block ? { holds: PF.lantern } : {});
+  function meet(f) {
+    f.canvas.style.visibility = 'hidden';
+    shown.friend = PF.live(rig, f.id, { keeps: 2500, reach: 900, announcer, ...(night.matches && !f.block ? { holds: PF.lantern } : {}) });
+    if (!f.block) shown.friend.attend($('.whose', card));
+  }
+  const painted = async () => { for (let i = 0; i < 2; i++) await new Promise((done) => { requestAnimationFrame(done); }); }; // Somebody drawn large takes a moment, before anything moves.
+  const called = (id) => { document.title = `${FRIENDS[id].name} · phy's fwiends`; };
   async function approach(id) {
-    const f = crowd.find((f) => f.id === id);
-    await grained(); measure(); stand(f); fill(id);
-    root.classList.add('held'); near.hidden = false; f.canvas.style.visibility = 'hidden'; sheet.classList.add('zooming'); sheet.inert = true;
-    shown.friend = PF.live(rig, id, { keeps: 2500, reach: 900, announcer, ...alight(f) });
-    zoom(0);
-    for (const link of near.querySelectorAll('.whose')) if (!f.block) shown.friend.attend(link);
-    for (let i = 0; i < 2; i++) await new Promise((done) => { requestAnimationFrame(done); }); // It is drawn large, which takes a moment, before anything moves.
-    await go(0, 1, 620);
-    grid.style.visibility = 'hidden'; near.classList.add('there'); document.title = `${FRIENDS[id].name} · phy's fwiends`;
+    const f = crowd.find((f) => f.id === id), left = () => asked().who !== id;
+    await grained(); if (left()) return;
+    stand(f); fill(id);
+    root.classList.add('held'); near.hidden = false; sheet.classList.add('zooming'); sheet.inert = true;
+    meet(f); zoom(0);
+    await painted();
+    await go(0, 1, 620, left);
+    if (shown.k < 1) return; // The reader has turned back on the way.
+    $('main', sheet).style.visibility = 'hidden'; near.classList.add('there'); called(id);
     rig.focus({ preventScroll: true });
   }
+  async function pass(id) {
+    const { f: was, friend } = shown, f = crowd.find((f) => f.id === id), n = crowd.length, way = (f.i - was.i + n) % n > n / 2 ? -1 : 1, ghost = live.calm() ? null : rig.cloneNode(true);
+    if (ghost) { ghost.removeAttribute('tabindex'); ghost.ariaHidden = true; near.append(ghost); }
+    friend.leave(); was.canvas.style.visibility = ''; stand(f); fill(id); meet(f); zoom(1); called(id); live.tell(announcer, `${FRIENDS[id].name}, up close.`);
+    if (!ghost) return;
+    const far = way * Math.min(5.8 * shown.scale * size.L, innerWidth * 0.7), how = { duration: 380, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'backwards' };
+    rig.style.opacity = 0; await painted(); rig.style.opacity = '';
+    ghost.animate([{}, { transform: `translateX(${-far}px)`, opacity: 0 }], how).finished.then(() => ghost.remove());
+    rig.animate([{ transform: `translateX(${far}px)`, opacity: 0 }, {}], how); card.animate([{ opacity: 0 }, {}], how);
+  }
   async function retreat() {
-    const { f, friend } = shown;
-    near.classList.remove('there'); grid.style.visibility = ''; friend.q = [1, 0, 0, 0]; friend.spin = [0, 0, 0]; friend.hi = null; friend.trace(false); live.wake();
-    await go(1, 0, 460);
-    sheet.classList.remove('zooming'); sheet.inert = false; sheet.style.transform = ''; for (const el of [grid, $('header', sheet), $('footer', sheet)]) el.style.opacity = '';
+    if (!shown) return;
+    const { f, friend, k } = shown;
+    near.classList.remove('there'); $('main', sheet).style.visibility = ''; friend.q = [1, 0, 0, 0]; friend.spin = [0, 0, 0]; friend.hi = null; friend.trace(false); live.wake();
+    await go(k, 0, 460 * Math.sqrt(k));
+    sheet.classList.remove('zooming'); sheet.inert = false; sheet.style.transform = ''; for (const el of sheet.children) el.style.opacity = '';
     f.canvas.style.visibility = ''; friend.leave(); near.hidden = true; root.classList.remove('held'); shown = null; document.title = "phy's fwiends";
     f.rig.focus({ preventScroll: true });
   }
+  addEventListener('pointerup', () => { if (shown?.friend?.dragged) near.classList.add('handled'); });
   how.onclick = () => { const on = how.getAttribute('aria-pressed') !== 'true'; how.setAttribute('aria-pressed', on); shown.friend.trace(on); $('.spec', card).hidden = !on; };
   $('.sticker', card).onclick = () => PF.sticker(shown.friend);
   $('.back', near).onclick = () => home();
@@ -6805,8 +6843,8 @@ PhyFriends.define('claude', {
   const token = (name) => getComputedStyle(root).getPropertyValue(name).trim();
   const lie = () => {
     measure();
-    const box = sheet.getBoundingClientRect(), { L, across, row, margin, left, wide } = size, X = (x) => (x - margin) / L, seats = Object.fromEntries(crowd.map((f) => [f.id, [X(column(f.i)), ground(f.i)]]));
-    return { rule: L, middle: [X(innerWidth / 2 - box.left), (innerHeight / 2 - box.top + 0.5) / L], seats, across, apart: row, size: RS.UNIT / UNITS, span: [X(left), X(left + wide)], dusk: night.matches, paper: { day: RS.partsOf(token('--paper')), rule: RS.partsOf(token('--rule')), margin: RS.partsOf(token('--margin')) }, write: (id) => written(id) };
+    const box = sheet.getBoundingClientRect(), { L, across, margin, left, wide } = size, X = (x) => (x - margin) / L, seats = Object.fromEntries(crowd.map((f) => [f.id, [X(column(f.i)), ground(f.i)]]));
+    return { rule: L, middle: [X(innerWidth / 2 - box.left), (innerHeight / 2 - box.top + 0.5) / L], seats, across, apart: ROW, size: RS.UNIT / UNITS, span: [X(left), X(left + wide)], dusk: night.matches, paper: { day: RS.partsOf(token('--paper')), rule: RS.partsOf(token('--rule')), margin: RS.partsOf(token('--margin')) }, write: (id) => written(id) };
   };
   const ringed = () => { const at = /url\("(data:[^]*)"\)/.exec(token('--mark-ring'))?.[1], image = new Image(); image.src = at ? at.replaceAll('\\"', '"') : ''; return image.decode().then(() => image, () => null); };
   function written(id) {
@@ -6817,10 +6855,11 @@ PhyFriends.define('claude', {
       const at = el.getBoundingClientRect(), style = getComputedStyle(el, '::after'), w = parseFloat(style.width), h = parseFloat(style.height);
       if (corner) pen.drawImage(ring.image, at.left + parseFloat(style.left), at.top + parseFloat(style.top), w, h); else pen.drawImage(ring.image, at.left + at.width / 2 - w / 2, at.top + parseFloat(style.top), w, h);
     }
+    for (const link of sheet.querySelectorAll('.claim a, footer a:not(.boat)')) for (const at of link.getClientRects()) { pen.strokeStyle = getComputedStyle(root).getPropertyValue('--ink-2'); pen.lineWidth = 1.2; pen.beginPath(); pen.moveTo(at.left, at.bottom - 0.4); pen.quadraticCurveTo((at.left + at.right) / 2, at.bottom - 1.4, at.right, at.bottom - 0.3); pen.stroke(); }
     const texts = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT), range = document.createRange();
     while (texts.nextNode()) {
       const node = texts.currentNode, style = getComputedStyle(node.parentElement);
-      if (!node.data.trim() || node.parentElement.closest(`script, svg, [data-id="${id}"] .rig`)) continue;
+      if (!node.data.trim() || node.parentElement.closest('script, svg')) continue;
       pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`; pen.fillStyle = style.color; pen.textBaseline = 'alphabetic';
       if (node.parentElement.tagName === 'H1') { // The title leans, and has the grain of graphite.
         const box = grid.getBoundingClientRect(), m = pen.measureText(node.data), high = size.L * 2, top = sheet.getBoundingClientRect().top + parseFloat(style.top);
@@ -6839,26 +6878,39 @@ PhyFriends.define('claude', {
     const strips = helm.strips({ cell: 5.8, dots, from: crowd.map((f) => (column(f.i) - 2.9 * size.L - size.margin) / size.L) });
     for (const f of crowd) { if (!ids.has(f.id)) continue; f.el.classList.add('met'); $('.own', f.el)?.remove(); f.own = Object.assign(strips[f.i], { className: 'own' }); f.el.prepend(f.own); }
   }
+  let launched = null; // What had the focus when they put to sea.
   async function putOut(id) {
     if (!alive) { await drawn; if (!alive) return false; }
+    launched = document.activeElement;
+    const { rig } = crowd.find((f) => f.id === id), out = () => { const at = rig.getBoundingClientRect(); return at.top < 0 || at.bottom > innerHeight; };
+    if (out()) { rig.scrollIntoView({ block: 'center', behavior: live.calm() ? 'instant' : 'smooth' }); for (let n = 0; n < 24 && out(); n++) await later(50); await later(live.calm() ? 0 : 160); } // The sea begins where the boat is.
     acts.clear(); for (const [k, string] of strings) { string.canvas.remove(); strings.delete(k); } for (const f of crowd) { f.hop = f.bob = f.squash = f.stage = 0; f.look = [0, 0]; f.shut = false; want(f); } gazing = false; run();
     while (queue.size) await later(20);
     ring.image = await ringed();
     root.classList.add('held');
-    try { helm ||= new RS.Helm({ lie, sound, announcer, calm: live.calm(), back: home, home(ids) { keep(ids); leftSea(); } }); } catch (error) { console.warn(error); root.classList.remove('held'); live.tell(announcer, 'The sea needs WebGL 2, which this browser has not got.'); return false; }
+    try { helm ||= new RS.Helm({ lie, sound, announcer, calm: live.calm(), back: home, home(ids) { keep(ids); leftSea(); } }); } catch (error) { console.warn(error); root.classList.remove('held'); const why = 'the sea needs WebGL 2, which this browser has not got.'; $('.claim', sheet).textContent = why; scrollTo(0, 0); live.tell(announcer, why); return false; }
     sheet.inert = true; document.title = "the ruled sea · phy's fwiends";
     await helm.begin(id);
     return true;
   }
-  const ashore = async () => { root.classList.remove('held'); sheet.inert = false; document.title = "phy's fwiends"; await helm.end(); };
+  async function ashore() {
+    const { mode, captain } = helm.voyage;
+    if (mode !== 'sheet' && helm.met.size > 1) { measure(); keep(helm.met); } // Whoever turns back early has met them all the same.
+    root.classList.remove('held'); sheet.inert = false; document.title = "phy's fwiends";
+    const gone = helm.end(); resized();
+    (sheet.contains(launched) ? launched : crowd[captain.i].rig).focus({ preventScroll: true });
+    await gone;
+  }
 
 
   const now = { at: 'sheet', who: null };
   let turn = Promise.resolve(), mine = 0; // `mine` counts the steps that were taken from this page, and can be taken back.
-  const asked = () => { const [name, who] = decodeURIComponent(location.hash.slice(1)).split('='); return name === 'sea' ? { at: 'sea', who: FRIENDS[who] ? who : cast.host } : crowd.some((f) => f.id === name) ? { at: 'near', who: name } : { at: 'sheet', who: null }; };
+  const named = (word = '') => crowd.find(({ id }) => [id, FRIENDS[id].name].some((name) => name.toLowerCase() === word.toLowerCase()))?.id; // As the address or as the sheet writes it.
+  const asked = () => { const [name, who] = decodeURIComponent(location.hash.slice(1)).split('='); return name === 'sea' ? { at: 'sea', who: named(who) || cast.host } : named(name) ? { at: 'near', who: named(name) } : { at: 'sheet', who: null }; };
   const route = () => { turn = turn.then(async () => {
     const to = asked();
     if (to.at === now.at && to.who === now.who) return;
+    if (now.at === 'near' && to.at === 'near' && shown?.k === 1) { Object.assign(now, to); await pass(to.who); return; }
     if (now.at === 'near') await retreat(); else if (now.at === 'sea') await ashore();
     Object.assign(now, { at: 'sheet', who: null });
     if (to.at === 'near') { Object.assign(now, to); await approach(to.who); } else if (to.at === 'sea') { Object.assign(now, to); if (!await putOut(to.who)) { Object.assign(now, { at: 'sheet', who: null }); clean(); } }
@@ -6870,8 +6922,12 @@ PhyFriends.define('claude', {
   addEventListener('hashchange', route);
   addEventListener('keydown', (event) => { if (event.key === 'Escape' && now.at !== 'sheet') home(); });
 
-  const resized = () => { if (now.at === 'near' && shown) { measure(); stand(shown.f); zoom(1); } else if (now.at === 'sea') return; const L = size.L; measure(); if (Math.abs(L - size.L) > 0.2) { clearTimeout(resized.due); resized.due = setTimeout(() => draw(), 160); } };
-  addEventListener('resize', resized); night.addEventListener('change', () => draw());
+  function resized() {
+    if (document.querySelector('.voyage.shown')) return;
+    if (shown?.friend) { const { k } = shown; stand(shown.f); zoom(k); } else measure();
+    if (Math.abs(size.drawn - size.L) > 0.2) { clearTimeout(resized.due); resized.due = setTimeout(draw, 160); }
+  }
+  addEventListener('resize', resized); night.addEventListener('change', () => { draw(); if (shown?.friend) { shown.friend.leave(); meet(shown.f); } });
   document.addEventListener('visibilitychange', () => sound.hush(document.hidden));
 
   measure();

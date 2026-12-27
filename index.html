@@ -30,31 +30,35 @@
 <link rel="stylesheet" href="lib/style/site/notebook.css">
 <link rel="stylesheet" href="lib/style/site/pencil.css">
 <style>
-  /* One sheet, with everybody on it in the order of the cast: seven abreast in three rows, or on a sheet that stands upright three abreast in seven. All of it is measured in
+  /* One sheet, with everybody on it in the order of the cast: seven abreast in three rows, or on a sheet that is upright or narrow three abreast in seven. All of it is measured in
      rules (--L), of which there are as many as it takes for everybody to fit. A rule is 64 units of a friend, and a place is 371 of them wide, which keeps a strip
      of more than 40 between the nearest two, whatever they do. Everybody sits on a rule of the sheet itself. pieces/sheet.js does the rest. */
-  :root { --informal: 100; --band: 1; --across: 7; --row: 8; --room: calc(100vw - var(--margin-x) - 24px); --fits: min(var(--room) / 40.6, max(20px, 100svh / 30), 52px); --L: var(--fits); --unit: calc(var(--L) / 64); }
-  @media (max-aspect-ratio: 1/1) { :root { --across: 3; --row: 7; --room: calc(100vw - var(--margin-x) - 12px); --fits: min(var(--room) / 17.6, max(20px, 100svh / 38), 52px); } }
+  :root { --informal: 100; --band: 1; --across: 7; --room: calc(100vw - var(--margin-x) - 24px); --fits: min(var(--room) / 40.6, max(20px, 100svh / 30), 52px); --L: var(--fits); --unit: calc(var(--L) / 64); }
+  @media (max-height: 500px) and (orientation: landscape) { :root { --margin-x: max(22px, env(safe-area-inset-left)); } }
+  @media (max-aspect-ratio: 1/1), (max-width: 760px) { :root { --across: 3; --room: calc(100vw - var(--margin-x) - 12px); --fits: min(var(--room) / 17.6, max(26px, 100svh / 32), 52px); } }
   @supports (width: round(down, 1px, 1px)) { :root { --L: round(down, var(--fits), 1px); } }
   html { -webkit-text-size-adjust: none; text-size-adjust: none; } html.held { overflow: hidden; } html.held body { touch-action: none; }
   .sheet { position: relative; padding-left: var(--margin-x); min-height: 100svh; overflow-x: clip; }
   .sheet > :is(header, main, footer) { position: relative; width: calc(var(--L) * 5.8 * var(--across)); max-width: none; margin: 0 auto; padding: 0; }
   .sheet > header { height: calc(var(--L) * 3); }
   .sheet h1 { font-size: calc(var(--L) * 1.7); height: calc(var(--L) * 2); line-height: calc(var(--L) * 2); top: calc(var(--L) - .35em - 1px); }
+  .claim { position: absolute; left: calc(var(--L) * 12.4); top: calc(var(--L) + var(--sit)); margin: 0; line-height: var(--L); font-size: max(12px, min(16px, var(--L) * .6)); color: var(--ink-2); white-space: nowrap; }
+  .claim a { position: relative; color: var(--ink); } .claim a::after { content: ''; position: absolute; inset: -14px -10px; }
   .sheet nav { position: absolute; right: 0; top: calc(var(--L) + var(--sit)); font-size: 16px; }
   .sheet nav ul { column-gap: 2.2em; }
+  .friends, .sheet > header { -webkit-user-select: none; user-select: none; } /* A hand that goes over the rules plays them, and marks no text. */
   .friends { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--across), calc(var(--L) * 5.8)); }
-  .friend { position: relative; height: calc(var(--L) * var(--row)); text-align: center; }
-  .rig { position: absolute; inset: 0 0 auto; height: calc(var(--L) * 5); z-index: 1; background: none; border-radius: 3px; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-  .rig canvas { position: absolute; left: calc(50% - var(--unit) * 200); top: calc(100% - 1px - var(--unit) * (245 + var(--ground, 133))); width: calc(var(--unit) * 400); height: calc(var(--unit) * 400); transform-origin: 50% calc(var(--unit) * (245 + var(--ground, 133))); pointer-events: none; }
-  .owner { position: absolute; inset: calc(var(--L) * 5) 0 0; z-index: 2; background: none; text-decoration: none; }
-  .owner::after { content: ''; position: absolute; inset: 0 0 -4px; } /* A finger's width, on the smallest phone too. */
-  .owner > * { display: block; height: var(--L); line-height: var(--L); position: relative; top: var(--sit); white-space: nowrap; font-weight: 300; }
-  .owner b { font-size: calc(var(--L) * .92); } .owner span { font-size: max(11px, calc(var(--L) * .48)); color: var(--ink-2); }
-  .owner:hover span:last-child { text-decoration: underline 1px; text-underline-offset: 3px; }
-  [data-host] b::after { content: ''; position: absolute; left: 50%; top: .02em; width: 3.35em; height: 1.4em; transform: translateX(-50%); pointer-events: none; background: var(--mark-ring) 0 0 / 100% 100% no-repeat; }
+  .friend { position: relative; height: calc(var(--L) * 8); text-align: center; }
+  /* The drawing and the name under it lead to the friend up close, and the handle under them leads to its owner. */
+  .rig { position: absolute; inset: 0 0 auto; height: calc(var(--L) * 6); padding-top: calc(var(--L) * 5); z-index: 1; font-size: calc(var(--L) * .92); line-height: var(--L); background: none; text-decoration: none; border-radius: 3px; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  .rig canvas { position: absolute; left: calc(50% - var(--unit) * 200); top: calc(var(--L) * 5 - 1px - var(--unit) * (245 + var(--ground, 133))); width: calc(var(--unit) * 400); height: calc(var(--unit) * 400); transform-origin: 50% calc(var(--unit) * (245 + var(--ground, 133))); pointer-events: none; }
+  .rig b { position: relative; top: var(--sit); font-weight: 300; background: var(--mark-line) 0 calc(100% + 1px) / 0 8px no-repeat; transition: background-size .28s ease-out; } .rig:is(:hover, :focus-visible) b { background-size: 100% 8px; }
+  .owner { position: absolute; inset: calc(var(--L) * 6) -8px 0; width: fit-content; min-width: 44px; max-width: 100%; margin: 0 auto; z-index: 2; font-size: max(11px, calc(var(--L) * .48)); line-height: var(--L); color: var(--ink-2); background: none; text-decoration: none; overflow-wrap: anywhere; text-wrap: balance; }
+  .owner::after { content: ''; position: absolute; inset: 0 -4px -4px; } /* A finger's width, on the smallest phone too. */
+  .owner span { position: relative; top: var(--sit); } .owner:hover span { background: var(--mark-line) 0 calc(100% + 3px) / 100% 8px no-repeat; }
+  [data-host] b::after { content: ''; position: absolute; left: 50%; top: .147em; width: 3.35em; height: 1.4em; transform: translateX(-50%); pointer-events: none; background: var(--mark-ring) 0 0 / 100% 100% no-repeat; }
   /* Everybody as a picture, until they are drawn. It is a piece of the sheet itself, with its paper and its rules. */
-  .poster { position: absolute; left: calc(var(--L) * -.3); top: calc(var(--L) * -.5); width: calc(100% + var(--L) * .6); height: calc(var(--L) * ((21 / var(--across) - 1) * var(--row) + 6)); }
+  .poster { position: absolute; left: calc(var(--L) * -.3); top: calc(var(--L) * -.5); width: calc(100% + var(--L) * .6); height: calc(var(--L) * ((21 / var(--across) - 1) * 8 + 6)); }
   .poster img { display: block; width: 100%; height: 100%; } .live .poster { display: none; }
   .string { position: absolute; left: 0; width: 100%; height: calc(var(--L) * 2 - 1px); pointer-events: none; background: linear-gradient(var(--margin), var(--margin)) var(--margin-x) 0 / 1px 100% no-repeat, var(--grain), var(--paper); }
   .own { position: absolute; left: 0; width: 100%; top: calc(var(--L) * 4.5 - .5px); height: var(--L); pointer-events: none; } /* A rule in the hand of whoever has been met at sea. */
@@ -66,43 +70,50 @@
   .boat { flex: none; position: relative; width: calc(var(--L) * 6.6); height: calc(var(--L) * 2); background: none; text-decoration: none; }
   .boat svg { position: absolute; left: 0; bottom: 0; width: calc(var(--L) * 3.6); height: calc(var(--L) * 1.75); overflow: visible; fill: var(--paper); stroke: var(--ink); stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; transform-origin: 50% 100%; transition: transform .5s; }
   .boat svg path { vector-effect: non-scaling-stroke; } .boat:is(:hover, :focus-visible) svg { transform: rotate(-4deg) translateY(-3px); }
-  .boat span { position: absolute; left: calc(var(--L) * 3.9); bottom: 0; line-height: var(--L); height: var(--L); white-space: nowrap; transform: translateY(calc(var(--sit) - 1px)) rotate(-2deg); }
+  .boat span { position: absolute; left: calc(var(--L) * 3.9); bottom: 0; line-height: var(--L); height: var(--L); color: var(--ink); white-space: nowrap; transform: translateY(calc(var(--sit) - 1px)) rotate(-2deg); background: var(--mark-line) 0 calc(50% + .67em - 1px) / 100% 8px no-repeat; }
 
-  @media (max-aspect-ratio: 1/1) {
-    .sheet > header { height: calc(var(--L) * 5); } .sheet nav { right: auto; left: 0; top: calc(var(--L) * 2.5); min-height: 0; } .sheet nav ul { column-gap: 0; margin-left: -10px; } .sheet nav :is(a, span) { display: block; padding: 0 18px 0 10px; line-height: max(44px, calc(var(--L) * 2)); margin-top: calc((var(--L) * 2 - max(44px, var(--L) * 2)) / 2); }
+  @media (max-aspect-ratio: 1/1), (max-width: 760px) {
+    .sheet > header { height: calc(var(--L) * 6); } .claim { left: 0; top: calc(var(--L) * 2 + var(--sit)); font-size: max(11px, min(18px, var(--L) * .655)); } .sheet nav { right: auto; left: 0; top: calc(var(--L) * 3.5); min-height: 0; } .sheet nav ul { column-gap: 0; margin-left: -10px; } .sheet nav :is(a, span) { display: block; padding: 0 18px 0 10px; line-height: max(44px, calc(var(--L) * 2)); margin-top: calc((var(--L) * 2 - max(44px, var(--L) * 2)) / 2); }
     .sheet nav [aria-current]::after { inset: 8px 6px 7px -4px; }
-    .species { display: none !important; } .owner span { font-size: max(10.5px, calc(var(--L) * .5)); }
+    .owner { font-size: max(10px, min(3.2vw, 10.5px), calc(var(--L) * .5)); max-width: none; white-space: nowrap; }
     .sheet > footer { height: auto; flex-wrap: wrap; padding-top: var(--L); padding-bottom: calc(var(--L) * 2); font-size: 14px; } .sheet > footer p { flex: 1 1 100%; text-align: left; } .boat { height: calc(var(--L) * 3); width: 100%; margin-bottom: var(--L); }
     .sheet > footer p br { display: none; }
   }
 
-  /* After dark everybody has a lantern, which lights the rule under them. */
-  .glow { display: none; }
+  /* After dark everybody has a lantern, which lights the rule under them. Its light is laid on in pale pencil. */
+  :root { --lamplight: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 160' preserveAspectRatio='none'><g fill='none' stroke='%23fce8b2' stroke-linecap='round'><path d='M43 34Q53 27 63 20M37 41Q51 33 64 23M29 50Q48 37 66 24M28 53Q59 32 89 10M35 51Q54 36 76 23M34 55Q56 41 79 23M24 65Q59 41 94 17M23 69Q67 40 109 8M29 68Q59 47 91 24M18 79Q64 48 108 15M37 68Q70 46 103 21M37 71Q70 48 101 26M36 75Q75 46 113 21M32 81Q67 55 101 32M26 88Q71 56 113 27M38 83Q73 57 110 32M21 99Q76 59 129 22M23 99Q79 61 136 19M41 89Q82 59 125 30M44 90Q82 63 121 36M40 96Q88 62 137 28M40 100Q83 72 124 41M47 97Q91 66 132 37M29 114Q90 69 152 27M23 120Q88 73 152 29M36 115Q89 77 145 38M50 107Q96 76 140 44M28 126Q91 79 157 35M54 111Q94 83 135 54M54 113Q105 79 153 44M42 125Q96 84 153 47M49 123Q107 82 167 40M43 130Q105 87 163 46M51 128Q112 86 171 43M42 137Q108 93 172 46M63 126Q115 91 164 55M64 128Q113 92 162 59M52 140Q119 93 184 46M61 136Q116 97 169 60M80 126Q118 98 157 71M69 136Q122 99 172 64M77 133Q121 100 168 69M68 144Q123 105 177 67M82 136Q125 109 165 78M81 140Q127 106 173 75M75 147Q132 109 189 67M90 139Q128 111 168 84M82 148Q131 115 181 78M84 150Q127 120 173 87M86 151Q135 117 185 81M101 143Q134 120 171 94M99 148Q134 124 168 100M99 151Q145 121 188 89M99 154Q137 126 177 99M110 150Q141 128 173 106M110 153Q148 127 187 99M126 145Q153 125 179 108M119 152Q153 128 188 104M121 154Q156 130 190 105M125 153Q156 133 186 111M130 153Q161 133 189 112M142 148Q162 135 179 122M143 150Q159 139 174 128M144 152Q156 143 166 137' stroke-width='1.1' stroke-opacity='.12'/><path d='M61 67Q68 61 77 55M60 70Q76 59 90 49M60 72Q73 63 86 55M57 77Q78 64 97 49M61 77Q82 62 100 49M51 86Q80 65 108 46M57 85Q80 69 106 50M60 85Q85 68 109 50M62 86Q84 72 106 55M60 91Q84 72 111 54M51 99Q86 73 123 48M48 104Q86 75 123 51M63 95Q90 75 119 56M66 95Q92 77 119 58M64 99Q92 79 121 59M57 107Q90 83 126 58M63 106Q99 82 134 56M59 110Q100 81 139 54M53 118Q98 88 140 56M70 108Q101 84 133 63M68 112Q103 87 139 62M72 111Q101 93 129 72M74 113Q106 92 135 70M71 118Q101 93 134 73M70 121Q107 93 146 67M68 124Q114 91 157 62M63 130Q111 97 156 64M73 126Q112 97 149 72M66 133Q111 103 155 71M80 126Q112 102 144 81M75 133Q119 103 161 72M78 132Q119 106 157 77M76 136Q122 106 166 73M79 137Q124 107 168 74M89 133Q123 107 159 84M95 131Q123 112 150 92M83 142Q126 112 170 80M90 139Q127 115 161 89M93 140Q130 113 171 85M99 138Q127 116 158 96M103 138Q130 119 155 101M93 147Q135 120 172 91M110 138Q136 119 159 103M110 140Q134 123 160 105M118 137Q140 122 163 106M111 145Q137 127 163 108M109 148Q137 127 167 107M122 141Q143 128 163 112M129 140Q148 126 164 115M124 146Q146 131 165 117M125 148Q147 133 170 115M128 148Q145 136 161 125M139 142Q147 135 158 129M141 144Q149 138 156 134' stroke-width='1.2' stroke-opacity='.13'/><path d='M91 88Q98 85 102 80M90 91Q98 86 105 80M88 95Q98 88 108 80M82 101Q97 92 112 80M80 105Q97 92 116 80M82 106Q100 92 117 81M84 107Q103 93 122 80M88 107Q104 97 119 84M91 106Q107 96 122 84M87 112Q107 98 125 85M82 118Q108 101 133 82M89 115Q108 103 129 87M94 113Q111 102 128 90M86 122Q109 105 135 87M95 118Q115 103 134 90M95 119Q115 104 136 91M95 122Q120 108 141 90M91 127Q116 109 142 91M92 130Q118 111 144 93M99 126Q119 112 141 97M101 127Q124 111 145 96M97 133Q121 115 148 97M105 129Q127 115 148 99M106 130Q126 114 148 101M102 136Q126 118 149 103M107 135Q127 122 148 106M109 136Q129 123 150 107M114 134Q132 123 149 110M119 134Q135 124 150 112M118 136Q137 125 153 112M122 136Q136 125 152 115M126 135Q138 125 152 117M128 136Q139 128 146 123M136 133Q141 129 144 127' stroke-width='1.3' stroke-opacity='.17'/></g></svg>"); }
   @media screen and (prefers-color-scheme: dark) and (forced-colors: none) {
-    .friend::after { content: ''; position: absolute; left: -10%; right: -10%; top: 8%; height: calc(var(--L) * 5.6); pointer-events: none; background: radial-gradient(closest-side, rgb(252 232 178 / .30), rgb(252 232 178 / .10) 55%, transparent) 78% 70% / 86% 92% no-repeat, linear-gradient(90deg, transparent, rgb(252 236 190 / .85) 45% 75%, transparent) 50% calc(var(--L) * 4.36) / 100% 1px no-repeat; }
+    .friend::after { content: ''; position: absolute; left: -10%; right: -10%; top: calc(var(--L) * .64); height: calc(var(--L) * 5.6); pointer-events: none; background: var(--light, var(--lamplight)) 78% 40% / 86% 80% no-repeat, linear-gradient(90deg, transparent, rgb(252 236 190 / .85) 45% 75%, transparent) 50% calc(var(--L) * 4.36) / 100% 1px no-repeat; }
+    [data-id=claude] { --light: none; } /* It has its laptop. */
   }
 
   /* Somebody up close: the sheet comes nearer behind them, its rules as thin as ever (.near), and the rest of them step back. */
   .near { position: fixed; inset: 0; z-index: 5; overflow: hidden; background: linear-gradient(var(--margin), var(--margin)) var(--at-x) 0 / 1px 100% no-repeat, var(--grain), linear-gradient(var(--paper), var(--paper)) 0 0 / 100% var(--head) no-repeat, linear-gradient(transparent calc(100% - 1px), var(--rule) 0) 0 var(--at-y) / 100% var(--apart) repeat, var(--paper); }
   .near[hidden] { display: none; }
   .held .zooming { position: relative; z-index: 6; pointer-events: none; transform-origin: 0 0; will-change: transform; }
-  .near .rig { inset: auto; height: auto; cursor: grab; outline-offset: 12px; } .near .rig:active { cursor: grabbing; } .near .rig svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; } .near .rig::after { content: ''; position: absolute; inset: -14% -18%; }
+  .near .rig { inset: auto; height: auto; padding: 0; cursor: grab; outline-offset: 12px; } .near .rig:active { cursor: grabbing; } .near .rig svg { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; } .near .rig::after { content: ''; position: absolute; inset: -14% -18%; }
   .near .lit { display: none; }
-  @media screen and (prefers-color-scheme: dark) and (forced-colors: none) { .near .lit { display: block; position: absolute; pointer-events: none; background: radial-gradient(closest-side, rgb(252 232 178 / .24), rgb(252 232 178 / .08) 60%, transparent); } }
+  @media screen and (prefers-color-scheme: dark) and (forced-colors: none) { .near .lit { display: block; position: absolute; pointer-events: none; opacity: .5; background: var(--lamplight) 0 0 / 100% 100% no-repeat; } .near .lit[hidden] { display: none; } }
   .card { position: absolute; opacity: 0; transition: opacity .3s; font-size: 18px; } .there .card { opacity: 1; } /* Its --L is a rule of the sheet up close, or a share of one. */
   .card > *, .card .do > * { display: block; width: max-content; height: var(--L); line-height: var(--L); margin: 0; position: relative; top: var(--sit); } .card h2 { font-size: 50px; font-weight: 300; --hand: 50; } .card .kind { color: var(--ink-2); }
   .card .do { height: auto; width: auto; top: 0; margin-top: var(--L); }
-  .card :is(a, button), .back { font: 300 18px/var(--L) var(--face); padding: 0; color: var(--ink); background: none; border: 0; cursor: pointer; text-decoration: underline 1px; text-underline-offset: 4px; -webkit-tap-highlight-color: transparent; }
+  .card :is(a, button), .back, .beside a { font: 300 18px/var(--L) var(--face); padding: 0; color: var(--ink); background: none; border: 0; cursor: pointer; text-decoration: underline 1px; text-underline-offset: 4px; -webkit-tap-highlight-color: transparent; }
+  @media screen and (forced-colors: none) { .card :is(a, button), .back, .beside a:hover { text-decoration: none; background: var(--mark-line) 0 calc(50% + .67em - 1px) / 100% 8px no-repeat; } }
   .card :is(a, button)::after { content: ''; position: absolute; inset: min(0px, (var(--L) - 44px) / 2) -8px; } .card .whose { position: relative; display: inline-block; }
   .card .do [aria-pressed=true], .card .spec { color: var(--blue-pencil); } .card [hidden] { display: none !important; }
-  .back { position: absolute; z-index: 2; top: max(10px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); min-height: 44px; min-width: 44px; padding: 6px 8px; color: var(--ink-2); opacity: 0; transition: opacity .3s; } .there .back { opacity: 1; }
+  .back { position: absolute; z-index: 2; top: max(10px, env(safe-area-inset-top)); right: max(20px, env(safe-area-inset-right)); height: 44px; line-height: 44px; min-width: 44px; color: var(--ink-2); opacity: 0; transition: opacity .3s; } .there .back { opacity: 1; }
+  /* Whoever sits on either side of them, by name, and what a hand can do, until it has. */
+  .beside { opacity: 0; transition: opacity .3s; } .there .beside { opacity: 1; }
+  .beside a { position: absolute; top: calc(var(--foot) - 22px - .35em); height: 44px; color: var(--ink-2); text-decoration: none; display: flex; align-items: center; gap: 10px; } .beside a:first-child { left: max(24px, env(safe-area-inset-left)); } .beside a:last-child { right: max(24px, env(safe-area-inset-right)); }
+  .beside a:first-child::before, .beside a:last-child::after { content: ''; width: 30px; height: 12px; background: var(--mark-arrow) center / contain no-repeat; } .beside a:first-child::before { transform: scaleX(-1); }
+  .hint { position: absolute; margin: var(--sit) 0 0; color: var(--ink-2); font-size: 18px; line-height: var(--L); white-space: nowrap; opacity: 0; transition: opacity .3s; } .there .hint { opacity: 1; } .handled .hint { opacity: 0; }
   .pf-construction { stroke: var(--blue-pencil); fill: none; }
 
   /* The sea: the same sheet, drawn on a canvas (pieces/ruled_sea). The words over it are the reader's. */
   .voyage { position: fixed; inset: 0; z-index: 10; opacity: 0; transition: opacity .3s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .voyage.shown { opacity: 1; } .voyage[hidden] { display: none; } .voyage.away { transition-duration: .7s; pointer-events: none; }
-  .voyage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: 0; cursor: crosshair; } .voyage canvas:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: -10px; } .sailing canvas { outline-color: transparent !important; }
+  .voyage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: 0; cursor: grab; } .voyage canvas:active { cursor: grabbing; } .voyage canvas:focus-visible { outline: 1.5px dashed var(--ink-2); outline-offset: -10px; }
   .over { position: absolute; pointer-events: none; transition: opacity .6s; }
-  .tally { left: max(10px, calc(env(safe-area-inset-left) + 6px)); top: 14px; width: 74px; height: 150px; color: #6d6a63; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; opacity: 0; transition: opacity 1.4s, color 2s; }
+  .tally { left: max(10px, calc(env(safe-area-inset-left) + 6px)); top: max(14px, env(safe-area-inset-top)); width: 74px; height: 150px; color: #6d6a63; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; opacity: 0; transition: opacity 1.4s, color 2s; }
   .night .tally { color: #d8d4c8; } .counting .tally { opacity: .9; }
   .tally path { stroke-dasharray: 60; stroke-dashoffset: 60; transition: stroke-dashoffset .45s .25s ease-out; } .tally path.made { stroke-dashoffset: 0; }
   .said { left: 0; right: 0; top: 7vh; margin: 0; text-align: center; font-size: clamp(18px, 2.5vh, 26px); line-height: 1.5; color: var(--ink-2); opacity: 0; } .said.shown { opacity: 1; } .night .said { color: #fbf9f3; text-shadow: 0 0 5px #292a30, 0 0 3px #292a30, 0 0 2px #292a30; }
@@ -111,46 +122,47 @@
   .corner { right: max(16px, env(safe-area-inset-right)); top: max(6px, env(safe-area-inset-top)); pointer-events: auto; color: var(--ink-2); } .night .corner { color: #b4b1a9; }
   .corner :is(a, button) { font: 300 16px/32px var(--face); color: inherit; background: none; border: 0; min-height: 44px; min-width: 44px; padding: 6px 8px; cursor: pointer; text-decoration: underline 1px; text-underline-offset: 3px; } .corner button[aria-pressed=false] { text-decoration: line-through 1px; }
   .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  @media (max-aspect-ratio: 1/1) { .card h2 { font-size: 40px; } .card .do { margin-top: 0; display: flex; flex-wrap: wrap; gap: calc(var(--L) / 2) 1.8em; } }
-  @media (prefers-reduced-motion: reduce) { .voyage, .over, .tally path, .card, .back { transition-duration: .01s !important; transition-delay: 0s !important; } }
-  @media print { .boat, .voyage, .near { display: none; } }
+  @media (max-aspect-ratio: 1/1), (max-height: 500px) { .card h2 { font-size: clamp(34px, 5.5vh, 40px); } .card .do { display: flex; flex-wrap: wrap; gap: var(--L) 1.8em; } }
+  @media (prefers-reduced-motion: reduce) { .rig b, .voyage, .over, .tally path, .card, .back, .beside, .hint { transition-duration: .01s !important; transition-delay: 0s !important; } }
+  @media print { .boat, .voyage, .near, [data-host] b::after { display: none; } .friend { break-inside: avoid; } .sheet { padding-left: 0; } }
 </style>
 </head>
 <body>
 <div class="sheet">
   <header>
     <h1>phy's fwiends</h1>
+    <p class="claim">one sheet of paper, which turns out to be <a href="#sea">a sea</a>.</p>
     <nav aria-label="pages"><ul><li><a href="phy.html">phy</a></li><li><span aria-current="page">fwiends</span></li><li><a href="films.html">films</a></li></ul></nav>
   </header>
   <main>
     <ul class="friends">
 <!-- cast: python3 tools/render.py bundle writes this from lib/fwiends/characters/cast.js -->
-      <li class="friend" data-id="howdi"><a class="rig" href="#howdi" aria-label="Howdi, up close" draggable="false"></a><a class="owner" href="https://x.com/howdi1129"><b class="hand">Howdi</b><span class="species">sky-blue wolf</span><span>@howdi1129</span></a></li>
-      <li class="friend" data-id="yuanyuan"><a class="rig" href="#yuanyuan" aria-label="YuanYuan, up close" draggable="false"></a><a class="owner" href="https://x.com/Milk_YuanYuan"><b class="hand">YuanYuan</b><span class="species">lavender-haired cat</span><span>@Milk_YuanYuan</span></a></li>
-      <li class="friend" data-id="phy" data-host><a class="rig" href="#phy" aria-label="phy, up close" draggable="false"></a><a class="owner" href="https://www.linkedin.com/in/po-hung-yeh-6a8134116"><b class="hand">phy</b><span class="species">tuxedo eevee</span><span>linkedin</span></a></li>
-      <li class="friend" data-id="fruit"><a class="rig" href="#fruit" aria-label="Fruit, up close" draggable="false"></a><a class="owner" href="https://www.facebook.com/cheekullowo/"><b class="hand">Fruit</b><span class="species">navy-blue wolf</span><span>fb/cheekullowo</span></a></li>
-      <li class="friend" data-id="yuda"><a class="rig" href="#yuda" aria-label="Yuda, up close" draggable="false"></a><a class="owner" href="https://x.com/YuDa_Hay"><b class="hand">Yuda</b><span class="species">slate-blue wolf</span><span>@YuDa_Hay</span></a></li>
-      <li class="friend" data-id="terry"><a class="rig" href="#terry" aria-label="Terry, up close" draggable="false"></a><a class="owner" href="https://x.com/FreshSnails_x_6"><b class="hand">Terry</b><span class="species">yellow plush toy</span><span>@FreshSnails_x_6</span></a></li>
-      <li class="friend" data-id="brian"><a class="rig" href="#brian" aria-label="Brian, up close" draggable="false"></a><a class="owner" href="https://www.facebook.com/brian.ren.856964/"><b class="hand">Brian</b><span class="species">cream fox</span><span>fb/brian.ren.856964</span></a></li>
-      <li class="friend" data-id="mumuyou"><a class="rig" href="#mumuyou" aria-label="mumuyou, up close" draggable="false"></a><a class="owner" href="https://www.facebook.com/MuMuYouo"><b class="hand">mumuyou</b><span class="species">white fox</span><span>fb/MuMuYouo</span></a></li>
-      <li class="friend" data-id="kevin"><a class="rig" href="#kevin" aria-label="K3V1N, up close" draggable="false"></a><a class="owner" href="https://x.com/K3V1N_V01D"><b class="hand">K3V1N</b><span class="species">ice-blue cat</span><span>@K3V1N_V01D</span></a></li>
-      <li class="friend" data-id="bardell"><a class="rig" href="#bardell" aria-label="BarDell, up close" draggable="false"></a><a class="owner" href="https://sites.google.com/view/bardell-kc"><b class="hand">BarDell</b><span class="species">maple syrup puppy</span><span>bardell_kc</span></a></li>
-      <li class="friend" data-id="weiwei"><a class="rig" href="#weiwei" aria-label="WeiWei, up close" draggable="false"></a><a class="owner" href="https://www.facebook.com/Aawei1105/"><b class="hand">WeiWei</b><span class="species">orange fox</span><span>fb/Aawei1105</span></a></li>
-      <li class="friend" data-id="mosing"><a class="rig" href="#mosing" aria-label="mosing, up close" draggable="false"></a><a class="owner" href="https://www.facebook.com/furry.QAQ"><b class="hand">mosing</b><span class="species">black dragon</span><span>fb/furry.QAQ</span></a></li>
-      <li class="friend" data-id="yawei"><a class="rig" href="#yawei" aria-label="Yawei, up close" draggable="false"></a><a class="owner" href="https://www.facebook.com/yaweithedragon"><b class="hand">Yawei</b><span class="species">sky-blue dragon</span><span>fb/yaweithedragon</span></a></li>
-      <li class="friend" data-id="cowosus"><a class="rig" href="#cowosus" aria-label="cowosus, up close" draggable="false"></a><a class="owner" href="https://linktr.ee/cowosus"><b class="hand">cowosus</b><span class="species">australian shepherd</span><span>linktr.ee/cowosus</span></a></li>
-      <li class="friend" data-id="raze"><a class="rig" href="#raze" aria-label="Raze, up close" draggable="false"></a><a class="owner" href="https://www.facebook.com/huang.alan.9279/"><b class="hand">Raze</b><span class="species">dark-teal dragon</span><span>fb/huang.alan.9279</span></a></li>
-      <li class="friend" data-id="tanyuan"><a class="rig" href="#tanyuan" aria-label="tanyuan, up close" draggable="false"></a><a class="owner" href="https://x.com/tanyuan_UwU"><b class="hand">tanyuan</b><span class="species">tan dog</span><span>@tanyuan_UwU</span></a></li>
-      <li class="friend" data-id="alfie"><a class="rig" href="#alfie" aria-label="Alfie, up close" draggable="false"></a><a class="owner" href="https://x.com/alfiecat_djq"><b class="hand">Alfie</b><span class="species">coral tabby cat</span><span>@alfiecat_djq</span></a></li>
-      <li class="friend" data-id="teni"><a class="rig" href="#teni" aria-label="Teni, up close" draggable="false"></a><a class="owner" href="https://x.com/foxx_manome"><b class="hand">Teni</b><span class="species">cyan-haired glaceon</span><span>@foxx_manome</span></a></li>
-      <li class="friend" data-id="whitedeer"><a class="rig" href="#whitedeer" aria-label="WhiteDeer, up close" draggable="false"></a><a class="owner" href="https://www.facebook.com/bai.lu.149190/"><b class="hand">WhiteDeer</b><span class="species">ocean deer</span><span>fb/bai.lu.149190</span></a></li>
-      <li class="friend" data-id="jiaoyue"><a class="rig" href="#jiaoyue" aria-label="jiaoyue, up close" draggable="false"></a><a class="owner" href="https://github.com/Louis0325"><b class="hand">jiaoyue</b><span class="species">lavender dog</span><span>github/Louis0325</span></a></li>
-      <li class="friend" data-id="claude"><a class="rig" href="#claude" aria-label="Claude, up close" draggable="false"></a><a class="owner" href="https://x.com/AnthropicAI"><b class="hand">Claude</b><span class="species">language model</span><span>@AnthropicAI</span></a></li>
+      <li class="friend" data-id="howdi"><a class="rig" href="#howdi" aria-label="Howdi, up close" draggable="false"><b class="hand">Howdi</b></a><a class="owner" href="https://x.com/howdi1129"><span>@howdi1129</span></a></li>
+      <li class="friend" data-id="yuanyuan"><a class="rig" href="#yuanyuan" aria-label="YuanYuan, up close" draggable="false"><b class="hand">YuanYuan</b></a><a class="owner" href="https://x.com/Milk_YuanYuan"><span>@Milk_YuanYuan</span></a></li>
+      <li class="friend" data-id="phy" data-host><a class="rig" href="#phy" aria-label="phy, up close" draggable="false"><b class="hand">phy</b></a><a class="owner" href="https://www.linkedin.com/in/po-hung-yeh-6a8134116"><span>linkedin</span></a></li>
+      <li class="friend" data-id="fruit"><a class="rig" href="#fruit" aria-label="Fruit, up close" draggable="false"><b class="hand">Fruit</b></a><a class="owner" href="https://www.facebook.com/cheekullowo/"><span>fb/cheekullowo</span></a></li>
+      <li class="friend" data-id="yuda"><a class="rig" href="#yuda" aria-label="Yuda, up close" draggable="false"><b class="hand">Yuda</b></a><a class="owner" href="https://x.com/YuDa_Hay"><span>@YuDa_Hay</span></a></li>
+      <li class="friend" data-id="terry"><a class="rig" href="#terry" aria-label="Terry, up close" draggable="false"><b class="hand">Terry</b></a><a class="owner" href="https://x.com/FreshSnails_x_6"><span>@FreshSnails_x_6</span></a></li>
+      <li class="friend" data-id="brian"><a class="rig" href="#brian" aria-label="Brian, up close" draggable="false"><b class="hand">Brian</b></a><a class="owner" href="https://www.facebook.com/brian.ren.856964/"><span>fb/brian.ren.856964</span></a></li>
+      <li class="friend" data-id="mumuyou"><a class="rig" href="#mumuyou" aria-label="mumuyou, up close" draggable="false"><b class="hand">mumuyou</b></a><a class="owner" href="https://www.facebook.com/MuMuYouo"><span>fb/MuMuYouo</span></a></li>
+      <li class="friend" data-id="kevin"><a class="rig" href="#kevin" aria-label="K3V1N, up close" draggable="false"><b class="hand">K3V1N</b></a><a class="owner" href="https://x.com/K3V1N_V01D"><span>@K3V1N_V01D</span></a></li>
+      <li class="friend" data-id="bardell"><a class="rig" href="#bardell" aria-label="BarDell, up close" draggable="false"><b class="hand">BarDell</b></a><a class="owner" href="https://sites.google.com/view/bardell-kc"><span>bardell_kc</span></a></li>
+      <li class="friend" data-id="weiwei"><a class="rig" href="#weiwei" aria-label="WeiWei, up close" draggable="false"><b class="hand">WeiWei</b></a><a class="owner" href="https://www.facebook.com/Aawei1105/"><span>fb/Aawei1105</span></a></li>
+      <li class="friend" data-id="mosing"><a class="rig" href="#mosing" aria-label="mosing, up close" draggable="false"><b class="hand">mosing</b></a><a class="owner" href="https://www.facebook.com/furry.QAQ"><span>fb/furry.QAQ</span></a></li>
+      <li class="friend" data-id="yawei"><a class="rig" href="#yawei" aria-label="Yawei, up close" draggable="false"><b class="hand">Yawei</b></a><a class="owner" href="https://www.facebook.com/yaweithedragon"><span>fb/yaweithedragon</span></a></li>
+      <li class="friend" data-id="cowosus"><a class="rig" href="#cowosus" aria-label="cowosus, up close" draggable="false"><b class="hand">cowosus</b></a><a class="owner" href="https://linktr.ee/cowosus"><span>linktr.ee/cowosus</span></a></li>
+      <li class="friend" data-id="raze"><a class="rig" href="#raze" aria-label="Raze, up close" draggable="false"><b class="hand">Raze</b></a><a class="owner" href="https://www.facebook.com/huang.alan.9279/"><span>fb/huang.alan.9279</span></a></li>
+      <li class="friend" data-id="tanyuan"><a class="rig" href="#tanyuan" aria-label="tanyuan, up close" draggable="false"><b class="hand">tanyuan</b></a><a class="owner" href="https://x.com/tanyuan_UwU"><span>@tanyuan_UwU</span></a></li>
+      <li class="friend" data-id="alfie"><a class="rig" href="#alfie" aria-label="Alfie, up close" draggable="false"><b class="hand">Alfie</b></a><a class="owner" href="https://x.com/alfiecat_djq"><span>@alfiecat_djq</span></a></li>
+      <li class="friend" data-id="teni"><a class="rig" href="#teni" aria-label="Teni, up close" draggable="false"><b class="hand">Teni</b></a><a class="owner" href="https://x.com/foxx_manome"><span>@foxx_manome</span></a></li>
+      <li class="friend" data-id="whitedeer"><a class="rig" href="#whitedeer" aria-label="WhiteDeer, up close" draggable="false"><b class="hand">WhiteDeer</b></a><a class="owner" href="https://www.facebook.com/bai.lu.149190/"><span>fb/bai.lu.149190</span></a></li>
+      <li class="friend" data-id="jiaoyue"><a class="rig" href="#jiaoyue" aria-label="jiaoyue, up close" draggable="false"><b class="hand">jiaoyue</b></a><a class="owner" href="https://github.com/Louis0325"><span>github/Louis0325</span></a></li>
+      <li class="friend" data-id="claude"><a class="rig" href="#claude" aria-label="Claude, up close" draggable="false"><b class="hand">Claude</b></a><a class="owner" href="https://x.com/AnthropicAI"><span>@AnthropicAI</span></a></li>
 <!-- /cast -->
     </ul>
     <picture class="poster" aria-hidden="true">
-      <source media="(max-aspect-ratio: 1/1) and (prefers-color-scheme: dark)" srcset="posters/tall-dark.webp">
-      <source media="(max-aspect-ratio: 1/1)" srcset="posters/tall.webp">
+      <source media="(max-aspect-ratio: 1/1) and (prefers-color-scheme: dark), (max-width: 760px) and (prefers-color-scheme: dark)" srcset="posters/tall-dark.webp">
+      <source media="(max-aspect-ratio: 1/1), (max-width: 760px)" srcset="posters/tall.webp">
       <source media="(prefers-color-scheme: dark)" srcset="posters/wide-dark.webp">
       <img src="posters/wide.webp" alt="" fetchpriority="high" draggable="false">
     </picture>

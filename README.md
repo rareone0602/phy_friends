@@ -35,7 +35,7 @@ step, as the kit's README says.
 
 | path | what |
 |---|---|
-| `index.html` | the sheet: everybody in the order of the cast, alive. A rule can be plucked, `#howdi` brings Howdi up close, to be turned any way round and stroked, and `#sea` (or `#sea=howdi`, which gives Howdi the boat) takes the sheet to sea and back. Its names come from `cast.js` (`render.py bundle`) |
+| `index.html` | the sheet: everybody in the order of the cast, alive. A rule can be plucked, a name brings a friend up close (`#howdi`), to be turned any way round and stroked, with the neighbours a link away, and `#sea` (or `#sea=howdi`, which gives Howdi the boat) takes the sheet to sea and back. Its names come from `cast.js` (`render.py bundle`) |
 | `phy.html` | phy's card: the signature with phy in it, five links, a sticker, and at `#disc` a disc of twelve drawings to spin, or to print and cut out |
 | `films.html` | *phy goes up* and *the baton is a pencil*, which load nothing until somebody plays them |
 | `style.html` | the style guide, `STYLE.md` and `FWIENDS.md` drawn by hand, with the kit at work |

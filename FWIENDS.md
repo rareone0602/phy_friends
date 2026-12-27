@@ -32,7 +32,8 @@ order is checked at every width.
 - **The sheet:** everybody sits on a rule of one page of paper, in the cast's order.
   It comes alive in one wave of raised paws, and then only blinks. Whoever is up
   close is alone; at sea they keep their rows and columns, so nobody's way crosses
-  anybody's. Nobody is carried or touched, and neighbours, who may be
+  anybody's. A name leads to the friend up close, and the handle under it to
+  the owner. Nobody is carried or touched, and neighbours, who may be
   strangers, keep their 40 units throughout. Only groups are published as
   pictures: a sticker is of phy alone.
 

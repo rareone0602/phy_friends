@@ -228,7 +228,7 @@ def sheet(chrome, still):
     rang = chrome.evaluate("(async () => { Sheet.pluck(Sheet.size.first, 300, 1); const n = Sheet.strings.size; await new Promise((done) => setTimeout(done, 2600)); return [n, Sheet.strings.size]; })()")
     if rang != ([0, 0] if still else [1, 0]):
         problems.append(f'a rule that is plucked rings {rang[0]} strings, and {rang[1]} after it has died away')
-    small = chrome.evaluate("innerWidth > 720 ? [] : [...document.querySelectorAll('.rig, .owner, nav a, .boat')].filter((e) => e.offsetParent).map((e) => [e, e.getBoundingClientRect(), parseFloat(getComputedStyle(e, '::after').height) || 0]).filter(([, b, h]) => b.width < 44 || Math.max(b.height, h) < 44).map(([e, b]) => `${e.className || e.textContent} (${Math.round(b.width)} x ${Math.round(b.height)})`)")
+    small = chrome.evaluate("innerWidth > 720 ? [] : [...document.querySelectorAll('.rig, .owner, nav a, .claim a, .boat')].filter((e) => e.offsetParent).map((e) => [e, e.getBoundingClientRect(), ...['width', 'height'].map((side) => parseFloat(getComputedStyle(e, '::after')[side]) || 0)]).filter(([, b, w, h]) => Math.max(b.width, w) < 44 || Math.max(b.height, h) < 44).map(([e, b]) => `${e.className || e.textContent} (${Math.round(b.width)} x ${Math.round(b.height)})`)")
     problems += [f'{what} is less than 44 px to the finger' for what in sorted(set(small))]
     chrome.click(*chrome.evaluate("(() => { const e = document.querySelector('[data-id=phy] .rig'); e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height * 0.6]; })()"))
     wait(chrome, 1800)
@@ -241,6 +241,17 @@ def sheet(chrome, still):
     wait(chrome, 300)
     if not chrome.evaluate("document.querySelectorAll('.near .pf-construction *').length"):
         problems.append('the workings are not shown')
+    wide, tall = chrome.evaluate('[innerWidth, innerHeight]')
+    chrome.set_viewport(tall, wide)  # The reader turns the phone, and goes on to a neighbour.
+    wait(chrome, 300)
+    chrome.evaluate("document.querySelector('.near .beside a:last-child').click()")
+    wait(chrome, 900)
+    if chrome.evaluate("[location.hash, document.querySelectorAll('.near .rig').length, Sheet.shown?.f.id].join()") != '#fruit,1,fruit':
+        problems.append('phy does not make way for the neighbour')
+    if out := chrome.evaluate("[...document.querySelectorAll('.near :is(a, button)')].filter((e) => e.offsetParent).filter((e) => { const b = e.getBoundingClientRect(); return !e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); }).map((e) => e.textContent)"):
+        problems.append(f"{', '.join(out)} cannot be reached up close")
+    chrome.set_viewport(wide, tall)
+    wait(chrome, 300)
     chrome.key('Escape', 'Escape')
     wait(chrome, 1200)
     if chrome.evaluate("[location.hash, document.querySelector('.near').hidden, Sheet.now.at].join()") != ',true,sheet':
@@ -402,8 +413,8 @@ def bundled():
     rows = []
     for i, friend in cast['friends'].items():
         if 'gallery' in friend['agreed'] and (CHARACTERS / i / f'{i}.js').is_file():
-            name, species, credit, mark = friend['name'], friend['species'], friend['credit'], ' data-host' if i == cast['host'] else ''
-            rows.append(f'      <li class="friend" data-id="{i}"{mark}><a class="rig" href="#{i}" aria-label="{name}, up close" draggable="false"></a><a class="owner" href="{credit["href"]}"><b class="hand">{name}</b><span class="species">{species}</span><span>{credit["handle"]}</span></a></li>\n')
+            name, credit, mark = friend['name'], friend['credit'], ' data-host' if i == cast['host'] else ''
+            rows.append(f'      <li class="friend" data-id="{i}"{mark}><a class="rig" href="#{i}" aria-label="{name}, up close" draggable="false"><b class="hand">{name}</b></a><a class="owner" href="{credit["href"]}"><span>{credit["handle"]}</span></a></li>\n')
     page = (ROOT / 'index.html').read_text()
     head, tail = page.index('-->\n', page.index('<!-- cast')) + 4, page.index('<!-- /cast -->')
     banner = ('/* Every script of the pages in one file, so that a phone asks once: python3 tools/render.py bundle writes it, and nobody edits it.\n'
@@ -430,7 +441,7 @@ def posters():
                 chrome.media(prefers_color_scheme=sheet, prefers_reduced_motion='reduce')
                 chrome.set_viewport(*size, dots)
                 chrome.visit('index.html')  # Which looks for the poster that this makes.
-                x, y, w, h = chrome.evaluate("""(async () => { await Sheet.drawn; document.head.insertAdjacentHTML('beforeend', '<style>.sheet :is(h1, nav, footer, .owner) { visibility: hidden } .live .poster { display: block; visibility: hidden }</style>');
+                x, y, w, h = chrome.evaluate("""(async () => { await Sheet.drawn; document.head.insertAdjacentHTML('beforeend', '<style>.sheet :is(h1, .claim, nav, footer, .rig b, .owner) { visibility: hidden } .live .poster { display: block; visibility: hidden }</style>');
                   await new Promise(done => setTimeout(done, 300)); const b = document.querySelector('.poster').getBoundingClientRect(); return [b.x, b.y + scrollY, b.width, b.height]; })()""")
                 chrome.set_viewport(size[0], max(size[1], int(y + h) + 1), dots)
                 wait(chrome, 900)
