@@ -4,13 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>style guide</title>
+<title>style guide · phy</title>
 <meta name="description" content="how phy makes things, drawn rather than told.">
 <meta name="theme-color" content="#fbf9f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#3d3c39" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="lib/style/site/icon.svg" type="image/svg+xml">
 <link rel="icon" href="lib/style/site/icon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="lib/style/site/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="phy's fwiends">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="phy's style guide">
+<meta property="og:description" content="how phy makes things, drawn rather than told.">
+<meta property="og:url" content="https://rareone0602.github.io/phy_friends/style.html">
+<meta property="og:image" content="https://rareone0602.github.io/phy_friends/phy-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="phy, a tuxedo eevee in coloured pencil, seated on a pencilled line beside the word phy, on lined notebook paper">
+<meta name="twitter:card" content="summary_large_image">
 <script>
   // The face starts loading before the stylesheet asks for it (lib/style/site/notebook.css), but not on a page opened
   // from disk, where a browser refuses a font fetched this way and the stylesheet loads it instead.
@@ -39,6 +50,7 @@
   .set .pic > img { position: absolute; left: 0; bottom: 0; height: 100%; width: auto; max-width: none; }
   .set .pic.frame { overflow: hidden; } .set .pic.frame > img { left: var(--x); bottom: var(--y, 0); height: var(--h); }
   .pic .ground { position: absolute; left: 0; width: 100%; bottom: -3px; height: 8px; background: var(--mark-ground) 0 0 / 100% 100% no-repeat; }
+  .nearer { display: flex; align-items: flex-end; gap: .8em; } .nearer .pic { top: 0; flex: none; width: calc(var(--L) * var(--rules, 4)); }
   .set.three { grid-template-columns: repeat(3, 1fr); --rules: 5; } .set.six { grid-template-columns: repeat(6, 1fr); column-gap: .4em; }
   .set .pic.icons { display: flex; align-items: flex-end; gap: 14px; } .set .pic.icons > img { position: static; height: auto; }
   .set .pic > .signature { position: absolute; left: 0; bottom: 0; }
@@ -86,8 +98,9 @@
   @media (max-width: 860px) { .doc .slide { height: calc(var(--L) * 9); } }
   @media (max-width: 720px) {
     .titleline h1 { font-size: min(54px, calc((100vw - 176px) / 5.3)); } .hands li { font-size: 25px; } .doc ul.instead { grid-template-columns: repeat(2, 1fr); } .sheets { grid-template-columns: 1fr; } .inks .n { display: none; } .doc .slide { height: calc(var(--L) * 6); }
-    .doc .set.three { grid-template-columns: 1fr; --rules: 8; } .doc .set.six { grid-template-columns: repeat(3, 1fr); }
+    .doc .set.three { grid-template-columns: 1fr; --rules: 8; } .set .nearer { --rules: 4.5; gap: .3em; } .doc .set.six { grid-template-columns: repeat(3, 1fr); }
   }
+  @media (max-width: 360px) { .doc ul.instead { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -212,6 +225,17 @@
       <li><span class="glyph tick"></span><span class="what">a tick</span></li>
       <li><span class="glyph cross"></span><span class="what">an error</span></li>
     </ul>
+    <h3>the reader's hand</h3>
+    <div class="set three">
+      <div><div class="pic" data-still="sit"><span class="ground"></span></div><span class="what"><a href="index.html#phy">phy</a> opens phy; <a href="https://www.linkedin.com/in/po-hung-yeh-6a8134116">linkedin</a> leads out</span></div>
+      <div><div class="pic nearer"><div class="pic" style="--rules: 1.25" data-still="sit"></div><div class="pic" style="--rules: 2.5" data-still="sit"></div><div class="pic" data-still="sit"></div><span class="ground"></span></div><span class="what">what comes nearer keeps its place</span></div>
+      <div><div class="pic" data-still="feel" data-pose='{"feel":"warm"}'></div><span class="what">stroked, by a mouse or a thumb</span></div>
+    </div>
+    <ul class="edits">
+      <li><del><span class="sr">not: </span>Click and drag to interact with the character!</del></li>
+      <li class="do">drag to turn. stroke the head.</li>
+    </ul>
+    <p class="note">said once, and gone when it has been done</p>
     <h3>a slide</h3>
     <div class="slide" data-paper="notebook" data-ruling="plain">
         <svg viewBox="0 0 1280 720" role="img" aria-label="a slide titled v4 is twice as fast: build times of 52, 48, 45 and 22 seconds for versions 1 to 4, a note, the cache, pointing at the last, and the source at the bottom">
@@ -233,7 +257,7 @@
       </div>
     <p class="note">the point as its title, and only its series in colour</p>
     <p class="data"><span class="sr">the data colours, five at most, from the characters:</span> <span><svg class="swatch" viewBox="0 0 34 10" aria-hidden="true"><path d="M2 6c8-3 20-4 30-2" fill="none" style="stroke: var(--data-blue)" stroke-width="2.6" stroke-linecap="round"/></svg>blue</span> <span><svg class="swatch" viewBox="0 0 34 10" aria-hidden="true"><path d="M2 6c8-3 20-4 30-2" fill="none" style="stroke: var(--data-red)" stroke-width="2.6" stroke-linecap="round"/></svg>red</span> <span><svg class="swatch" viewBox="0 0 34 10" aria-hidden="true"><path d="M2 6c8-3 20-4 30-2" fill="none" style="stroke: var(--data-slate)" stroke-width="2.6" stroke-linecap="round"/></svg>slate</span> <span><svg class="swatch" viewBox="0 0 34 10" aria-hidden="true"><path d="M2 6c8-3 20-4 30-2" fill="none" style="stroke: var(--data-ochre)" stroke-width="2.6" stroke-linecap="round"/></svg>ochre</span> <span><svg class="swatch" viewBox="0 0 34 10" aria-hidden="true"><path d="M2 6c8-3 20-4 30-2" fill="none" style="stroke: var(--data-pink)" stroke-width="2.6" stroke-linecap="round"/></svg>pink</span></p>
-    <p class="full">In full: <a href="https://github.com/rareone0602/phy_friends/blob/main/STYLE.md#3-the-kit">STYLE.md §3</a>, how to use the kit, <a href="lib/style/site/README.md">its README</a>, and the figures', <a href="lib/style/figures/README.md">theirs</a>.</p>
+    <p class="full">In full: <a href="https://github.com/rareone0602/phy_friends/blob/main/STYLE.md#3-the-kit">STYLE.md §3</a>, how to use the kit, <a href="https://github.com/rareone0602/phy_friends/blob/main/lib/style/site/README.md">its README</a>, and the figures', <a href="https://github.com/rareone0602/phy_friends/blob/main/lib/style/figures/README.md">theirs</a>.</p>
 
     <hr>
 
@@ -252,7 +276,7 @@
       <li class="no"><span class="sr">no: </span>a commercial song on a page, outside a platform's own library</li>
       <li class="no"><span class="sr">no: </span>music the agent making the film composes or generates</li>
     </ul>
-    <p class="full">In full: <a href="https://github.com/rareone0602/phy_friends/blob/main/STYLE.md#4-pieces">STYLE.md §4</a>, and the references that have served, in <a href="lib/style/CASEBOOK.md">the casebook</a>.</p>
+    <p class="full">In full: <a href="https://github.com/rareone0602/phy_friends/blob/main/STYLE.md#4-pieces">STYLE.md §4</a>, and the references that have served, in <a href="https://github.com/rareone0602/phy_friends/blob/main/lib/style/CASEBOOK.md">the casebook</a>.</p>
 
     <hr>
 
@@ -296,7 +320,7 @@
       <li class="rule"><strong>Share-alike music</strong> goes only where phy alone is on screen: the others are not phy's to license.</li>
       <li class="rule"><strong>Nobody is hurt,</strong> frightened for a laugh or beaten by another fwiend; a game is won against the clock.</li>
     </ul>
-    <p class="full">In full: <a href="https://github.com/rareone0602/phy_friends/blob/main/FWIENDS.md">FWIENDS.md</a>, and the code, <a href="lib/fwiends/ARCHITECTURE.md">how it is built</a>.</p>
+    <p class="full">In full: <a href="https://github.com/rareone0602/phy_friends/blob/main/FWIENDS.md">FWIENDS.md</a>, and the code, <a href="https://github.com/rareone0602/phy_friends/blob/main/lib/fwiends/ARCHITECTURE.md">how it is built</a>.</p>
   </article>
 </main>
 

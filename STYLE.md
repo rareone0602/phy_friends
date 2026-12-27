@@ -160,8 +160,20 @@ the ground, a few short strokes of pencil may say so: they go when it leaves, an
 are never a drop shadow. Pages are one column against the margin line (title,
 one-line intro, content, small footer) with no menus, pills, frames or borders.
 
-**Motion** is calm: nothing bounces all the time. Under reduced motion nothing
+**Motion** is calm: nothing bounces all the time. It says where things are:
+what comes nearer keeps its place, what lies beside comes in from the side, and
+the reader can turn back half-way. Under reduced motion nothing
 moves unbidden: stills replace motion, and films wait to be played.
+
+**The reader's hand.** A page answers whoever touches it.
+- **A link goes where its words say.** A thing's name opens the thing, a
+  person's handle leads out to the person, and the way home is called by the
+  site's name, which a reader sent straight to a page has not yet seen.
+- **Said once.** The main way in is said in words, in the claim if it fits
+  there (§1). The rest shows itself when pointed at, or takes one line that
+  goes once it has been done. A small surprise is left to be found.
+- **A thumb gets what a mouse gets,** by a gesture that means the same.
+- **A credit stands nearer its owner than anybody else.**
 
 **Charts and a paper's diagram** sit at `0` on the dial (§1).
 - **Data colours** come from phy's characters: five at most, legible on paper
