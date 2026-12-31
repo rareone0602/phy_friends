@@ -17,6 +17,7 @@
   const UNITS = 64; // Of a friend, to a rule.
   const ONS = 1000 / 12; // A drawing is new at most every other frame of a film.
   const BUDGET = 7; // Milliseconds of a frame for drawing.
+  const HEAVY = 14; // Milliseconds that one drawing takes where two friends are too many to run.
   const WAVE = 9; // Places a second.
   const ABOUT = 9000; // Milliseconds after the reader's last move in which the others still blink.
   const later = (ms) => new Promise((done) => { setTimeout(done, ms); });
@@ -207,11 +208,12 @@
 
   // ---- Somebody up close
 
-  const near = document.body.appendChild(Object.assign(document.createElement('section'), { className: 'near', hidden: true, innerHTML: '<div class="lit"></div><div class="rig" role="button" tabindex="0"></div>'
+  const near = document.body.appendChild(Object.assign(document.createElement('section'), { className: 'near', hidden: true, innerHTML: '<div class="rig" role="button" tabindex="0"></div>'
     + '<div class="card"><h2></h2><p class="kind"></p><p><a class="whose"></a></p><div class="do"><a class="out" href="#sea">put to sea</a><button type="button" class="how" aria-pressed="false">workings</button><a class="spec" hidden>the spec</a><button type="button" class="sticker">save as a sticker</button><a class="me" href="phy.html">that\'s me</a><a class="link"></a></div></div>'
     + '<nav class="beside" aria-label="neighbours"><a></a><a></a></nav><p class="hint" aria-hidden="true"></p><button type="button" class="back">phy\'s fwiends</button>' }));
   const canonical = Object.assign(document.createElement('link'), { rel: 'canonical' }), addressOf = (id) => `https://rareone0602.github.io/phy_friends/fwiends/${FRIENDS[id].name.toLowerCase()}`; // Where a friend has a preview of their own (tools/render.py, link_page), which an address after a # cannot have.
-  const rig = $('.rig', near), card = $('.card', near), lit = $('.lit', near), how = $('.how', near), hint = $('.hint', near);
+  let rig = $('.rig', near); const card = $('.card', near), how = $('.how', near), hint = $('.hint', near);
+  let hurried = false; // Whether the reader went on before somebody had come.
   let shown = null; // Whoever is up close: { f, friend, k }, the last being how far the sheet has come, and how it lies there.
   /** Where the sheet lies `k` of the way to somebody: how much nearer, and how far it has moved. The point that keeps still is the same all the way. */
   function zoomed(k) {
@@ -222,7 +224,7 @@
     const { from, to, scale, f, at } = shown, { by, dx, dy } = zoomed(k), { L } = size, x = from[0] + dx, y = from[1] + dy;
     shown.k = k;
     sheet.style.transform = `translate(${dx - at[0] * (by - 1)}px, ${dy - at[1] * (by - 1)}px) scale(${by})`; // It grows about their seat, so that they keep it.
-    rig.style.transform = k === 1 ? '' : `translate(${x - to[0]}px, ${y - to[1]}px) scale(${by / scale})`; lit.style.transform = rig.style.transform;
+    rig.style.transform = k === 1 ? '' : `translate(${x - to[0]}px, ${y - to[1]}px) scale(${by / scale})`;
     for (const [name, value] of Object.entries({ '--apart': L * by, '--at-y': (y + 0.5 * by) % (L * by) + (k === 1 ? 0.5 : 0), '--at-x': x + (size.margin - at[0]) * by, '--head': Math.max(0, y - (ground(f.i) - 1.5) * L * by) })) near.style.setProperty(name, `${value}px`);
     for (const el of sheet.children) el.style.opacity = 1 - smooth(0, 0.62, k);
   }
@@ -236,7 +238,7 @@
   const tall = () => innerHeight >= innerWidth;
   const close = () => Math.round(tall() ? Math.min((innerWidth * 0.92) / 6.2, (innerHeight * 0.56) / 6.4) : Math.min(innerHeight / 8.2, (innerWidth * 0.56) / 6.4));
   /** The grain of whoever is looked at up close. It is made ahead: the noise itself is too slow for a drawing that opens. */
-  const grained = () => { const u = close() / UNITS; return PF.paint.bake(Math.round(304 * u), Math.round(312 * u)).catch(() => { /* The noise does as well, more slowly. */ }); };
+  const grained = () => { const u = close() / UNITS; return PF.paint.bake(...[408, 346].map((v) => Math.round(v * u)), PF.VIEW.run).catch(() => { /* The noise does as well, more slowly. */ }); };
   /** Where somebody is seen up close. */
   function stand(f) {
     sheet.style.transform = '';
@@ -247,10 +249,15 @@
     shown = { ...shown, f, at, scale: L / size.L, from: [box.left + at[0], box.top + at[1]], to };
     const u = L / UNITS, foot = PF.specOf(f.id).ground ?? PF.GROUND.sit;
     Object.assign(rig.style, { left: `${to[0] - 152 * u}px`, top: `${to[1] - 1 - (foot + 172) * u}px`, width: `${Math.round(304 * u)}px`, height: `${Math.round(312 * u)}px`, transformOrigin: `${152 * u}px ${(foot + 172) * u}px` });
-    Object.assign(lit.style, { left: `${to[0] - 4.2 * L}px`, top: `${to[1] - 5.4 * L}px`, width: `${8.4 * L}px`, height: `${6.6 * L}px`, transformOrigin: `${4.2 * L}px ${5.4 * L}px` });
+    for (const [name, value] of Object.entries({ '--wide': 408, '--high': 346, '--out': -52, '--over': -22 })) near.style.setProperty(name, `${value < 0 ? value * u : Math.round(value * u)}px`); // The drawing, which has room for a run (PF.VIEW.run).
     const line = L / Math.max(1, Math.round(L / (high || deep < 500 ? 30 : 33))), first = high ? to[1] + (deep > 640 ? line : 0) : to[1] - Math.round((deep < 500 ? 5 : 4) * L / line) * line;
     near.style.setProperty('--L', `${line}px`); near.style.setProperty('--foot', `${to[1] + Math.floor((deep - 24 - to[1]) / line) * line}px`);
     Object.assign(hint.style, high ? { left: '24px', top: `${to[1] - Math.floor((to[1] - 60) / line + 1) * line}px`, transform: '' } : { left: `${to[0]}px`, top: `${to[1]}px`, transform: 'translateX(-50%)' }); Object.assign(card.style, { left: high ? `max(24px, ${Math.round(wide / 2 - 2.6 * L)}px)` : `${Math.round(to[0] + 3.7 * L + 24)}px`, right: '20px', top: `${first}px` });
+  }
+  /** Names whoever sits on either side of somebody. */
+  function flank(id) {
+    const at = crowd.findIndex((f) => f.id === id);
+    [...$('.beside', near).children].forEach((link, i) => { const { id } = crowd[(at + (i ? 1 : -1) + crowd.length) % crowd.length]; link.href = `#${id}`; link.textContent = FRIENDS[id].name; });
   }
   function fill(id) {
     const { name, species, credit } = FRIENDS[id];
@@ -260,22 +267,22 @@
     Object.assign($('.link', card), { textContent: 'copy a link', href: addressOf(id) });
     $('.sticker', card).hidden = !PF.STICKERS.includes(id); $('.me', card).hidden = id !== cast.host; how.setAttribute('aria-pressed', false);
     near.setAttribute('aria-label', `${name}, up close`); rig.setAttribute('aria-label', `say hi to ${name}${live.calm() ? '' : `; the arrow keys turn ${name === 'phy' ? 'them' : 'the friend'} round`}`); rig.setAttribute('aria-description', FRIENDS[id].looks);
-    const block = PF.specs[id].kind === 'block', at = crowd.findIndex((f) => f.id === id); lit.hidden = block;
+    const block = PF.specs[id].kind === 'block'; flank(id);
     hint.textContent = [live.calm() ? '' : 'drag to turn.', block ? '' : 'stroke the head.'].join(' ').trim();
-    [...$('.beside', near).children].forEach((link, i) => { const { id } = crowd[(at + (i ? 1 : -1) + crowd.length) % crowd.length]; link.href = `#${id}`; link.textContent = FRIENDS[id].name; });
   }
   /** Draws somebody up close, alive. */
   function meet(f) {
     f.canvas.style.visibility = 'hidden';
-    shown.friend = PF.live(rig, f.id, { keeps: 2500, reach: 900, announcer, ...(night.matches && !f.block ? { holds: PF.lantern } : {}) });
-    if (!f.block) shown.friend.attend($('.whose', card));
+    shown.friend = PF.live(rig, f.id, { view: PF.VIEW.run, keeps: 2500, reach: 900, announcer, ...(night.matches && !f.block ? { holds: PF.lantern } : {}) });
+    if (f.block) return;
+    rig.prepend(Object.assign(document.createElement('div'), { className: 'lit' })); shown.friend.attend($('.whose', card));
   }
   const painted = async () => { for (let i = 0; i < 2; i++) await new Promise((done) => { requestAnimationFrame(done); }); }; // Somebody drawn large takes a moment, before anything moves.
   const called = (id) => { document.title = `${FRIENDS[id].name} · phy's fwiends`; canonical.href = addressOf(id); document.head.append(canonical); }; // A phone's own share button sends the canonical address.
   async function approach(id) {
     const f = crowd.find((f) => f.id === id), left = () => asked().who !== id;
     await grained(); if (left()) return;
-    stand(f); fill(id);
+    hurried = false; stand(f); fill(id);
     root.classList.add('held'); near.hidden = false; sheet.classList.add('zooming'); sheet.inert = true;
     meet(f); zoom(0);
     await painted();
@@ -284,21 +291,41 @@
     $('main', sheet).style.visibility = 'hidden'; near.classList.add('there'); called(id);
     rig.focus({ preventScroll: true });
   }
-  /** Goes along the rule to somebody's neighbour: the one goes out as the other comes in. */
+  /**
+   * Goes along the rule to somebody's neighbour, who comes running on all fours as whoever is up close runs off, both the same way. A reader who goes on meanwhile does not wait for that:
+   * the rest of the run goes by fast, and the next only slides in, as everybody does where one drawing takes too long for a run.
+   */
   async function pass(id) {
-    const { f: was, friend } = shown, f = crowd.find((f) => f.id === id), n = crowd.length, way = (f.i - was.i + n) % n > n / 2 ? -1 : 1, ghost = live.calm() ? null : rig.cloneNode(true);
-    if (ghost) { ghost.removeAttribute('tabindex'); ghost.ariaHidden = true; near.append(ghost); }
-    friend.leave(); was.canvas.style.visibility = ''; stand(f); fill(id); meet(f); zoom(1); called(id); live.tell(announcer, `${FRIENDS[id].name}, up close.`);
-    if (!ghost) return;
-    const far = way * Math.min(5.8 * shown.scale * size.L, innerWidth * 0.7), how = { duration: 380, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'backwards' };
-    rig.style.opacity = 0; await painted(); rig.style.opacity = '';
-    ghost.animate([{}, { transform: `translateX(${-far}px)`, opacity: 0 }], how).finished.then(() => ghost.remove());
-    rig.animate([{ transform: `translateX(${far}px)`, opacity: 0 }, {}], how); card.animate([{ opacity: 0 }, {}], how);
+    const { f: was, friend: old } = shown, f = crowd.find((f) => f.id === id), n = crowd.length, way = (f.i - was.i + n) % n > n / 2 ? -1 : 1, moves = !live.calm(), runs = moves && !hurried && old.took < HEAVY, gone = rig, focused = document.activeElement === rig;
+    hurried = false;
+    rig = gone.cloneNode(false); rig.style.opacity = 0; gone.after(rig); gone.removeAttribute('tabindex'); gone.ariaHidden = true; near.classList.add('passing');
+    const away = () => { old.leave(); gone.remove(); };
+    if (!moves) away();
+    flank(id); was.canvas.style.visibility = ''; stand(f); meet(f); zoom(1); called(id); live.tell(announcer, `${FRIENDS[id].name}, up close.`); if (focused) rig.focus({ preventScroll: true });
+    const { friend } = shown, here = rig;
+    if (moves) await painted();
+    if (!runs) {
+      const far = way * Math.min(5.8 * shown.scale * size.L, innerWidth * 0.7), how = { duration: 380, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'backwards' };
+      here.style.opacity = ''; fill(id); near.classList.remove('passing');
+      if (moves) { gone.animate([{}, { transform: `translateX(${-far}px)`, opacity: 0 }], how).finished.then(away); here.animate([{ transform: `translateX(${far}px)`, opacity: 0 }, {}], how); card.animate([{ opacity: 0 }, {}], how); }
+      return;
+    }
+    const unit = () => close() / UNITS, [left, right] = [shown.to[0], innerWidth - shown.to[0]].map((px) => px / unit()), run = PF.motion.follow(was.id, id, { way: -way, out: way > 0 ? left : right, back: way > 0 ? right : left, holds: night.matches ? PF.lantern : null });
+    let clock = 0, last = performance.now(), quick = false;
+    const passes = (time) => { if (time > last) { quick ||= asked().at !== 'near' || asked().who !== id; clock += (Math.min(50, time - last) / 1000) * (quick ? 6 : 1); last = time; } return clock; };
+    const put = (el, { x, up }) => { el.style.transform = x || up ? `translate(${(x * unit()).toFixed(2)}px, ${(-up * unit()).toFixed(2)}px)` : ''; };
+    card.inert = true; const faded = later(160).then(() => fill(id));
+    const clear = (t) => tall() || way > 0 || shown.to[0] + (run.off(t).x - 160) * unit() > Math.max(...[...card.querySelectorAll('h2, p, a, button')].map((el) => el.getBoundingClientRect().right)); // Nobody runs over the words.
+    old.play((time) => { const t = passes(time), actor = run.off(t); if (t > run.gone) { away(); return null; } put(gone, actor); return { ...actor, free: 1 - smooth(0, 0.2, t) }; });
+    await Promise.all([faded, new Promise((done) => {
+      friend.play((time) => { const t = passes(time), actor = run.on(t); put(here, actor); here.style.opacity = ''; if (t > run.on.lands && (clear(t) || t > run.on.rests)) done(); return t < run.on.rests && { ...actor, free: smooth(0.15, 0.7, t - run.on.lands) }; });
+    })]);
+    near.classList.remove('passing'); card.inert = false; hurried = asked().who !== id;
   }
   async function retreat() {
     if (!shown) return;
     const { f, friend, k } = shown;
-    near.classList.remove('there'); $('main', sheet).style.visibility = ''; friend.q = [1, 0, 0, 0]; friend.spin = [0, 0, 0]; friend.hi = null; friend.trace(false); live.wake();
+    near.classList.remove('there'); $('main', sheet).style.visibility = ''; friend.q = [1, 0, 0, 0]; friend.spin = [0, 0, 0]; friend.hi = null; friend.play(null); friend.trace(false); live.wake();
     await go(k, 0, 460 * Math.sqrt(k));
     sheet.classList.remove('zooming'); sheet.inert = false; sheet.style.transform = ''; for (const el of sheet.children) el.style.opacity = '';
     f.canvas.style.visibility = ''; friend.leave(); near.hidden = true; root.classList.remove('held'); shown = null; document.title = "phy's fwiends"; canonical.remove();
@@ -407,7 +434,7 @@
     if (shown?.friend) { const { k } = shown; stand(shown.f); zoom(k); } else measure();
     if (Math.abs(size.drawn - size.L) > 0.2) { clearTimeout(resized.due); resized.due = setTimeout(draw, 160); }
   }
-  addEventListener('resize', resized); night.addEventListener('change', () => { draw(); if (shown?.friend) { shown.friend.leave(); meet(shown.f); } });
+  addEventListener('resize', resized); night.addEventListener('change', () => { draw(); turn = turn.then(() => { if (shown?.friend) { shown.friend.leave(); meet(shown.f); } }); }); // Whoever is running gets there first.
   document.addEventListener('visibilitychange', () => sound.hush(document.hidden));
 
   measure();

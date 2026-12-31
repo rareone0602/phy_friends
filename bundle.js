@@ -1408,7 +1408,7 @@
 // lib/fwiends/src/figure.js
 (function (PF) {
   'use strict';
-  const { RAD, mix, mix3, clamp, smooth, add, dot, unit, Frame, rotation, turn, times } = PF.space;
+  const { RAD, mix, mix3, clamp, smooth, add, dot, unit, Frame, rotation, turn, unturn, times } = PF.space;
   const { boxOf, closedPath, openPath } = PF.contour;
   const { Ball, Tube, Ear, plate, face, fur, order, tube: { solid } } = PF;
 
@@ -1424,6 +1424,12 @@
     hip: [18, 124, 0], knee: [20, 146, 3], ankle: [21, 168, 2], foot: { c: [22, 175, 9], r: [17, 11, 21] },
     tail: [0, 116, -28],
   };
+  const FOURS = {
+    ground: 133, body: { c: [0, 90, -2], r: [45, 64, 40], taper: 0.16, flat: 0.2 }, lean: -74, bend: 52, down: -39, back: -52, neck: [0, 10, 20], tail: 70, tuck: [-26, 12],
+    shoulder: [29, 72, 12], hand: [24, 0, 50], hip: [25, 112, 4], ankle: [29, 116, -66], foot: { c: [29, 122, -60], r: [18, 11, 19.5] }, thigh: 25,
+  };
+  const CHEST = [0, 84, -4]; // Where the trunk gives way.
+  const FORELEG = [32, 30], HINDLEG = [26, 28]; // How long their bones are.
   const HEAD = { c: [0, -10, 0], r: [84, 71, 74], cheeks: 0.05, muzzle: 0.07 };
 
   const FURRY = {
@@ -1502,44 +1508,62 @@
       this.feeling = face.feelings(pose);
       this.pose = pose;
       this.stage = new Frame(view).child(pose.q || pose, MIDDLE);
-      this.root = this.stage.child(pose.lean || {}, WAIST, [0, pose.crouch || 0, 0]);
+      const fours = this.fours = pose.fours || 0, lean = pose.lean || {};
+      this.root = this.stage.child(fours ? { ...lean, pitch: (lean.pitch || 0) + FOURS.lean * fours } : lean, WAIST, [0, (pose.crouch || 0) + FOURS.down * fours, FOURS.back * fours]);
+      this.leaning = ((pose.lean?.pitch || 0) + FOURS.lean) * fours;
       const t = pose.stand || 0, breath = pose.breath || 0, build = spec.body?.build || [1, 1, 1];
       this.furry = spec.fur !== false && spec.body !== null; // A prop has no body, and grows no fur.
       const sit = { ...SIT, ...(this.furry && FURRY.limbs), ...spec.sit }, stand = { ...STAND, ...spec.standing }; // A friend built another way moves a joint or two.
       this.builds = [sit, stand];
       this.joint = (name) => mix3(sit[name], stand[name], t);
-      this.foot = lerpBall(sit.foot, stand.foot, t);
+      this.foot = lerpBall(lerpBall(sit.foot, stand.foot, t), FOURS.foot, fours);
       this.standing = t;
       const seat = SIT.body, tall = STAND.body, { taper, flat } = spec.body || {};
       this.bodyBall = { ...lerpBall(seat, tall, t), taper: taper ?? mix(seat.taper, tall.taper, t), flat: flat ?? mix(seat.flat, tall.flat, t), cheeks: spec.body?.belly || 0 };
+      if (fours) Object.assign(this.bodyBall, lerpBall(this.bodyBall, FOURS.body, fours), { taper: mix(this.bodyBall.taper, FOURS.body.taper, fours), flat: mix(this.bodyBall.flat, FOURS.body.flat, fours) });
       this.bodyBall.r = this.bodyBall.r.map((r, i) => r * build[i] * (i === 1 ? 1 + breath * 0.012 : 1));
       this.bodyRef = { c: seat.c, r: seat.r.map((r, i) => r * build[i]) };
       this.coat = Object.fromEntries(Object.entries(COAT).map(([part, rows]) => [part, this.furry ? fur.tuned(rows, spec.fur?.[part]) : []]));
       this.headShape = { ...HEAD, ...(this.furry && FURRY.head), ...(spec.head?.muzzle && { lower: null }), ...spec.head }; // A snout of its own takes the place of the house's lower part.
       const { head } = this.feeling, own = pose.head || {}, side = -this.root.view[0];
       const angle = (k) => (head[k] || 0) + (own[k] || 0);
-      this.headFrame = this.root.child({ yaw: angle('yaw') - LAG * side * Math.abs(side), pitch: angle('pitch'), roll: angle('roll') }, PIVOT, [0, -1.4 * breath, 0]);
+      this.headFrame = this.spine(PIVOT[1]).child({ yaw: angle('yaw') - LAG * side * Math.abs(side), pitch: angle('pitch') - (FOURS.lean + FOURS.bend) * fours, roll: angle('roll') }, PIVOT, [0, -1.4 * breath, 0].map((v, i) => v + FOURS.neck[i] * fours));
       if (spec.body !== null) this.bones = { L: this.limb('L', 1), R: this.limb('R', -1) };
       this.marks = {};
       for (const mark of [].concat(spec.marks || [])) for (const on of [].concat(mark.on || 'head')) (this.marks[on] ||= []).push(mark);
     }
 
-    get ground() { return this.spec.ground ?? mix(SIT.ground, STAND.ground, this.standing); }
+    get ground() { return this.spec.ground ?? mix(mix(SIT.ground, STAND.ground, this.standing), FOURS.ground, this.fours); }
+
+    spine(y) { const k = this.fours * clamp((CHEST[1] + 30 - y) / 18, 0, 1); return k ? this.root.child({ pitch: (FOURS.bend + (this.pose.arch || 0)) * k }, CHEST) : this.root; }
+
+    above(frame, p, r) { const low = this.fours && this.stage.of(frame.at(p))[1] + r - this.ground; return low > 0 ? add(p, unturn(frame.m, turn(this.stage.m, [0, -low, 0]))) : p; }
 
     limb(name, side) {
       const { spec, root, stage, feeling, pose, foot } = this, at = (p) => [p[0] * side, p[1], p[2]], own = pose.arms && pose.arms[name], part = { ...spec.arms, ...spec.arms?.[name] };
       const [sat, stood] = this.builds.map((build) => ['shoulder', 'elbow', 'hand'].map((j) => at(build[j]))), tuck = part.tuck ?? (this.furry && Math.abs(sat[2][0]) < 30 ? 0.8 : 0);
       let arm = sat.map((p, i) => mix3(mix3(p, [sat[2][0] + (2 - i) * 2 * side, p[1], p[2] + (i ? 0 : 8)], tuck), stood[i], this.standing)); // Seated, a foreleg in front stands straight under the chest.
-      const natural = lengthOf(...arm);
+      const paw = part.paw || (this.furry ? [12.8, mix(10.8, 12.4, this.standing), 13.2] : [13.2, 12.6, 13.2]);
+      const { fours } = this, into = (v) => unturn(root.m, turn(stage.m, v)); // A direction of the stage, on the trunk.
+      const [px = 0, py = 0, pz = 0, lifted = 0] = pose.paws?.[name] || [], natural = mix(lengthOf(...arm), FORELEG[0] + FORELEG[1], fours);
+      if (fours) {
+        const from = root.of(this.spine(FOURS.shoulder[1]).at(at(FOURS.shoulder))), to = root.of(stage.at(add(at([FOURS.hand[0], FOURS.ground - paw[1], FOURS.hand[2]]), [px * side, py, pz])));
+        arm = arm.map((p, i) => mix3(p, [from, bend(from, to, FORELEG, into([0, 0, -1])), to][i], fours));
+      }
       for (const { to, k = 1 } of [...feeling.arms, ...(own ? [own.to ? own : { to: own }] : [])]) {
         if (typeof to === 'string') { const [e, h] = ARMS[to].map(at); arm = [arm[0], mix3(arm[1], e, k), mix3(arm[2], h, k)]; } else arm = reached(arm, mix3(arm[2], at(to), k), [0.6 * side, 0.5, -0.6]);
       }
-      const paw = part.paw || (this.furry ? [12.8, mix(10.8, 12.4, this.standing), 13.2] : [13.2, 12.6, 13.2]);
       arm = this.strained(arm, natural, paw[0] * CLEAR);
 
       const [dx, dy, dz, toes = 0, out = 0, flat = 0] = (pose.legs && pose.legs[name]) || [0, 0, 0], by = [dx * side, dy, dz], rest = ['hip', 'knee', 'ankle'].map((j) => at(this.joint(j)));
+      if (fours) rest[2] = mix3(rest[2], at(FOURS.ankle), fours);
       const heel = (out ? stage.child({ yaw: out * side }, add(rest[2], by)) : stage).child({ pitch: toes }, add(rest[2], by));
-      return { arm, natural, paw, leg: reached(rest, root.of(heel.at(add(rest[2], by))), [0.35 * side, 0, 1]), heel, c: add(at(foot.c), by), stands: Math.max(this.standing, flat) >= 0.5 };
+      const sole = root.of(heel.at(add(rest[2], by))), hip = at(FOURS.hip);
+      const ahead = [0.35 * side, 0, 1]; // Where the knee goes: ahead of the trunk, and once that leans, ahead of the friend.
+      let leg = reached(rest, sole, fours ? mix3(ahead, into(ahead), Math.min(1, 4 * fours)) : ahead);
+      if (fours) leg = leg.map((p, i) => mix3(p, [hip, bend(hip, sole, HINDLEG, into([0.5 * side, -0.3, 1])), sole][i], fours));
+      const palm = fours ? root.child({ pitch: lifted - this.leaning }, arm[2]) : root;
+      return { arm, natural, paw, palm, leg, heel, c: add(at(foot.c), by), stands: Math.max(this.standing, flat, fours) >= 0.5 };
     }
 
     strained([shoulder, elbow, hand], natural, wide) {
@@ -1758,7 +1782,7 @@
 
     places() {
       const { headFrame, root, spec } = this, { c, r } = this.headShape, out = { mass: this.mass() };
-      for (const [name, frame, p] of [['head', headFrame, c], ['crown', headFrame, [c[0], c[1] - r[1], c[2]]], ['scruff', root, [0, 54, -34]], ['seat', root, [0, 136, 0]]]) out[name] = frame.at(p);
+      for (const [name, frame, p] of [['head', headFrame, c], ['crown', headFrame, [c[0], c[1] - r[1], c[2]]], ['mouth', headFrame, [c[0], c[1] + r[1] * 0.62, c[2] + r[2] * 0.8]], ['scruff', this.spine(54), [0, 54, -34]], ['seat', root, [0, 136, 0]]]) out[name] = frame.at(p);
       for (const name of ['handL', 'handR', 'footL', 'footR']) if (this.parts[name]) { const { ball } = this.parts[name]; out[name] = ball.frame.at(ball.c); }
       for (const { name } of spec.extras || []) if (name && this.parts[name]?.tube) out[name] = last(this.parts[name].tube.spine); // The loose end.
       return out;
@@ -1781,11 +1805,11 @@
     limbs() {
       const { spec, root, foot } = this, arms = pairOf(spec.arms || {}), legs = pairOf(spec.legs || {});
       for (const [name, side] of [['L', 1], ['R', -1]]) {
-        const arm = { fill: 'fur', r: [11, 12.5], ...arms[name] }, leg = { fill: 'fur', r: [16, 14.5], ...legs[name] }, { arm: joints, paw, leg: bones, heel, c, stands } = this.bones[name], [paws, sole] = [this.standing >= 0.5, stands].map((stands) => this.builds[+stands]);
+        const arm = { fill: 'fur', r: [11, 12.5], ...arms[name] }, leg = { fill: 'fur', r: [16, 14.5], ...legs[name] }, { arm: joints, paw, palm, leg: bones, heel, c, stands } = this.bones[name], [paws, sole] = [this.standing >= 0.5, stands].map((stands) => this.builds[+stands]);
         const at = (p) => [p[0] * side, p[1], p[2]], hand = joints[2], under = mix(9, -10, this.standing); // A leg lies along the trunk when it sits, and comes out from under it when it stands.
         this.tube(`arm${name}`, 18, arm, root, joints, arm.r, side, `arm${name}`); // Under a ruff, as its top is, and the paw over one.
-        this.ball(`hand${name}`, 34, arm.hand || (arm.zones ? last(arm.zones).fill : arm.fill), root, { c: hand, r: paw, ref: { c: at(paws.hand), r: paw } }, side); // Over the arm, and over what it holds.
-        this.tube(`leg${name}`, under, leg, root, bones, leg.r, side, `leg${name}`);
+        this.ball(`hand${name}`, 34, arm.hand || (arm.zones ? last(arm.zones).fill : arm.fill), palm, { c: hand, r: paw, ref: { c: at(paws.hand), r: paw } }, side); // Over the arm, and over what it holds.
+        this.tube(`leg${name}`, under, leg, root, bones, this.fours ? [mix(leg.r[0], FOURS.thigh, this.fours), ...leg.r.slice(1)] : leg.r, side, `leg${name}`);
         this.ball(`foot${name}`, under + 1, leg.foot || (leg.zones ? last(leg.zones).fill : leg.fill), heel, { c, r: foot.r, ref: { c: at(sole.foot.c), r: sole.foot.r } }, side);
       }
     }
@@ -1798,22 +1822,23 @@
       const rump = this.joint('tail').map((v, i) => (plume && i === 2 ? v + 14 : v));
       const far = Math.max(...shape.path.map(([x, , z], i) => Math.hypot(x, z + rump[2]) + shape.r[Math.min(i, shape.r.length - 1)] * 0.75));
       const out = plume ? Math.sign(last(shape.path)[0]) * clamp(134 - far, 0, 30) : 0;
-      const hip = add(rump, [out, 0, 0]), { yaw = 0, pitch = 0, roll = 0, wave = 0, phase = 0, floor = Infinity } = typeof this.pose.tail === 'object' ? this.pose.tail : { yaw: this.pose.tail };
+      const { fours, root, stage } = this, hip = add(rump, [out * (1 - fours), 0, 0]), side = Math.sign(last(shape.path)[0]), rooted = fours ? add(hip, [FOURS.tuck[0] * side * fours, FOURS.tuck[1] * fours, 0]) : hip, frame = fours ? root.child({ yaw: side * FOURS.tail * fours, pitch: -this.leaning }, hip) : root, { yaw = 0, pitch = 0, roll = 0, wave = 0, phase = 0, floor = Infinity } = typeof this.pose.tail === 'object' ? this.pose.tail : { yaw: this.pose.tail };
+      if (fours) shape.path = shape.path.map((p) => (p[0] * side < 0 ? mix3(p, [0, p[1], 0], fours) : p)); // One that sets out on the other side would come round to the front.
       const swung = (p, t) => {
         const k = mix(0.5, 1.2, t), whip = wave && wave * t * Math.sin(2 * Math.PI * (phase - RIPPLE * t));
-        return add(hip, turn(rotation({ yaw: yaw * k + 0.6 * whip, pitch: pitch * k, roll: roll * k + whip }), p));
+        return add(rooted, turn(rotation({ yaw: yaw * k + 0.6 * whip, pitch: pitch * k, roll: roll * k + whip }), p));
       };
-      const under = mix(SIT.ground, STAND.ground, this.standing) - (this.pose.crouch || 0) + floor, still = shape.path.map((p) => add(hip, p));
+      const under = (fours ? hip[1] + this.ground - stage.of(root.at(hip))[1] : mix(SIT.ground, STAND.ground, this.standing) - (this.pose.crouch || 0)) + floor, still = shape.path.map((p) => add(rooted, p));
       const lie = (p, rest, r) => [p[0], Math.min(p[1], Math.max(under - r, rest[1])), p[2]];
       const points = shape.path.map((p, i) => { const t = i / (shape.path.length - 1); return lie(swung(p, t), still[i], shape.r[Math.round(t * (shape.r.length - 1))]); });
-      const away = -this.root.view[2];
-      const probe = new Tube(this.root, points, shape.r, 6);
+      const away = -(fours ? stage : root).view[2];
+      const probe = new Tube(frame, points, shape.r, 6);
       const near = (probe.z - this.root.at([0, 92, 0])[2]) * 1.5 + 55 * Math.max(-1, Math.min(1, away * 4 - 0.4));
       const key = near > 130 ? near : Math.min(80, near); // Its place where nothing tells it from the rest: over the trunk from behind, and not in among the head's fur, ears and hair.
       const tufts = (part.tufts || []).map((tuft) => {
         const t = tuft.t ?? 0.9, x = t * (points.length - 1), i = Math.min(points.length - 2, Math.floor(x));
         const base = mix3(points[i], points[i + 1], x - i), tip = lie(add(base, tuft.to), add(mix3(still[i], still[i + 1], x - i), tuft.to), 0);
-        return { tuft, tube: new Tube(this.root, [base, mix3(base, tip, 0.55), tip], [tuft.r || 9, (tuft.r || 9) * 0.62, 1.2], 5) };
+        return { tuft, tube: new Tube(frame, [base, mix3(base, tip, 0.55), tip], [tuft.r || 9, (tuft.r || 9) * 0.62, 1.2], 5) };
       });
       const paint = ({ tuft, tube }) => this.solid(key, tuft.fill || part.fill, tube);
       this.part('tail', key, 'tail');
@@ -1821,33 +1846,33 @@
       const wish = part.plume ?? this.spec.fur?.tail, shaggy = this.furry && (wish ?? plume); // A thick tail has them, and any other that asks.
       if (shaggy) { // Locks towards its tip, under its zones and its own tufts.
         const zoneAt = (t) => (shape.zones || []).reduce((c, z) => (t >= z.from && t <= (z.to ?? 1) ? z.fill : c), part.fill);
-        const full = new Tube(this.root, points, shape.r), byColor = {}, locks = fur.plume(full, this.root, wish ? { least: 3, ...wish } : {});
+        const full = new Tube(frame, points, shape.r), byColor = {}, locks = fur.plume(full, frame, wish ? { least: 3, ...wish } : {});
         for (const one of locks) (byColor[zoneAt(one.t)] ||= []).push(one);
         for (const [color, list] of Object.entries(byColor)) this.together(key, color, list);
         if (locks.length) this.box = holding([this.box, boxOf(locks.map(({ tip }) => tip))]);
       }
       tufts.filter(({ tuft }) => !tuft.over).forEach(paint);
-      this.tube('tail', key, { ...part, zones: shape.zones }, this.root, points, shape.r);
+      this.tube('tail', key, { ...part, zones: shape.zones }, frame, points, shape.r);
       tufts.filter(({ tuft }) => tuft.over).forEach(paint);
-      if (part.coil) this.raw(key, [{ line: this.ink(`${part.fill}Shade`), width: 4, d: openPath(new Tube(this.root, part.coil.map((p) => lie(swung(p, 6 / 7), add(hip, p), 0)), part.coil.map(() => 1)).spine) }]); // The turns of a curled one.
+      if (part.coil) this.raw(key, [{ line: this.ink(`${part.fill}Shade`), width: 4, d: openPath(new Tube(frame, part.coil.map((p) => lie(swung(p, 6 / 7), add(rooted, p), 0)), part.coil.map(() => 1)).spine) }]); // The turns of a curled one.
     }
 
     neck() {
       const part = this.spec.neck;
       if (part.kind === 'roll') { // A thick roll of cloth, such as a hood lying down: its near half, round the neck.
         const { r = 11, at = [0, 62, 0], wide = [41, 35] } = part;
-        const face = Math.atan2(this.root.m[2][0], this.root.m[2][2]);
+        const chest = this.spine(at[1]), face = Math.atan2(chest.m[2][0], chest.m[2][2]);
         const points = times(9, (i) => {
           const a = face + ((i / 8) - 0.5) * Math.PI * 1.12;
           return [at[0] + wide[0] * Math.sin(a), at[1] + (part.sag || 5) * Math.cos(a), at[2] + wide[1] * Math.cos(a)];
         });
-        this.tube('neck', 30, part, this.root, points, [r * 0.8, r, r * 1.05, r, r * 0.8], 0, 'trunk');
+        this.tube('neck', 30, part, chest, points, [r * 0.8, r, r * 1.05, r, r * 0.8], 0, 'trunk');
         return;
       }
       const shape = { ...NECK, ...(part.r && { r: part.r }), ...(part.c && { c: part.c }) }, ruff = this.furry && part.hem.n;
       if (ruff) shape.r = [shape.r[0] * 0.92, shape.r[1], shape.r[2]]; // The shoulders of the rice ball show on either side of it.
       const lift = this.bodyBall.r[1] - this.bodyRef.r[1];
-      const ball = this.ballOf('neck', this.root, { ...shape, c: add(shape.c, [0, lift * 0.1, 0]), ref: shape });
+      const ball = this.ballOf('neck', this.spine(shape.c[1]), { ...shape, c: add(shape.c, [0, lift * 0.1, 0]), ref: shape });
       const { front, back } = part.hem, row = (k) => (lon) => mix(60, mix(back, front, ((1 + Math.cos(lon * RAD)) / 2) ** 1.6), k);
       const coat = ruff ? [{ y: row(0.3), n: 6, len: 11, r: 9, from: 40, down: 1, back: 0 }, { y: row(0.62), n: 6, len: 11, r: 9, from: 40, down: 1.2, back: 0 }] : null;
       this.wrap('neck', 30, { steep: 0.35, proud: 1, skirt: 1, flare: 3, spread: this.furry ? 0.2 : 0.32, coat, ...part }, ball, -14, 'trunk', part);
@@ -1975,7 +2000,7 @@
     }
 
     extra(part) {
-      const head = part.on === 'head', body = head ? 'head' : 'trunk', frame = head ? this.headFrame : this.root;
+      const head = part.on === 'head', body = head ? 'head' : 'trunk', frame = head ? this.headFrame : this.spine((part.at || part.path?.[0] || CHEST)[1]);
       const visible = (p) => (head ? this.onHead(p) : this.ahead(p) > 0);
       const keys = head ? { front: 116, behind: 89 } : { front: 24, behind: -16 };
       for (const side of part.pair ? [1, -1] : [1]) {
@@ -1985,7 +2010,8 @@
         const name = part.name ? part.name + (part.pair ? (side > 0 ? 'L' : 'R') : '') : 'extra';
         if (part.wrap) { const { ball } = this.parts[part.wrap]; this.wrap(name, part.key ?? (!head ? 2 : visible(ball.c) ? 116 : 89), part, ball, null, body); }
         else if (part.path) {
-          const tube = this.tube(name, key, part, frame, part.path.map(flip), part.r, part.pair ? side : 0, body);
+          const path = part.path.map((p, i) => (head ? flip(p) : this.above(frame, flip(p), part.r[Math.min(i, part.r.length - 1)])));
+          const tube = this.tube(name, key, part, frame, path, part.r, part.pair ? side : 0, body);
           if (head) this.grown(tube);
         } else if (part.r) {
           const tipped = part.tilt ? frame.child({ roll: part.tilt * side, pitch: part.lean || 0 }, root) : frame;
@@ -2025,7 +2051,7 @@
     };
   }
 
-  Object.assign(PF, { define, figure, stance, specs, specOf, TAILS, ARMS, PIVOTS: { MIDDLE, WAIST, NECK: PIVOT }, GROUND: { sit: SIT.ground, stand: STAND.ground } });
+  Object.assign(PF, { define, figure, stance, specs, specOf, TAILS, ARMS, PIVOTS: { MIDDLE, WAIST, NECK: PIVOT }, FOURS, GROUND: { sit: SIT.ground, stand: STAND.ground } });
 })(globalThis.PhyFriends);
 
 // lib/fwiends/src/block.js
@@ -2263,7 +2289,7 @@
 
   const inPencil = (filter, inner) => `<g class="pf-slant" transform="rotate(${SLANT})"><g filter="url(#${filter})"><g class="pf-back" transform="rotate(${-SLANT})" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round">${inner}</g></g></g>`;
 
-  const VIEW = { sit: [-152, -172, 304, 312], stand: [-152, -172, 304, 366] };
+  const VIEW = { sit: [-152, -172, 304, 312], stand: [-152, -172, 304, 366], run: [-204, -194, 408, 346] }; // Whoever runs is longer.
 
   const REACH = 225;
   const boxOf = ([x, y, w, h]) => [-x - w / 2 - REACH, PF.PIVOTS.MIDDLE[1] - y - h / 2 - REACH, 2 * REACH, 2 * REACH];
@@ -2744,10 +2770,105 @@
   PF.motion = { EASE, track, steady, turns, poses, during, moods, blinks, arc, leap, flight, hold, walk, relay, spring, blend, layer, gait, trail, gaze, swing, whip, hang, G };
 })(globalThis.PhyFriends);
 
+// lib/fwiends/src/run.js
+(function (PF) {
+  'use strict';
+  const { RAD, clamp, mix, mix3, smooth, quat } = PF.space, { G, blend, layer, spring, whip } = PF.motion;
+  const BEAT = 0.6, STRIDE = 290; // Seconds and units of a bound.
+  const HIND = 0.22, FORE = 0.58, OFF = 0.8; // Of a bound: the hind feet have left the ground, the forefeet come down, and have left it.
+  const LEAD = 0.04; // How much later one of a pair of feet comes down than the other.
+  const ACROSS = 66; // Degrees that whoever goes along a sheet is turned: short of a profile, so that the face stays in view,
+  const FACE = 20; // and how much less the head is.
+  const LIFTS = { hind: 20, fore: 28 }; // How high the feet go.
+  const LEG = 38, SWING = 28; // How long Claude's legs are, and how far they swing.
+  const TIPS = [42, 78, -10]; // Degrees that a foot is tipped on to its toes as it leaves, in the air behind, and as it reaches for the ground.
+
+  const hermite = (s, p, q, v, w) => p + s * v + s * s * (3 * (q - p) - 2 * v - w) + s ** 3 * (2 * (p - q) + v + w);
+  const wave = (p, crest) => Math.cos(2 * Math.PI * (p - crest)), part = (p) => p - Math.floor(p);
+  function height(p, beat) {
+    const flight = (from, to) => { const s = (p - from) * beat; return (G / 2) * s * ((to - from) * beat - s); }, speed = (long) => (G / 2) * long * beat; // Up as it leaves, and down as it lands.
+    const stance = (from, to, before, after) => hermite((p - from) / (to - from), 0, 0, -speed(before) * (to - from) * beat, speed(after) * (to - from) * beat);
+    return p < HIND ? stance(0, HIND, 1 - OFF, FORE - HIND) : p < FORE ? flight(HIND, FORE) : p < OFF ? stance(FORE, OFF, FORE - HIND, 1 - OFF) : flight(OFF, 1);
+  }
+  function foot(p, down, stride, lift, kicks) {
+    const reach = (stride * down) / 2;
+    if (p < down) return [reach - stride * p, 0, TIPS[0] * smooth(0.45 * down, down, p) ** 2];
+    const s = (p - down) / (1 - down), speed = -stride * (1 - down);
+    return [hermite(s, -reach, reach, (kicks ? 1.1 : 0.6) * speed, 0.6 * speed), lift * Math.sin(Math.PI * s ** (kicks ? 0.5 : 1)), s < 0.24 ? mix(TIPS[0], TIPS[1], smooth(0, 0.24, s)) : mix(mix(TIPS[1], TIPS[2], smooth(0.24, 0.8, s)), 0, smooth(0.86, 1, s))];
+  }
+
+  function bound(gone, { yaw = ACROSS, stride = STRIDE, beat = BEAT } = {}) {
+    const p = part(gone), way = Math.sign(yaw) || 1, down = HIND - LEAD, legs = {}, paws = {}, { ground, foot: { r }, ankle, foot: { c } } = PF.FOURS;
+    for (const [name, side] of [['L', 1], ['R', -1]]) {
+      const late = side === way ? 0 : LEAD, [hind, fore] = [[0, LIFTS.hind], [FORE, LIFTS.fore]].map(([from, lift]) => foot(part(p - from - (from ? LEAD - late : late)), down, stride, lift, !from));
+      const own = ([far, up]) => [Math.cos(yaw * RAD) * far * way * side, -up, Math.sin(yaw * RAD) * far * way]; // The way along the sheet, for a friend that is turned.
+      const over = (tip, [, ry, rz]) => Math.hypot(ry * Math.cos(tip * RAD), rz * Math.sin(tip * RAD)) - ry; // How much higher the middle of a foot is on its toes.
+      const [x, y, z] = own(hind), tip = hind[2], [dy, dz] = [c[1] - ankle[1], c[2] - ankle[2]], a = -tip * RAD; // It turns about its ankle, and its middle has to come where it is wanted.
+      legs[name] = [x, y - over(tip, r) + dy - (dy * Math.cos(a) - dz * Math.sin(a)), z + dz - (dy * Math.sin(a) + dz * Math.cos(a)), -tip];
+      const [px, py, pz] = own(fore); paws[name] = [px, py, pz, -fore[2]];
+    }
+    const rock = 9 * wave(p, 0.27), arch = 18 * wave(p, 0.4), loose = wave(p, 0.62); // Nose up off the hind feet and down on to the forefeet; long in the one flight and round in the other.
+    return {
+      fours: 1, yaw, crouch: -height(p, beat), lean: { yaw: 2.5 * wave(p, 0.1), pitch: rock, roll: 1.5 * wave(p, 0.9) * way }, arch, head: { yaw: -FACE * way, pitch: -0.72 * rock - 0.75 * arch },
+      ears: { L: [7 + 7 * loose, 16 + 11 * wave(p, 0.5)], R: [7 + 7 * wave(p, 0.65), 16 + 11 * wave(p, 0.53)] }, // What is loose comes after.
+      tail: { floor: 0, roll: 12 * wave(p, 0.4), yaw: 5 * wave(p, 0.2), wave: 9, phase: gone }, legs, paws,
+    };
+  }
+
+  function hops(gone, { yaw = ACROSS, stride = STRIDE, beat = BEAT } = {}) {
+    const way = Math.sign(yaw) || 1, own = 0.62 * yaw, h = part(2 * gone), down = (4 * LEG * Math.sin(SWING * RAD)) / stride, s = clamp((h - down) / (1 - down), 0, 1), low = clamp(h / down, 0, 1), long = ((1 - down) * beat) / 2;
+    const far = h < down ? 1 - 2 * low : -Math.cos(Math.PI * s), swing = Math.asin(far * Math.sin(SWING * RAD)) / RAD, leg = quat.about([Math.sin(own * RAD) * way, 0, -Math.cos(own * RAD) * way], swing);
+    return {
+      yaw: own, roll: -5 * way * Math.sin(2 * Math.PI * s), hop: (G / 2) * long * long * s * (1 - s) - LEG * (1 - Math.cos(swing * RAD)), squash: 0.11 * Math.sin(low * Math.PI) - 0.05 * Math.sin(s * Math.PI),
+      arms: { L: 26 * Math.sin(s * Math.PI), R: 26 * Math.sin(s * Math.PI) }, joints: { legs: leg },
+    };
+  }
+
+  const READY = 0.24, SETTLES = 0.9; // Seconds in which it gets ready, and in which all that is loose comes to rest.
+  const TO_MOUTH = [6, 34, 74]; // Where a paw takes what the mouth shall carry, or has carried.
+  const SLOW = 0.35; // Of its speed, that it sets off and lands with.
+  function run(id, { at = 0, from = 0, to, yaw = ACROSS, beat = BEAT, act = () => ({}), holds = null }) {
+    const way = Math.sign(to - from) || 1, far = Math.abs(to - from), hop = 1 - OFF, n = Math.max(1, Math.round(far / STRIDE - hop)), whole = n + hop, stride = far / whole;
+    const block = PF.specOf(id).kind === 'block', going = block ? hops : bound, long = (2 * hop * beat) / (1 + SLOW); // The first flight and the last, in which it gathers speed and loses it.
+    const lands = at + 2 * long + (n - hop) * beat, gain = (s) => (SLOW * s + ((1 - SLOW) * s * s) / (2 * long)) / beat;
+    const gone = (t) => { const s = clamp(t - at, 0, lands - at), left = lands - at - s; return s < long ? gain(s) : left < long ? whole - gain(left) : hop + (s - long) / beat; }; // In bounds, from its seat.
+    return Object.assign((t) => {
+      const s = t - at, left = lands - t, g = gone(t), k = Math.min(smooth(0, long, s), smooth(0, long, left)), u = clamp(Math.min(s, left) / long, 0, 1);
+      const ready = smooth(-READY, -0.06, s) * (1 - smooth(0, 0.08, s)), sat = t - lands, ahead = smooth(-READY, -0.06, s) * (1 - smooth(0.02, 0.26, sat)), down = sat > 0 ? spring(0, 2.1, 0, sat, 2.5, 0.34)[0] : 0, flop = sat > 0 ? spring(0, 260, 0, sat, 2.2, 0.28)[0] : 0;
+      const seat = block ? { squash: 0.08 * ready + down } : {
+        squash: 0.12 * ready + down - (s > 0 && s < long ? 0.07 * Math.sin(Math.PI * u) : 0), lean: { pitch: -7 * ready, roll: way * (0.2 * flop - 6 * ready) }, // Back before it goes, and on when it has come.
+        head: { yaw: 24 * way * ahead, pitch: 5 * ready - 0.3 * flop, roll: 0.35 * way * flop }, look: [0.5 * way * ahead, 0], ears: { L: [0.5 * flop, 10 * ready], R: [0.5 * flop, 10 * ready] }, tail: { ...whip(sat, { by: 14 }), floor: 0 },
+      };
+      const runs = going(g - hop, { yaw: yaw * way, stride, beat });
+      if (u < 1) Object.assign(runs, block ? { hop: u * hops(left < long ? n - hop : 0, { stride, beat }).hop } : { crouch: 0 }); // The first flight and the last are its own, and longer.
+      const { hop: rises = 0, joints, ...pose } = blend(seat, runs, k);
+      if (!block) { // It turns sooner than it leans, or its tail would be out of sight behind it for long.
+        const turned = smooth(0, 0.65 * long, Math.min(s, left));
+        pose.yaw = runs.yaw * turned; pose.head.yaw = mix(seat.head.yaw, runs.head.yaw, turned);
+      }
+      if (joints) pose.joints = { legs: quat.slerp([1, 0, 0, 0], runs.joints.legs, k) };
+      const place = { x: from + stride * g * way, up: rises + (s > 0 && left > 0 && u < 1 ? (G / 2) * long * long * u * (1 - u) : 0) };
+      if (!holds || block) return { ...place, pose: layer(pose, act(t)) };
+      const free = Math.max(1 - smooth(-READY, -0.07, s), smooth(0.2, 0.42, sat)), mouth = smooth(-0.07, 0, s) * (1 - smooth(0.13, 0.2, sat)), paw = clamp(smooth(0.02, 0.13, sat) + 1 - smooth(0, 0.08, s), 0, 1);
+      if (paw) pose.arms = { L: { to: mix3(TO_MOUTH, holds.arm.to, free), k: paw } };
+      return { ...place, pose: layer(pose, act(t)), holds: { ...holds, on: ['friend', 'handL', 'mouth', mouth], pose: { roll: way * (9 * k * wave(g, 0.35) - 0.35 * flop) } } };
+    }, { at, lands, rests: lands + SETTLES, stride });
+  }
+
+  const APART = 371; // Units between two that run one after the other: as far as they sit apart on the sheet.
+  function follow(first, second, { way = 1, out, back, holds = null }) {
+    const WIDE = 200, bounds = (far) => (Math.ceil(far / STRIDE) + 1 - OFF) * STRIDE, at = READY, behind = (back + WIDE) - (at / BEAT) * STRIDE; // Nobody reaches further than `WIDE`.
+    const apart = Math.max(APART, behind), from = bounds(apart), off = run(first, { at, to: way * bounds(out + WIDE + STRIDE), holds }), on = run(second, { at: at - ((from - apart) * BEAT) / STRIDE, from: -way * from, to: 0, holds });
+    return { off, on, gone: at + ((out + WIDE) / STRIDE + 0.2) * BEAT };
+  }
+
+  Object.assign(PF.motion, { bound, run, follow });
+})(globalThis.PhyFriends);
+
 // lib/fwiends/src/scene.js
 (function (PF) {
   'use strict';
-  const { Pencil, inPencil, repaint, keyOf } = PF.paint, { smooth, rotation, quat, turn, unturn, add, cross, unit, times } = PF.space, { hull } = PF.contour;
+  const { Pencil, inPencil, repaint, keyOf } = PF.paint, { mix3, smooth, rotation, quat, turn, unturn, add, cross, unit, times } = PF.space, { hull } = PF.contour;
   const NS = 'http://www.w3.org/2000/svg';
   const FALL = 0.3; // How far down the sheet a unit towards the reader comes.
   const HATCH = { apart: 5, long: 15, near: 11 }; // Units between two strokes of a contact, the longest of them, and how far off the ground the last of them goes.
@@ -2758,9 +2879,9 @@
   const placeOf = ({ ground, at, frame }, pin, view) => (!pin ? turn(view, [0, ground, 0]) : Array.isArray(pin) ? frame.at(pin) : at[pin]);
   const squashed = (friend, { squash = 0 } = {}) => (PF.specOf(friend).kind === 'block' ? [1, 1] : [1 + squash * 0.5, 1 - squash]);
 
-  function holding(actor, figure, { friend, pose = {}, pin, size = 1, x = 0, up = 0, z = 0, on: [, place] }, name, view = LEVEL) {
+  function holding(actor, figure, { friend, pose = {}, pin, size = 1, x = 0, up = 0, z = 0, on: [, place, next, k = 0] }, name, view = LEVEL) {
     const thing = PF.figure(friend ?? name, pose, view), own = actor.size ?? 1, deep = size / own, [wide, tall] = squashed(actor.friend, actor.pose), [across, down] = [deep / wide, deep / tall], by = placeOf(thing, pin, view);
-    const at = place ? placeOf(figure, place, view) : turn(view, [(x - (actor.x || 0)) / own / wide, figure.ground - (up - (actor.up || 0)) / own / tall, (z - (actor.z || 0)) / own]);
+    const at = place ? (k ? mix3(figure.at[place], figure.at[next], k) : placeOf(figure, place, view)) : turn(view, [(x - (actor.x || 0)) / own / wide, figure.ground - (up - (actor.up || 0)) / own / tall, (z - (actor.z || 0)) / own]);
     return { figure: thing, place, by, at: [at[0] - by[0] * across, at[1] - by[1] * down, at[2] - by[2] * deep], scale: [across, down, deep] };
   }
 
@@ -2982,7 +3103,7 @@
 // lib/fwiends/src/live.js
 (function (PF) {
   'use strict';
-  const { RAD, clamp, mix, smooth, quat, unturn } = PF.space, { during, layer, whip } = PF.motion;
+  const { RAD, clamp, mix, smooth, quat, unturn } = PF.space, { blend, during, layer, whip } = PF.motion;
   const residents = new Set();
   const asked = matchMedia('(prefers-reduced-motion: reduce)'), calm = () => asked.matches;
   const HI = { hop: 1300, twirl: 1500, shy: 2100, laptop: 3600 }; // Milliseconds each takes,
@@ -3001,7 +3122,7 @@
 
   class Resident {
     constructor(host, id, { reach = REACH, announcer = null, view, keeps = 0, holds = null } = {}) {
-      Object.assign(this, { host, id, reach, announcer, keeps, let: -1e9, ends: new AbortController() }); // `let` is when it was let go of.
+      Object.assign(this, { host, id, reach, announcer, keeps, holds, plays: null, took: 0, let: -1e9, ends: new AbortController() }); // `let` is when it was let go of.
       this.hellos = ['hop', 'twirl', PF.specs[id].kind === 'block' ? 'laptop' : 'shy'];
       this.drawing = new PF.Drawing(host, id, { view, holds });
       this.drawing.svg.style.willChange = 'transform'; // A layer of its own: when one friend moves, only that one is rastered again.
@@ -3019,7 +3140,7 @@
       this.paint();
     }
 
-    get inHand() { return this.held || this.q !== STILL || Boolean(this.hi); }
+    get inHand() { return this.plays || this.held || this.q !== STILL || Boolean(this.hi); }
     waited(time) { return this.inHand ? Infinity : time - this.drawn; }
     get due() { return this.q === STILL ? this.nextBlink : Math.min(this.nextBlink, this.let + this.keeps); }
 
@@ -3080,6 +3201,8 @@
     }
 
     rest() { if (!this.fond) for (const k of Object.keys(this.goal)) this.goal[k] = 0; }
+
+    play(act) { this.plays = act; this.drawing.holds = this.holds; wake(); }
 
     trace(on) { this.drawing.trace(on); this.key = null; wake(); }
 
@@ -3177,6 +3300,11 @@
         if (proud) pose.feel = [['happy', pose.strength * (1 - proud)], ['proud', pose.strength * proud]];
         moving = true;
       }
+      const does = this.plays?.(time);
+      if (does) {
+        pose = { ...blend(does.pose, pose, does.free || 0), blink: pose.blink }; moving = true;
+        if (does.holds) this.drawing.holds = does.holds;
+      } else if (this.plays) { this.plays = null; this.drawing.holds = this.holds; }
       this.pose = pose;
       return moving;
     }
@@ -3217,7 +3345,7 @@
 
     paint() {
       const key = JSON.stringify(this.pose, (_, v) => (typeof v === 'number' ? Math.round(v * 20) / 20 : v));
-      if (key !== this.key) { this.key = key; this.drawn = performance.now(); this.drawing.draw(this.pose); }
+      if (key !== this.key) { this.key = key; this.drawn = performance.now(); this.drawing.draw(this.pose); this.took = mix(this.took || performance.now() - this.drawn, performance.now() - this.drawn, 0.3); }
     }
   }
 
@@ -3269,7 +3397,7 @@
     last = time;
     frame = 0;
     let moving = false;
-    const seen = [...residents].filter((r) => r.seen);
+    const seen = [...residents].filter((r) => r.seen || r.plays); // Whoever comes running is out of sight at first.
     for (const r of seen) if (r.step(time, dt)) moving = true;
     const from = performance.now(), budget = slow ? 0 : BUDGET;
     for (const r of seen.slice().sort((a, b) => b.waited(from) - a.waited(from) || 0)) {
@@ -4859,7 +4987,7 @@ PhyFriends.define('claude', {
   boxes: [
     { at: [0, 37, 0], size: [208, 128, 104] },
     ...[-1, 1].map((side) => ({ at: [side * 116, 53, 0], size: [40, 32, 36], arm: true })),
-    ...[[-94, -28], [-62, 28], [62, 28], [94, -28]].map(([x, z]) => ({ at: [x, 114, z], size: [17, 38, 24] })),
+    ...[[-94, -28], [-62, 28], [62, 28], [94, -28]].map(([x, z]) => ({ at: [x, 114, z], size: [17, 38, 24], joint: 'legs', pivot: [x, 95, z] })),
   ],
   eyes: { at: [64, 21], size: [16, 32] },
   blush: { at: [86, 53], size: [24, 14] },
@@ -6564,6 +6692,7 @@ PhyFriends.define('claude', {
   const UNITS = 64; // Of a friend, to a rule.
   const ONS = 1000 / 12; // A drawing is new at most every other frame of a film.
   const BUDGET = 7; // Milliseconds of a frame for drawing.
+  const HEAVY = 14; // Milliseconds that one drawing takes where two friends are too many to run.
   const WAVE = 9; // Places a second.
   const ABOUT = 9000; // Milliseconds after the reader's last move in which the others still blink.
   const later = (ms) => new Promise((done) => { setTimeout(done, ms); });
@@ -6744,11 +6873,12 @@ PhyFriends.define('claude', {
   grid.addEventListener('dragstart', (event) => event.preventDefault());
 
 
-  const near = document.body.appendChild(Object.assign(document.createElement('section'), { className: 'near', hidden: true, innerHTML: '<div class="lit"></div><div class="rig" role="button" tabindex="0"></div>'
+  const near = document.body.appendChild(Object.assign(document.createElement('section'), { className: 'near', hidden: true, innerHTML: '<div class="rig" role="button" tabindex="0"></div>'
     + '<div class="card"><h2></h2><p class="kind"></p><p><a class="whose"></a></p><div class="do"><a class="out" href="#sea">put to sea</a><button type="button" class="how" aria-pressed="false">workings</button><a class="spec" hidden>the spec</a><button type="button" class="sticker">save as a sticker</button><a class="me" href="phy.html">that\'s me</a><a class="link"></a></div></div>'
     + '<nav class="beside" aria-label="neighbours"><a></a><a></a></nav><p class="hint" aria-hidden="true"></p><button type="button" class="back">phy\'s fwiends</button>' }));
   const canonical = Object.assign(document.createElement('link'), { rel: 'canonical' }), addressOf = (id) => `https://rareone0602.github.io/phy_friends/fwiends/${FRIENDS[id].name.toLowerCase()}`; // Where a friend has a preview of their own (tools/render.py, link_page), which an address after a # cannot have.
-  const rig = $('.rig', near), card = $('.card', near), lit = $('.lit', near), how = $('.how', near), hint = $('.hint', near);
+  let rig = $('.rig', near); const card = $('.card', near), how = $('.how', near), hint = $('.hint', near);
+  let hurried = false; // Whether the reader went on before somebody had come.
   let shown = null; // Whoever is up close: { f, friend, k }, the last being how far the sheet has come, and how it lies there.
   function zoomed(k) {
     const { from, to, scale } = shown, by = scale ** k, share = scale === 1 ? k : (by - 1) / (scale - 1);
@@ -6758,7 +6888,7 @@ PhyFriends.define('claude', {
     const { from, to, scale, f, at } = shown, { by, dx, dy } = zoomed(k), { L } = size, x = from[0] + dx, y = from[1] + dy;
     shown.k = k;
     sheet.style.transform = `translate(${dx - at[0] * (by - 1)}px, ${dy - at[1] * (by - 1)}px) scale(${by})`; // It grows about their seat, so that they keep it.
-    rig.style.transform = k === 1 ? '' : `translate(${x - to[0]}px, ${y - to[1]}px) scale(${by / scale})`; lit.style.transform = rig.style.transform;
+    rig.style.transform = k === 1 ? '' : `translate(${x - to[0]}px, ${y - to[1]}px) scale(${by / scale})`;
     for (const [name, value] of Object.entries({ '--apart': L * by, '--at-y': (y + 0.5 * by) % (L * by) + (k === 1 ? 0.5 : 0), '--at-x': x + (size.margin - at[0]) * by, '--head': Math.max(0, y - (ground(f.i) - 1.5) * L * by) })) near.style.setProperty(name, `${value}px`);
     for (const el of sheet.children) el.style.opacity = 1 - smooth(0, 0.62, k);
   }
@@ -6769,7 +6899,7 @@ PhyFriends.define('claude', {
   });
   const tall = () => innerHeight >= innerWidth;
   const close = () => Math.round(tall() ? Math.min((innerWidth * 0.92) / 6.2, (innerHeight * 0.56) / 6.4) : Math.min(innerHeight / 8.2, (innerWidth * 0.56) / 6.4));
-  const grained = () => { const u = close() / UNITS; return PF.paint.bake(Math.round(304 * u), Math.round(312 * u)).catch(() => { /* The noise does as well, more slowly. */ }); };
+  const grained = () => { const u = close() / UNITS; return PF.paint.bake(...[408, 346].map((v) => Math.round(v * u)), PF.VIEW.run).catch(() => { /* The noise does as well, more slowly. */ }); };
   function stand(f) {
     sheet.style.transform = '';
     const seat = f.rig.getBoundingClientRect(); if (seat.top < 0 || seat.bottom > innerHeight) f.el.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -6779,10 +6909,14 @@ PhyFriends.define('claude', {
     shown = { ...shown, f, at, scale: L / size.L, from: [box.left + at[0], box.top + at[1]], to };
     const u = L / UNITS, foot = PF.specOf(f.id).ground ?? PF.GROUND.sit;
     Object.assign(rig.style, { left: `${to[0] - 152 * u}px`, top: `${to[1] - 1 - (foot + 172) * u}px`, width: `${Math.round(304 * u)}px`, height: `${Math.round(312 * u)}px`, transformOrigin: `${152 * u}px ${(foot + 172) * u}px` });
-    Object.assign(lit.style, { left: `${to[0] - 4.2 * L}px`, top: `${to[1] - 5.4 * L}px`, width: `${8.4 * L}px`, height: `${6.6 * L}px`, transformOrigin: `${4.2 * L}px ${5.4 * L}px` });
+    for (const [name, value] of Object.entries({ '--wide': 408, '--high': 346, '--out': -52, '--over': -22 })) near.style.setProperty(name, `${value < 0 ? value * u : Math.round(value * u)}px`); // The drawing, which has room for a run (PF.VIEW.run).
     const line = L / Math.max(1, Math.round(L / (high || deep < 500 ? 30 : 33))), first = high ? to[1] + (deep > 640 ? line : 0) : to[1] - Math.round((deep < 500 ? 5 : 4) * L / line) * line;
     near.style.setProperty('--L', `${line}px`); near.style.setProperty('--foot', `${to[1] + Math.floor((deep - 24 - to[1]) / line) * line}px`);
     Object.assign(hint.style, high ? { left: '24px', top: `${to[1] - Math.floor((to[1] - 60) / line + 1) * line}px`, transform: '' } : { left: `${to[0]}px`, top: `${to[1]}px`, transform: 'translateX(-50%)' }); Object.assign(card.style, { left: high ? `max(24px, ${Math.round(wide / 2 - 2.6 * L)}px)` : `${Math.round(to[0] + 3.7 * L + 24)}px`, right: '20px', top: `${first}px` });
+  }
+  function flank(id) {
+    const at = crowd.findIndex((f) => f.id === id);
+    [...$('.beside', near).children].forEach((link, i) => { const { id } = crowd[(at + (i ? 1 : -1) + crowd.length) % crowd.length]; link.href = `#${id}`; link.textContent = FRIENDS[id].name; });
   }
   function fill(id) {
     const { name, species, credit } = FRIENDS[id];
@@ -6792,21 +6926,21 @@ PhyFriends.define('claude', {
     Object.assign($('.link', card), { textContent: 'copy a link', href: addressOf(id) });
     $('.sticker', card).hidden = !PF.STICKERS.includes(id); $('.me', card).hidden = id !== cast.host; how.setAttribute('aria-pressed', false);
     near.setAttribute('aria-label', `${name}, up close`); rig.setAttribute('aria-label', `say hi to ${name}${live.calm() ? '' : `; the arrow keys turn ${name === 'phy' ? 'them' : 'the friend'} round`}`); rig.setAttribute('aria-description', FRIENDS[id].looks);
-    const block = PF.specs[id].kind === 'block', at = crowd.findIndex((f) => f.id === id); lit.hidden = block;
+    const block = PF.specs[id].kind === 'block'; flank(id);
     hint.textContent = [live.calm() ? '' : 'drag to turn.', block ? '' : 'stroke the head.'].join(' ').trim();
-    [...$('.beside', near).children].forEach((link, i) => { const { id } = crowd[(at + (i ? 1 : -1) + crowd.length) % crowd.length]; link.href = `#${id}`; link.textContent = FRIENDS[id].name; });
   }
   function meet(f) {
     f.canvas.style.visibility = 'hidden';
-    shown.friend = PF.live(rig, f.id, { keeps: 2500, reach: 900, announcer, ...(night.matches && !f.block ? { holds: PF.lantern } : {}) });
-    if (!f.block) shown.friend.attend($('.whose', card));
+    shown.friend = PF.live(rig, f.id, { view: PF.VIEW.run, keeps: 2500, reach: 900, announcer, ...(night.matches && !f.block ? { holds: PF.lantern } : {}) });
+    if (f.block) return;
+    rig.prepend(Object.assign(document.createElement('div'), { className: 'lit' })); shown.friend.attend($('.whose', card));
   }
   const painted = async () => { for (let i = 0; i < 2; i++) await new Promise((done) => { requestAnimationFrame(done); }); }; // Somebody drawn large takes a moment, before anything moves.
   const called = (id) => { document.title = `${FRIENDS[id].name} · phy's fwiends`; canonical.href = addressOf(id); document.head.append(canonical); }; // A phone's own share button sends the canonical address.
   async function approach(id) {
     const f = crowd.find((f) => f.id === id), left = () => asked().who !== id;
     await grained(); if (left()) return;
-    stand(f); fill(id);
+    hurried = false; stand(f); fill(id);
     root.classList.add('held'); near.hidden = false; sheet.classList.add('zooming'); sheet.inert = true;
     meet(f); zoom(0);
     await painted();
@@ -6816,19 +6950,36 @@ PhyFriends.define('claude', {
     rig.focus({ preventScroll: true });
   }
   async function pass(id) {
-    const { f: was, friend } = shown, f = crowd.find((f) => f.id === id), n = crowd.length, way = (f.i - was.i + n) % n > n / 2 ? -1 : 1, ghost = live.calm() ? null : rig.cloneNode(true);
-    if (ghost) { ghost.removeAttribute('tabindex'); ghost.ariaHidden = true; near.append(ghost); }
-    friend.leave(); was.canvas.style.visibility = ''; stand(f); fill(id); meet(f); zoom(1); called(id); live.tell(announcer, `${FRIENDS[id].name}, up close.`);
-    if (!ghost) return;
-    const far = way * Math.min(5.8 * shown.scale * size.L, innerWidth * 0.7), how = { duration: 380, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'backwards' };
-    rig.style.opacity = 0; await painted(); rig.style.opacity = '';
-    ghost.animate([{}, { transform: `translateX(${-far}px)`, opacity: 0 }], how).finished.then(() => ghost.remove());
-    rig.animate([{ transform: `translateX(${far}px)`, opacity: 0 }, {}], how); card.animate([{ opacity: 0 }, {}], how);
+    const { f: was, friend: old } = shown, f = crowd.find((f) => f.id === id), n = crowd.length, way = (f.i - was.i + n) % n > n / 2 ? -1 : 1, moves = !live.calm(), runs = moves && !hurried && old.took < HEAVY, gone = rig, focused = document.activeElement === rig;
+    hurried = false;
+    rig = gone.cloneNode(false); rig.style.opacity = 0; gone.after(rig); gone.removeAttribute('tabindex'); gone.ariaHidden = true; near.classList.add('passing');
+    const away = () => { old.leave(); gone.remove(); };
+    if (!moves) away();
+    flank(id); was.canvas.style.visibility = ''; stand(f); meet(f); zoom(1); called(id); live.tell(announcer, `${FRIENDS[id].name}, up close.`); if (focused) rig.focus({ preventScroll: true });
+    const { friend } = shown, here = rig;
+    if (moves) await painted();
+    if (!runs) {
+      const far = way * Math.min(5.8 * shown.scale * size.L, innerWidth * 0.7), how = { duration: 380, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'backwards' };
+      here.style.opacity = ''; fill(id); near.classList.remove('passing');
+      if (moves) { gone.animate([{}, { transform: `translateX(${-far}px)`, opacity: 0 }], how).finished.then(away); here.animate([{ transform: `translateX(${far}px)`, opacity: 0 }, {}], how); card.animate([{ opacity: 0 }, {}], how); }
+      return;
+    }
+    const unit = () => close() / UNITS, [left, right] = [shown.to[0], innerWidth - shown.to[0]].map((px) => px / unit()), run = PF.motion.follow(was.id, id, { way: -way, out: way > 0 ? left : right, back: way > 0 ? right : left, holds: night.matches ? PF.lantern : null });
+    let clock = 0, last = performance.now(), quick = false;
+    const passes = (time) => { if (time > last) { quick ||= asked().at !== 'near' || asked().who !== id; clock += (Math.min(50, time - last) / 1000) * (quick ? 6 : 1); last = time; } return clock; };
+    const put = (el, { x, up }) => { el.style.transform = x || up ? `translate(${(x * unit()).toFixed(2)}px, ${(-up * unit()).toFixed(2)}px)` : ''; };
+    card.inert = true; const faded = later(160).then(() => fill(id));
+    const clear = (t) => tall() || way > 0 || shown.to[0] + (run.off(t).x - 160) * unit() > Math.max(...[...card.querySelectorAll('h2, p, a, button')].map((el) => el.getBoundingClientRect().right)); // Nobody runs over the words.
+    old.play((time) => { const t = passes(time), actor = run.off(t); if (t > run.gone) { away(); return null; } put(gone, actor); return { ...actor, free: 1 - smooth(0, 0.2, t) }; });
+    await Promise.all([faded, new Promise((done) => {
+      friend.play((time) => { const t = passes(time), actor = run.on(t); put(here, actor); here.style.opacity = ''; if (t > run.on.lands && (clear(t) || t > run.on.rests)) done(); return t < run.on.rests && { ...actor, free: smooth(0.15, 0.7, t - run.on.lands) }; });
+    })]);
+    near.classList.remove('passing'); card.inert = false; hurried = asked().who !== id;
   }
   async function retreat() {
     if (!shown) return;
     const { f, friend, k } = shown;
-    near.classList.remove('there'); $('main', sheet).style.visibility = ''; friend.q = [1, 0, 0, 0]; friend.spin = [0, 0, 0]; friend.hi = null; friend.trace(false); live.wake();
+    near.classList.remove('there'); $('main', sheet).style.visibility = ''; friend.q = [1, 0, 0, 0]; friend.spin = [0, 0, 0]; friend.hi = null; friend.play(null); friend.trace(false); live.wake();
     await go(k, 0, 460 * Math.sqrt(k));
     sheet.classList.remove('zooming'); sheet.inert = false; sheet.style.transform = ''; for (const el of sheet.children) el.style.opacity = '';
     f.canvas.style.visibility = ''; friend.leave(); near.hidden = true; root.classList.remove('held'); shown = null; document.title = "phy's fwiends"; canonical.remove();
@@ -6930,7 +7081,7 @@ PhyFriends.define('claude', {
     if (shown?.friend) { const { k } = shown; stand(shown.f); zoom(k); } else measure();
     if (Math.abs(size.drawn - size.L) > 0.2) { clearTimeout(resized.due); resized.due = setTimeout(draw, 160); }
   }
-  addEventListener('resize', resized); night.addEventListener('change', () => { draw(); if (shown?.friend) { shown.friend.leave(); meet(shown.f); } });
+  addEventListener('resize', resized); night.addEventListener('change', () => { draw(); turn = turn.then(() => { if (shown?.friend) { shown.friend.leave(); meet(shown.f); } }); }); // Whoever is running gets there first.
   document.addEventListener('visibilitychange', () => sound.hush(document.hidden));
 
   measure();

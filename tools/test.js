@@ -6,7 +6,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..'), LIB = path.join(ROOT, 'lib/fwiends');
-for (const part of ['color', 'space', 'contour', 'ball', 'fur', 'tube', 'sheet', 'face', 'order', 'figure', 'block', 'cast', 'paint', 'motion', 'physics', 'scene', 'workings', 'wave']) require(path.join(LIB, 'src', part));
+for (const part of ['color', 'space', 'contour', 'ball', 'fur', 'tube', 'sheet', 'face', 'order', 'figure', 'block', 'cast', 'paint', 'motion', 'run', 'physics', 'scene', 'workings', 'wave']) require(path.join(LIB, 'src', part));
 require(path.join(LIB, 'characters/cast.js'));
 require(path.join(LIB, 'props.js'));
 const PF = globalThis.PhyFriends;
@@ -750,6 +750,72 @@ for (const id of present) {
     const gap = wide - right + reach(next)[0];
     if (process.env.SAY) console.log(`  ${Math.round(gap)} units to ${next}`);
     check(gap >= 40, `${id} and ${next}: ${Math.round(gap)} units apart on the sheet`);
+  }
+}
+
+// On all fours: a foot that is down is where it was put and on the ground, both ways, and nobody but for its claws goes through it. A run begins and ends as its friend sits. When one goes
+// to a neighbour on the sheet, the two run one after the other and keep a strip of paper between them, in a window of any width and with a lantern, and each stays within its drawing.
+{
+  const { bound, run, follow } = PF.motion, { run: VIEW } = PF.VIEW, STRIDE = 290, CLAWS = 9, near = (a, b, by) => Math.abs(a - b) <= by;
+  const low = ({ parts, ground }, name) => { const { frame, c, r } = parts[name].ball; return frame.at(c)[1] + Math.hypot(...r.map((v, i) => v * frame.m[1][i])) - ground; };
+  for (const id of present) {
+    if (PF.specs[id].kind === 'block') continue;
+    let [slip, off, sunk, broken] = [0, 0, 0, false];
+    for (const way of [1, -1]) {
+      const spots = {};
+      for (let i = 0; i < 40; i++) {
+        const gone = i / 40, figure = PF.figure(id, bound(gone, { yaw: 66 * way, stride: STRIDE })), lowest = Math.max(...figure.layers.map(({ box }) => box[3])) - figure.ground;
+        sunk = Math.max(sunk, lowest); broken ||= figure.items.some(({ d }) => /NaN|undefined|Infinity/.test(d));
+        for (const [name, from] of [['foot', 0.04], ['hand', 0.62]]) for (const side of ['L', 'R']) {
+          if (gone < from || gone > from + 0.13) continue; // Both of a pair are down.
+          const x = figure.parts[name + side].ball.frame.at(figure.parts[name + side].ball.c)[0] + way * STRIDE * gone, first = (spots[name + side] ??= x);
+          slip = Math.max(slip, Math.abs(x - first)); off = Math.max(off, Math.abs(low(figure, name + side)));
+        }
+      }
+    }
+    if (process.env.SAY) console.log(`${id} on all fours: a foot slides ${slip.toFixed(2)}, is ${off.toFixed(2)} off the ground, and ${sunk.toFixed(1)} goes through it`);
+    check(slip < 0.5 && off < 1.5, `${id}: on all fours a foot that is down slides ${slip.toFixed(1)} units and is ${off.toFixed(1)} off the ground`);
+    check(sunk < CLAWS, `${id}: on all fours ${sunk.toFixed(0)} units of it go through the ground`);
+    check(!broken, `${id}: a broken path on all fours`);
+  }
+  const reach = (id, { x, up, pose, holds }) => {
+    const figure = PF.figure(id, pose); let [l, t, r, b] = box(figure.items);
+    if (holds) { const held = PF.holding({ friend: id, pose }, figure, holds, 'lantern'), [m, , n] = box(held.figure.items); l = Math.min(l, held.at[0] + m * held.scale[0]); r = Math.max(r, held.at[0] + n * held.scale[0]); }
+    return { x, l, r, inside: l > VIEW[0] && r < VIEW[0] + VIEW[2] && t > VIEW[1] && b < VIEW[1] + VIEW[3], shown: up > -5 };
+  };
+  const { order } = PF.cast;
+  for (const id of present) {
+    const i = order.indexOf(id);
+    for (const [other, way] of [[order[(i + 1) % order.length], -1], [order[(i + order.length - 1) % order.length], 1]]) {
+      if (!PF.specs[other]) require(path.join(LIB, 'characters', other, `${other}.js`));
+      let [least, when, inside] = [1e9, 0, true];
+      for (const [out, back, holds] of [[215, 215, null], [310, 530, PF.lantern]]) {
+        const { off, on, gone } = follow(id, other, { way, out, back, holds });
+        for (let t = 0; t < on.lands + 0.1; t += 1 / 14) {
+          const b = reach(other, on(t)), a = t < gone && reach(id, off(t)); inside &&= b.inside && b.shown && (!a || (a.inside && a.shown));
+          if (!a) continue;
+          const gap = way > 0 ? a.x + a.l - (b.x + b.r) : b.x + b.l - (a.x + a.r);
+          if (gap < least) [least, when] = [gap, t];
+        }
+        const a = reach(id, off(gone)), b = reach(other, on(0));
+        check(way * a.x + (way > 0 ? a.l : -a.r) > out && -way * b.x - (way > 0 ? b.r : -b.l) > back, `${id} and ${other}: one of them is in sight as the run begins or ends`);
+      }
+      if (process.env.SAY) console.log(`  ${Math.round(least)} units from ${id} to ${other}, who runs after`);
+      check(least >= 40, `${id} and ${other}: ${Math.round(least)} units apart as they run, at ${when.toFixed(2)} s`);
+      check(inside, `${id} and ${other}: a run goes beyond its drawing`);
+    }
+    let [far, at, was, rose] = [0, 0, null, 0]; // From one frame to the next nothing jumps: no limb, and no rise.
+    const house = PF.specs[id].kind !== 'block', middle = ({ spine }) => { const x = (spine.length - 1) / 2; return PF.space.mix3(spine[Math.floor(x)], spine[Math.ceil(x)], 0.5); };
+    for (const to of [700, -700]) for (let t = 0.7, go = run(id, { at: 1, from: 0, to }); t < go.lands + 0.3; t += 1 / 60) {
+      rose = Math.max(rose, Math.abs(go(t + 0.001).up - go(t).up));
+      const now = house && Object.fromEntries(Object.entries(PF.figure(id, go(t).pose).parts).filter(([name]) => /^(arm|leg)[LR]$/.test(name)).map(([name, { tube }]) => [name, middle(tube)]));
+      if (now && was) for (const name in now) { const by = Math.hypot(now[name][0] - was[name][0], now[name][1] - was[name][1]); if (by > far) [far, at] = [by, t - 1]; }
+      was = t + 1 / 60 < go.lands + 0.3 ? now : null;
+    }
+    if (process.env.SAY) console.log(`${id}: in a frame of a run a limb goes ${far.toFixed(0)} units at the most, at ${at.toFixed(2)} s, and in a thousandth of a second it rises ${rose.toFixed(2)}`);
+    check(far < 26 && rose < 1, `${id}: a limb jumps ${far.toFixed(0)} units ${at.toFixed(2)} s into a run, or its friend ${rose.toFixed(1)} up or down`);
+    const whole = run(id, { at: 1, from: 0, to: 700 }), moves = (t) => { let most = 0; JSON.stringify(whole(t).pose, (name, v) => { if (typeof v === 'number' && name !== 'phase') most = Math.max(most, Math.abs(v)); return v; }); return most; };
+    check(moves(0) === 0 && near(whole(0).x, 0, 1e-9) && near(whole(whole.lands).x, 700, 1e-9) && moves(whole.lands + 3) < 0.05, `${id}: a run does not begin and end where and as its friend sits`);
   }
 }
 

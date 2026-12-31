@@ -215,6 +215,22 @@ POLES_JS = """(async () => {
   friend.q = [1, 0, 0, 0]; friend.spin = [0, 0, 0];
   return [...new Set(wrong)].slice(0, 4);
 })()"""
+# Goes to a neighbour, who comes running as phy runs off; to the next two before that one has come, and back and away in the middle of a run.
+PASS_JS = """(async () => {
+  const still = %s, near = document.querySelector('.near'), wrong = [], pause = (ms) => new Promise((done) => setTimeout(done, ms)), press = (which) => near.querySelector(`.beside a:${which}-child`).click();
+  const rigs = () => [...near.querySelectorAll('.rig')], settled = async (id) => { for (let n = 0; n < 160 && (rigs().length > 1 || near.classList.contains('passing') || Sheet.shown?.f.id !== id); n++) await pause(50); return `${rigs().length} ${Sheet.shown?.f.id} ${near.querySelector('h2').textContent} ${getComputedStyle(rigs()[0]).transform}`; };
+  const before = rigs()[0].getBoundingClientRect(), { took } = Sheet.shown.friend; press('last');
+  let ran = 0; const from = performance.now();
+  while (performance.now() - from < 700) { await pause(50); if (rigs().length === 2 && rigs().every((rig) => rig.querySelector('.pf-figure').getBoundingClientRect().width > 20) && Sheet.shown.friend.pose.fours) ran++; }
+  if (still ? ran : !ran && took < 14) wrong.push(still ? 'somebody runs, though the reader asks for less motion' : 'nobody runs to where phy was');
+  let got = await settled('fruit'); if (got !== '1 fruit Fruit none') wrong.push(`phy does not make way for the neighbour: ${got}`);
+  const after = rigs()[0].getBoundingClientRect(); if (Math.abs(after.x - before.x) + Math.abs(after.y - before.y) > 1) wrong.push('the neighbour does not come to the same seat');
+  const light = Sheet.shown.friend.took < 14; press('last'); await pause(200);
+  if (!still && light && !near.classList.contains('passing')) wrong.push('nobody runs for a reader who goes on as soon as somebody has come');
+  press('last'); got = await settled('terry'); if (got !== '1 terry Terry none') wrong.push(`a reader who goes on in the middle of a run ends up elsewhere: ${got}`);
+  press('first'); await pause(1500); press('first'); await settled('fruit');
+  return wrong;
+})()"""
 FRAMES_JS = "(async () => { let n = 0; const ask = requestAnimationFrame; window.requestAnimationFrame = (f) => { n++; return ask(f); }; await new Promise((done) => setTimeout(done, %d)); window.requestAnimationFrame = ask; return n; })()"
 
 
@@ -246,17 +262,18 @@ def sheet(chrome, still):
     wide, tall = chrome.evaluate('[innerWidth, innerHeight]')
     chrome.set_viewport(tall, wide)  # The reader turns the phone, and goes on to a neighbour.
     wait(chrome, 300)
-    chrome.evaluate("document.querySelector('.near .beside a:last-child').click()")
-    wait(chrome, 900)
+    problems += chrome.evaluate(PASS_JS % json.dumps(still))
     if chrome.evaluate("[location.hash, document.querySelectorAll('.near .rig').length, Sheet.shown?.f.id].join()") != '#fruit,1,fruit':
         problems.append('phy does not make way for the neighbour')
     if out := chrome.evaluate("[...document.querySelectorAll('.near :is(a, button)')].filter((e) => e.offsetParent).filter((e) => { const b = e.getBoundingClientRect(); return !e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)); }).map((e) => e.textContent)"):
         problems.append(f"{', '.join(out)} cannot be reached up close")
     chrome.set_viewport(wide, tall)
     wait(chrome, 300)
+    chrome.evaluate("document.querySelector('.near .beside a:last-child').click()")
+    wait(chrome, 300)  # In the middle of a run.
     chrome.key('Escape', 'Escape')
-    wait(chrome, 1200)
-    if chrome.evaluate("[location.hash, document.querySelector('.near').hidden, Sheet.now.at].join()") != ',true,sheet':
+    wait(chrome, 1800)
+    if chrome.evaluate("[location.hash, document.querySelector('.near').hidden, Sheet.now.at, document.querySelectorAll('.near .rig').length, document.querySelectorAll('.near svg').length, Sheet.crowd.filter((f) => f.canvas.style.visibility).length].join()") != ',true,sheet,1,0,0':
         problems.append('Escape does not lead back to the sheet')
     return problems
 

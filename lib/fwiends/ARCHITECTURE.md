@@ -33,6 +33,7 @@ a page that uses it has a tag for it after that one. Everything up to `cast.js`,
 | `cast.js` | consent and who knows whom, over `characters/cast.js` |
 | `paint.js` | the pencil filter, the paper cutout, stills and living drawings |
 | `motion.js` | what lies between one pose and the next: keys, tumbles, flights, holding on, going about on foot, gaits, what trails behind |
+| `run.js` | on all fours: a bound, a run from one seat to the next, and two that run one after the other |
 | `physics.js` | optional, and not in `load.js`: friends with a weight, that can be lifted, dropped, spun and rolled |
 | `scene.js` | several friends on one sheet, each at its depth, with what they hold, and the camera that looks at them |
 | `workings.js` | the construction: a figure's balls, spines and cups as lines, for the blue pencil |
@@ -361,6 +362,7 @@ of both sides are given as for `L`.
 |---|---|
 | `yaw pitch roll`, or `q` | how the whole friend is turned about `PIVOTS.MIDDLE`, (0, 6, 0), which is the middle of its mass to within 12 units; `q` is a quaternion from `space.quat`, for a tumble |
 | `stand` | 0 sits, 1 stands |
+| `fours`, `arch`, `paws: { L, R }` | 1 is on all fours, on the ground of a seat; `arch` is how much further the trunk is bent at the chest, in degrees; and a forepaw is moved `[out, down, forward, toes up]` from where it stands, as a foot is by `legs` |
 | `crouch`, `lean: { yaw, pitch, roll }` | the trunk sinks by so many units (less than 0 stretches) and leans from the hips. The feet stay where they are and the knees bend |
 | `head: { yaw, pitch, roll }`, `look: [x, y]` | on the neck, and the eyes |
 | `arms: { L, R }` | a named place (`hold up half cheeks chest`; `hold` is beside the head, with a string in it) or a point `[x, y, z]`, or `{ to, k }` for part of the way. The elbow follows, and the shoulder gives |
@@ -388,7 +390,7 @@ have its own, up to 1 for a round one, a cup or the seat of a stool. With a `tap
 A leg asked to reach further than it is long stretches, as a plush one does. An arm does so up to one and a
 half times its length and no more: its shoulder gives first, by 18 units at most, and then the hand stops short. A paw stays out of the head.
 `at` says where things are in the picture: `handL handR footL footR head crown
-scruff seat`, and the loose end of every named tube among the extras; a block has `handL
+mouth scruff seat`, and the loose end of every named tube among the extras; a block has `handL
 handR head crown` and its joints. `box` is `[left, top, right, bottom]` round all of it, fur
 and tail, but not a feeling's pencil mark. `solids` are circles `[x, y, r]` whose hull is the
 friend without the locks of its coat: what it rests and rolls on.
@@ -426,6 +428,9 @@ film can be shot in any order.
 | `relay([t, way, fade], ...)` | one of these after another, as a single way: each takes over at its time, from where the last one has come to rest |
 | `blend(a, b, k)`, `layer(a, b, ...)` | poses crossed, and poses laid over one another |
 | `gait(gone, { stride, down, bounce, share })` | a run or a skip, with no beginning and no end: legs, arms, trunk and rise by the distance gone; `down` under a half leaves the ground |
+| `bound(gone, { yaw, stride, beat })` | the pose of a friend that runs on all fours, `gone` bounds along, with no beginning and no end |
+| `run(id, { at, from, to, act, holds })` | a whole run from one seat to another, as a function of time: `{ x, up, pose }`, and `holds` if it carries something |
+| `follow(first, second, { way, out, back })` | two along one rule: `off`, `on`, and when the first is `gone` |
 | `trail(speed, spin)` | ears and tail held back by the air, for one that keeps no springs |
 | `gaze(from, to, yaw)` | the turn of the head to look at somebody |
 | `swing(t)`, `hang(t, { rate, squirm, beat })` | a pendulum, and a friend limp in the air, whose feet may go to and fro |
@@ -455,6 +460,12 @@ until the middle of its mass is between its heels and its toes, draws its feet i
 With `takes: { at, up, wide }` it bends its knees until its arms reach a thing `wide` across and `up` off the floor, has a paw on each side of it at `at`,
 and carries it from there on, as near the chest as its own ruff or scarf allows; its arms no longer swing. `walk.thing(t)` is where the thing is, `walk.steps` are the steps.
 With a `z` in any of its keys a friend goes any way over the floor and faces where it goes, for a camera that goes round; without one it goes to and fro across the sheet, three quarters turned, so that its face stays in view.
+
+**On all fours** (`run.js`) a friend goes in bounds: the hind feet, a flight at full stretch, the forefeet, and a flight with all four gathered under it. `fours` in its
+pose is how much it is on them: the trunk leans forward and gives way at the chest, so that whatever is round the neck still looks ahead, and `arch` bends it further
+there. A foot that is down keeps to its spot, as in a walk, and between the feet and the free fall of the two flights the body is where they leave it. Its head stays
+turned towards us, and the ears, the tail and the ruff come after. A run starts out of the seat with a spring, and ends in one: all the turning is done in the air, never by a
+mirror image, so whatever is on one side of a friend stays there. What it carries goes in its `mouth` until it has a paw free. Claude, who has no knees, springs off its four short legs at once, twice to a bound.
 
 `new PhyFriends.Scene(host, { width, height, rule, unit })` draws a frame with
 `draw({ name: { friend, pose, x, up, z, size, pin } })`. What is nearer is larger,
@@ -567,7 +578,8 @@ an element: `reach` is how near, in pixels, the pointer must be to be noticed;
 `viewBox` in head space. It returns the friend: `attend(element)` has it look and
 smile at an element pointed at or focused, `greet()` says hi, and `trace(on)`
 lays its construction over it. With `keeps` it stays as it was turned for so many
-milliseconds, and the arrow keys turn it too; `holds` puts a thing in its paw; and `leave()` ends it. Each friend has a layer of its own, and
+milliseconds, and the arrow keys turn it too; `holds` puts a thing in its paw; `play(act)` has it do what `act(time)` says, an actor with a `pose`, until that gives none, and `free` in it is how
+much the friend is its own again; `took` is how many milliseconds its drawings have taken of late; and `leave()` ends it. Each friend has a layer of its own, and
 the others share 7 ms of each frame, so that the one in hand stays smooth. A
 friend out of sight does nothing at all until it comes back.
 
@@ -590,7 +602,8 @@ most, as a `Drawing` has: a third is not seen on a phone, and is paid for in mem
 
 The crowd is on 2D canvases rather than on WebGL, which the sea uses, because the pencil decides: beside the SVG, a
 WebGL sheet of pictures loses the grain and the soft edge at the size of a crowd, and a canvas is the same to the eye.
-Whoever is up close is alive in SVG (`live`), whose shapes stay sharp at any size.
+Whoever is up close is alive in SVG (`live`), whose shapes stay sharp at any size. On the way to a neighbour the two run, one off and the other in (`follow`), a place of the sheet
+apart, as `friend.play` has them do. A reader who goes on meanwhile hurries them, and where one drawing takes too long for two in a frame they only slide.
 
 ### The wave
 

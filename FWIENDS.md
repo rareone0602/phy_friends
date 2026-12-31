@@ -31,11 +31,13 @@ order is checked at every width.
 
 - **The sheet:** everybody sits on a rule of one page of paper, in the cast's order.
   It comes alive in one wave of raised paws, and then only blinks. Whoever is up
-  close is alone; at sea they keep their rows and columns, so nobody's way crosses
-  anybody's. A name leads to the friend up close, and the handle under it to
-  the owner. Nobody is carried or touched, and neighbours, who may be
-  strangers, keep their 40 units throughout. Each has an address to be sent by,
-  whose preview shows them alone, with their owner's credit.
+  close is alone: on the way to a neighbour the one runs off on all fours and the
+  other comes running after, both the same way and a place apart. At sea they
+  keep their rows and columns, so nobody's way crosses anybody's. A name leads
+  to the friend up close, and the handle under it to the owner. Nobody is carried
+  or touched, and neighbours, who may be strangers, keep their 40 units
+  throughout. Each has an address to be sent by, whose preview shows them alone,
+  with their owner's credit.
 
 ## drawing a friend
 
@@ -192,7 +194,8 @@ strangers in every frame of a film.
 - **Share-alike music** (`STYLE.md` §4) passes its licence to the film, and
   the other fwiends are not phy's to license, so a CC BY-SA track goes only
   where phy alone is on screen.
-- **Getting about.** Seated fwiends hop and standing ones walk. They turn with
+- **Getting about.** Seated fwiends hop, or run on all fours if it is far, with a
+  lantern in the mouth after dark, and standing ones walk. They turn with
   `yaw`, never with a mirror image, which would swap two-coloured eyes and
   reverse K3V1N's mark. A friend held by the scruff hangs from it. Under reduced motion, travel
   becomes a glide, stance changes cut, and films wait to be played (music videos wait too, and once played run as filmed).

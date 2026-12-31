@@ -35,7 +35,7 @@ step, as the kit's README says.
 
 | path | what |
 |---|---|
-| `index.html` | the sheet: everybody in the order of the cast, alive. A rule can be plucked, a name brings a friend up close (`#howdi`), to be turned any way round and stroked, with the neighbours a link away, and `#sea` (or `#sea=howdi`, which gives Howdi the boat) takes the sheet to sea and back. Its names come from `cast.js` (`render.py bundle`) |
+| `index.html` | the sheet: everybody in the order of the cast, alive. A rule can be plucked, a name brings a friend up close (`#howdi`), to be turned any way round and stroked, with the neighbours a link away, who come running, and `#sea` (or `#sea=howdi`, which gives Howdi the boat) takes the sheet to sea and back. Its names come from `cast.js` (`render.py bundle`) |
 | `fwiends/` | an address to send each friend by (`fwiends/howdi`), named as the sheet writes them, in lower case. Its page holds a preview for whoever shows the link, and leads a reader on to `#howdi`; up close, "copy a link" gives it, and a phone's own share button finds it. `cast.js` writes the pages (`render.py bundle`), and `render.py previews` draws the pictures |
 | `phy.html` | phy's card: the signature with phy in it, five links, a sticker, and at `#disc` a disc of twelve drawings to spin, or to print and cut out |
 | `films.html` | *phy goes up* and *the baton is a pencil*, which load nothing until somebody plays them |
@@ -50,7 +50,7 @@ step, as the kit's README says.
 | `pieces/goes_up.js`, `relay.js`, `plate.js`, `pieces.css` | the two films as they are drawn, and what a film needs. No page loads them: `render.py film` shoots them |
 | `pieces/*.html` | the old addresses of the pieces, each of which leads to where the piece has gone |
 | `tools/render.py` | the command line: draws the friends, shoots the site's pages and films, and runs every check (headless Chrome, Pillow, and ffmpeg for a film) |
-| `tools/test.js` | the checks that need no browser: the specs, the one shade, the frame, turns without a jump, over every pole and upside down, arms that do not stretch too far, hands that stay on what they hold, feet that do not slide, near parts over far ones, one camera for the ground and all that stands on it, all of these again in the film *phy goes up*, the strip of paper between neighbours on the sheet, whatever they do, a line and a boat for everybody at sea, old addresses that lead on, a sticker of phy only, touch only where both owners have opted in, and no CJK text outside `STYLE.md` |
+| `tools/test.js` | the checks that need no browser: the specs, the one shade, the frame, turns without a jump, over every pole and upside down, arms that do not stretch too far, hands that stay on what they hold, feet that do not slide, on two legs or on all fours, near parts over far ones, one camera for the ground and all that stands on it, all of these again in the film *phy goes up*, the strip of paper between neighbours on the sheet, whatever they do, and as they run, a line and a boat for everybody at sea, old addresses that lead on, a sticker of phy only, touch only where both owners have opted in, and no CJK text outside `STYLE.md` |
 | `tools/stage.html`, `film.html` | the pages on which `render.py` draws its stills and sheets, and shoots a film |
 | `tools/cdp.py` | a small client for the Chrome DevTools Protocol, with which `render.py` drives Chrome |
 | `STYLE.md` | phy's style guide, a short programme for everything phy makes, written to be handed to anyone, or any agent, making something for phy |
