@@ -819,6 +819,41 @@ for (const id of present) {
   }
 }
 
+// Everybody at once (index.html#run): what is drawn of a bound is every bound, and lies within its picture; and in a window of any shape all of them are in sight, each with a strip of
+// paper about them, however they drift and wherever in a bound two of them are, by day or with a lantern.
+{
+  const { drawings, formation, run, PACE } = PF.motion, { order } = PF.cast, [L, T, W, H] = PF.VIEW.bound, clouds = {};
+  const same = (a, b) => (a && typeof a === 'object' ? Object.keys(a).every((key) => same(a[key], b[key])) : typeof a === 'number' ? Math.abs(a - b) < 1e-6 : a === b);
+  /** Every spot of the paper that a friend covers at some time in a bound, one for every six units, from the ground under its middle. */
+  const cloud = (id) => (clouds[id] ||= (() => {
+    if (!PF.specs[id]) require(path.join(LIB, 'characters', id, `${id}.js`));
+    const spots = new Map(), put = (x, y) => spots.set(`${Math.round(x / 6)} ${Math.round(y / 6)}`, [x, y]);
+    for (const { pose, up, holds } of drawings(id, { holds: PF.specs[id].kind === 'block' ? null : PF.lantern }).bound) {
+      const figure = PF.figure(id, pose), lift = figure.ground + up;
+      for (const { d, clip } of figure.items) if (!clip) for (const [, x, y] of pointsOf(d)) put(x, y - lift);
+      if (holds) { const { at, scale, figure: { items } } = PF.holding({ friend: id, pose }, figure, holds, 'lantern'), [l, t, r, b] = box(items); for (const x of [l, r]) for (const y of [t, b]) put(at[0] + x * scale[0], at[1] + y * scale[1] - lift); }
+    }
+    return [...spots.values()];
+  })());
+  const windows = [[320, 568, 3], [375, 667, 3], [390, 844, 3], [768, 1024, 5], [844, 390, 7], [1440, 900, 7]].map(([wide, deep, across]) => ({ wide, deep, across, form: formation({ across, count: order.length, wide, deep, head: 46, rule: 25 }) }));
+  for (const id of present) {
+    const shots = drawings(id), i = order.indexOf(id), again = run(id, { to: (9 - PACE.OFF) * PACE.STRIDE }), own = cloud(id), ground = PF.specs[id].ground ?? PF.GROUND.sit;
+    check(shots.bound.every(({ pose, up }, n) => { const next = again(shots.long + (2 + n / PACE.STEPS) * PACE.BEAT); return same(pose, next.pose) && Math.abs(up - next.up) < 1e-6; }), `${id}: one bound is not as the next`);
+    check(own.every(([x, y]) => x > L && x < L + W && y + ground < T + H) && shots.bound.every(({ pose }) => box(PF.figure(id, pose).items)[1] > T), `${id}: a bound goes beyond its picture`);
+    for (const { wide, deep, across, form: { unit, places } } of windows) {
+      const [x, y] = places[i], drift = PACE.DRIFT, where = `${wide} x ${deep}`; let [least, whom] = [1e9, ''];
+      check(own.every(([a, b]) => x + (a - drift) * unit > 0 && x + (a + drift) * unit < wide && y + b * unit > 40 && y + b * unit < deep), `${id}: is not all in sight as everybody runs, in ${where}`);
+      for (let j = i + 1; j < Math.min(order.length, i + across + 2); j++) {
+        const [dx, dy] = [(places[j][0] - x) / unit, (places[j][1] - y) / unit]; if (Math.abs(dx) > 420) continue;
+        const [a, b] = dy ? [own.filter(([, v]) => v > -150), cloud(order[j]).filter(([, v]) => v < -150)] : [own.filter(([u]) => u > 60), cloud(order[j]).filter(([u]) => u < -60)];
+        for (const [p, q] of a) for (const [r, s] of b) { const far = Math.hypot(Math.max(0, Math.abs(r + dx - p) - 2 * drift), s + dy - q); if (far < least) [least, whom] = [far, order[j]]; }
+      }
+      if (process.env.SAY && whom) console.log(`  ${Math.round(least)} units from ${id} to ${whom} as everybody runs, in ${where}`);
+      check(least >= 40 + 6, `${id} and ${whom}: ${Math.round(least)} units apart as everybody runs, in ${where}`);
+    }
+  }
+}
+
 // What is published besides the pages themselves: old addresses lead to where their pages have gone, everybody on the sheet has a page and a picture for a link to them, and a sticker is of phy only.
 if (present.includes('phy')) {
   const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8'), HOME = { goes_up: '../films.html#goes_up', relay: '../films.html#relay', other_end: '../films.html', ruled_sea: '../#sea', disc: '../phy.html#disc', stage: '../#phy', desk: '../#phy', stave: '../', friends_round: '../', index: '../' };

@@ -35,7 +35,7 @@ step, as the kit's README says.
 
 | path | what |
 |---|---|
-| `index.html` | the sheet: everybody in the order of the cast, alive. A rule can be plucked, a name brings a friend up close (`#howdi`), to be turned any way round and stroked, with the neighbours a link away, who come running, and `#sea` (or `#sea=howdi`, which gives Howdi the boat) takes the sheet to sea and back. Its names come from `cast.js` (`render.py bundle`) |
+| `index.html` | the sheet: everybody in the order of the cast, alive. A rule can be plucked, a name brings a friend up close (`#howdi`), to be turned any way round and stroked, with the neighbours a link away, who come running, and `#sea` (or `#sea=howdi`, which gives Howdi the boat) takes the sheet to sea and back. Whoever presses the title has all of them run on all fours, through a whole notebook, until they are called back (`#run`), which the page does not say. Its names come from `cast.js` (`render.py bundle`) |
 | `fwiends/` | an address to send each friend by (`fwiends/howdi`), named as the sheet writes them, in lower case. Its page holds a preview for whoever shows the link, and leads a reader on to `#howdi`; up close, "copy a link" gives it, and a phone's own share button finds it. `cast.js` writes the pages (`render.py bundle`), and `render.py previews` draws the pictures |
 | `phy.html` | phy's card: the signature with phy in it, five links, a sticker, and at `#disc` a disc of twelve drawings to spin, or to print and cut out |
 | `films.html` | *phy goes up* and *the baton is a pencil*, which load nothing until somebody plays them |
@@ -45,12 +45,12 @@ step, as the kit's README says.
 | `lib/style/figures/` | the house style for charts, slides and a paper's diagram (its README lists the data colours and the rules): matplotlib styles; `phy-diagram.sty`, for a paper's TikZ diagram (`diagram.tex` is an example); and `fonts/`, the house face, Shantell Sans, and its Chinese partner, Iansui, each with its licence |
 | `lib/style/CASEBOOK.md` | phy's finished pieces, one line each: what it is, its idea in one sentence and a link, so that the next piece can do something else |
 | `lib/dotfiles/` | phy's setup, one set of files for every machine (its README says how to set one up): `vimrc`; Claude Code's recommended settings, its status line, its instructions and the `phy-style` skill (`claude/`); and `install.sh`, which links all but the settings from a clone of their own, so that a `git pull` updates them |
-| `pieces/sheet.js`, `sticker.js`, `disc.js` | what the pages do: the sheet, with its strings, the close-up and the addresses; phy as a sticker to keep; and the disc |
+| `pieces/sheet.js`, `herd.js`, `sticker.js`, `disc.js` | what the pages do: the sheet, with its strings, the close-up and the addresses; everybody on the run at once; phy as a sticker to keep; and the disc |
 | `pieces/ruled_sea/` | the sea: a page of notebook paper swells, and all of the fwiends are out on it with a lantern each, in the order in which they sit on the sheet. `helm.js` is the reader's hand on it. A machine that cannot keep up gets a coarser sea and slower friends, and not a slower sea |
 | `pieces/goes_up.js`, `relay.js`, `plate.js`, `pieces.css` | the two films as they are drawn, and what a film needs. No page loads them: `render.py film` shoots them |
 | `pieces/*.html` | the old addresses of the pieces, each of which leads to where the piece has gone |
 | `tools/render.py` | the command line: draws the friends, shoots the site's pages and films, and runs every check (headless Chrome, Pillow, and ffmpeg for a film) |
-| `tools/test.js` | the checks that need no browser: the specs, the one shade, the frame, turns without a jump, over every pole and upside down, arms that do not stretch too far, hands that stay on what they hold, feet that do not slide, on two legs or on all fours, near parts over far ones, one camera for the ground and all that stands on it, all of these again in the film *phy goes up*, the strip of paper between neighbours on the sheet, whatever they do, and as they run, a line and a boat for everybody at sea, old addresses that lead on, a sticker of phy only, touch only where both owners have opted in, and no CJK text outside `STYLE.md` |
+| `tools/test.js` | the checks that need no browser: the specs, the one shade, the frame, turns without a jump, over every pole and upside down, arms that do not stretch too far, hands that stay on what they hold, feet that do not slide, on two legs or on all fours, near parts over far ones, one camera for the ground and all that stands on it, all of these again in the film *phy goes up*, the strip of paper between neighbours on the sheet, whatever they do, and as two of them run or all of them, in a window of any shape, a line and a boat for everybody at sea, old addresses that lead on, a sticker of phy only, touch only where both owners have opted in, and no CJK text outside `STYLE.md` |
 | `tools/stage.html`, `film.html` | the pages on which `render.py` draws its stills and sheets, and shoots a film |
 | `tools/cdp.py` | a small client for the Chrome DevTools Protocol, with which `render.py` drives Chrome |
 | `STYLE.md` | phy's style guide, a short programme for everything phy makes, written to be handed to anyone, or any agent, making something for phy |
@@ -95,14 +95,14 @@ python3 tools/render.py --test           # Every check: tools/test.js, then the 
 node tools/test.js howdi                 # The checks of one friend that need no browser
 ```
 
-`--test` opens the site's pages from disk as a reader's browser does, light, dark,
-on a phone and with less motion. It fails on any error a page reports, a link to a
-file of the site or the repository that is not there, a sheet that does not hold the
-cast in its order or keeps drawing when nothing moves, a page wider than its window,
-a phy who does not turn when dragged, over any pole, come back upright or answer a
-hi, a voyage on which anybody leaves the order of the cast, a film that is loaded
-before it is asked for, an old address that leads nowhere, and a friend's address that
-leads to anybody else.
+`--test` opens the site's pages from disk as a reader's browser does, light, dark, on
+a phone and with less motion. It fails on any error a page reports, a link to a file
+of the site or the repository that is not there, a sheet that does not hold the cast
+in its order or keeps drawing when nothing moves, a page wider than its window, a phy
+who does not turn when dragged, over any pole, come back upright or answer a hi,
+anybody who does not run when everybody does, or does not come home, a voyage on which
+anybody leaves the order of the cast, a film that is loaded before it is asked for, an
+old address that leads nowhere, and a friend's address that leads to anybody else.
 
 `film` shoots a film that offers `film` (the docstring of `film` in `tools/render.py`): it
 seeks to each frame's time in turn, so the video is frame-exact however

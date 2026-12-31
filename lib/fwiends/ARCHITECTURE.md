@@ -33,13 +33,14 @@ a page that uses it has a tag for it after that one. Everything up to `cast.js`,
 | `cast.js` | consent and who knows whom, over `characters/cast.js` |
 | `paint.js` | the pencil filter, the paper cutout, stills and living drawings |
 | `motion.js` | what lies between one pose and the next: keys, tumbles, flights, holding on, going about on foot, gaits, what trails behind |
-| `run.js` | on all fours: a bound, a run from one seat to the next, and two that run one after the other |
+| `run.js` | on all fours: a bound, a run from one seat to the next, two that run one after the other, and places for everybody at once |
 | `physics.js` | optional, and not in `load.js`: friends with a weight, that can be lifted, dropped, spun and rolled |
 | `scene.js` | several friends on one sheet, each at its depth, with what they hold, and the camera that looks at them |
 | `workings.js` | the construction: a figure's balls, spines and cups as lines, for the blue pencil |
 | `live.js` | looking, blinking, stroking, nodding off, hi, turning by hand |
 | `wave.js` | a leap, and a lift of the paws, for a Mexican wave |
 | `sprite.js` | a friend as a picture on a canvas, for a crowd |
+| `painter.js` | pictures of friends that are made away from the page, for whoever runs |
 
 `props.js` (a balloon, a cake, a candle, a gramophone, a cup, a stool, a desk, a lamp, books, a pencil) is not among them: a page
 that wants it loads it after `load.js`. `PhyFriends.steaming(spec, t, high)` is a cup, or anything else that is hot, with steam over it.
@@ -431,6 +432,8 @@ film can be shot in any order.
 | `bound(gone, { yaw, stride, beat })` | the pose of a friend that runs on all fours, `gone` bounds along, with no beginning and no end |
 | `run(id, { at, from, to, act, holds })` | a whole run from one seat to another, as a function of time: `{ x, up, pose }`, and `holds` if it carries something |
 | `follow(first, second, { way, out, back })` | two along one rule: `off`, `on`, and when the first is `gone` |
+| `drawings(id, { holds, act })` | all that has to be drawn of a run of any length to the right: `rises`, the 18 of a `bound`, and `lands`, each `{ t, pose, up, holds }` |
+| `formation({ across, count, wide, deep, head, rule })` | where so many run at once, all of them in sight in a window of any shape and each a place apart: `{ unit, rule, places }` |
 | `trail(speed, spin)` | ears and tail held back by the air, for one that keeps no springs |
 | `gaze(from, to, yaw)` | the turn of the head to look at somebody |
 | `swing(t)`, `hang(t, { rate, squirm, beat })` | a pendulum, and a friend limp in the air, whose feet may go to and fro |
@@ -579,7 +582,7 @@ an element: `reach` is how near, in pixels, the pointer must be to be noticed;
 smile at an element pointed at or focused, `greet()` says hi, and `trace(on)`
 lays its construction over it. With `keeps` it stays as it was turned for so many
 milliseconds, and the arrow keys turn it too; `holds` puts a thing in its paw; `play(act)` has it do what `act(time)` says, an actor with a `pose`, until that gives none, and `free` in it is how
-much the friend is its own again; `took` is how many milliseconds its drawings have taken of late; and `leave()` ends it. Each friend has a layer of its own, and
+much the friend is its own again; with a `painter` its pictures are made there, and the actor's `shown()` is called as each is put up; `took` is how many milliseconds its drawings have taken of late; and `leave()` ends it. Each friend has a layer of its own, and
 the others share 7 ms of each frame, so that the one in hand stays smooth. A
 friend out of sight does nothing at all until it comes back.
 
@@ -603,7 +606,16 @@ most, as a `Drawing` has: a third is not seen on a phone, and is paid for in mem
 The crowd is on 2D canvases rather than on WebGL, which the sea uses, because the pencil decides: beside the SVG, a
 WebGL sheet of pictures loses the grain and the soft edge at the size of a crowd, and a canvas is the same to the eye.
 Whoever is up close is alive in SVG (`live`), whose shapes stay sharp at any size. On the way to a neighbour the two run, one off and the other in (`follow`), a place of the sheet
-apart, as `friend.play` has them do. A reader who goes on meanwhile hurries them, and where one drawing takes too long for two in a frame they only slide.
+apart, as `friend.play` has them do. A reader who goes on meanwhile hurries them, and where a picture takes too long for two to run they only slide.
+
+**Whoever runs is drawn away from the page.** A drawing of a run takes 3 to 9 ms on a desktop and four to six times that on a phone, which
+two in every frame do not leave room for. So `new PhyFriends.Painter()` has up to four workers, which load the same script as the page, and `paint(id, pose, { view, scale, dark, holds })`
+is a promise of a picture. A run is asked for a little before it is due (`live.js`, `film`) and put up with its place on the sheet at its time, so a picture that is late is left out and holds nothing up.
+`rehearse(id, [[pose, holds], ...])` has the shapes of a run worked out beforehand, while the reader looks at somebody: a run is only seen at whole sixtieths of a second, so what was rehearsed is what is asked for, and
+only the paint is left to do. `pace` is how many milliseconds lie between one picture and the next, and `leave()` lets the workers go. A page opened from disk has no workers, and draws the same pictures itself.
+
+**Everybody at once** (`pieces/herd.js`) costs less, since one bound is as the next: the 18 drawings of each are made once, a few in a frame so that the graphics card is
+never held up, and from then on a frame is one picture each on a single canvas, over paper that moves by its `transform`.
 
 ### The wave
 

@@ -91,7 +91,7 @@
   .near { position: fixed; inset: 0; z-index: 5; overflow: hidden; background: linear-gradient(var(--margin), var(--margin)) var(--at-x) 0 / 1px 100% no-repeat, var(--grain), linear-gradient(var(--paper), var(--paper)) 0 0 / 100% var(--head) no-repeat, linear-gradient(transparent calc(100% - 1px), var(--rule) 0) 0 var(--at-y) / 100% var(--apart) repeat, var(--paper); }
   .near[hidden] { display: none; }
   .held .zooming { position: relative; z-index: 6; pointer-events: none; transform-origin: 0 0; will-change: transform; }
-  .near .rig { inset: auto; height: auto; padding: 0; cursor: grab; outline-offset: 12px; } .near .rig:active { cursor: grabbing; } .near .rig svg { position: absolute; left: var(--out); top: var(--over); width: var(--wide); height: var(--high); overflow: visible; pointer-events: none; } .near .rig::after { content: ''; position: absolute; inset: -14% -18%; }
+  .near .rig { inset: auto; height: auto; padding: 0; cursor: grab; outline-offset: 12px; } .near .rig:active { cursor: grabbing; } .near .rig :is(svg, canvas) { position: absolute; left: var(--out); top: var(--over); width: var(--wide); height: var(--high); overflow: visible; pointer-events: none; } .near .rig::after { content: ''; position: absolute; inset: -14% -18%; }
   .near .lit { display: none; }
   @media screen and (prefers-color-scheme: dark) and (forced-colors: none) { .near .lit { display: block; position: absolute; left: -38.4%; top: -13%; width: 176.8%; height: 135.4%; pointer-events: none; opacity: .5; background: var(--lamplight) 0 0 / 100% 100% no-repeat; } } /* It goes with them. */
   .card { position: absolute; opacity: 0; transition: opacity .3s; font-size: 18px; } .there .card { opacity: 1; } .near.passing :is(.card, .hint) { opacity: 0; transition-duration: .15s; } .passing .rig { pointer-events: none; } /* Its --L is a rule of the sheet up close, or a share of one. */
@@ -108,6 +108,15 @@
   .beside a:first-child::before, .beside a:last-child::after { content: ''; width: 30px; height: 12px; background: var(--mark-arrow) center / contain no-repeat; } .beside a:first-child::before { transform: scaleX(-1); }
   .hint { position: absolute; margin: var(--sit) 0 0; color: var(--ink-2); font-size: 18px; line-height: var(--L); white-space: nowrap; opacity: 0; transition: opacity .3s; } .there .hint { opacity: 1; } .handled .hint { opacity: 0; }
   .pf-construction { stroke: var(--blue-pencil); fill: none; }
+
+  /* Everybody at once, on all fours, through the whole notebook (pieces/herd.js). The sheet lies on the paper that goes by, and they run over both. */
+  h1 a { display: block; -webkit-tap-highlight-color: transparent; }
+  .herd { position: fixed; inset: 0; z-index: 4; overflow: hidden; background: var(--paper); }
+  .herd .ground { position: absolute; inset: 0 -220px 0 0; background: var(--grain), linear-gradient(var(--paper), var(--paper)) 0 0 / 100% var(--blank) no-repeat, linear-gradient(transparent calc(100% - 1px), var(--rule) 0) 0 var(--at-y) / 100% var(--apart) repeat; will-change: transform; }
+  .herd .leaf { position: absolute; inset: 0; will-change: transform; background: linear-gradient(var(--margin), var(--margin)) var(--margin-at) 0 / 1px 100% no-repeat; }
+  .herd .leaf b { position: absolute; right: 14px; bottom: 8px; font: 300 14px/1 var(--face); --hand: 50; color: var(--ink-2); }
+  .running .sheet { z-index: 5; will-change: transform; } .running .friend canvas { visibility: hidden; } .running .friend::after { display: none; } .running .friend { transition: opacity .25s; } .left .friend { opacity: 0; }
+  .runners { position: fixed; inset: 0; z-index: 6; -webkit-tap-highlight-color: transparent; } .runners canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
   /* The sea: the same sheet, drawn on a canvas (pieces/ruled_sea). The words over it are the reader's. */
   .voyage { position: fixed; inset: 0; z-index: 10; opacity: 0; transition: opacity .3s; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .voyage.shown { opacity: 1; } .voyage[hidden] { display: none; } .voyage.away { transition-duration: .7s; pointer-events: none; }
@@ -130,7 +139,7 @@
 <body>
 <div class="sheet">
   <header>
-    <h1>phy's fwiends</h1>
+    <h1><a href="#run" draggable="false">phy's fwiends</a></h1>
     <p class="claim">one sheet of paper, which turns out to be <a href="#sea">a sea</a>.</p>
     <nav aria-label="pages"><ul><li><a href="phy.html">phy</a></li><li><span aria-current="page">fwiends</span></li><li><a href="films.html">films</a></li></ul></nav>
   </header>

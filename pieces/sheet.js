@@ -2,6 +2,7 @@
  * The sheet (index.html): everybody alive on it, its rules as strings, somebody up close, and the way out to sea.
  *
  *   #howdi       Howdi up close, to be turned any way round, stroked and greeted
+ *   #run         everybody runs, on all fours (herd.js): the title leads there, and does not say so
  *   #sea         the sheet swells, and the host has the boat; #sea=howdi gives it to Howdi
  *   ?film        at sea nothing moves by itself: see helm.js
  *
@@ -17,7 +18,7 @@
   const UNITS = 64; // Of a friend, to a rule.
   const ONS = 1000 / 12; // A drawing is new at most every other frame of a film.
   const BUDGET = 7; // Milliseconds of a frame for drawing.
-  const HEAVY = 14; // Milliseconds that one drawing takes where two friends are too many to run.
+  const HEAVY = 20; // Milliseconds from one picture of a run to the next, where two friends are too many to run.
   const WAVE = 9; // Places a second.
   const ABOUT = 9000; // Milliseconds after the reader's last move in which the others still blink.
   const later = (ms) => new Promise((done) => { setTimeout(done, ms); });
@@ -213,6 +214,7 @@
     + '<nav class="beside" aria-label="neighbours"><a></a><a></a></nav><p class="hint" aria-hidden="true"></p><button type="button" class="back">phy\'s fwiends</button>' }));
   const canonical = Object.assign(document.createElement('link'), { rel: 'canonical' }), addressOf = (id) => `https://rareone0602.github.io/phy_friends/fwiends/${FRIENDS[id].name.toLowerCase()}`; // Where a friend has a preview of their own (tools/render.py, link_page), which an address after a # cannot have.
   let rig = $('.rig', near); const card = $('.card', near), how = $('.how', near), hint = $('.hint', near);
+  let painter = null; // Draws whoever runs, away from the page: from when somebody is up close, or everybody runs, until nobody does.
   let hurried = false; // Whether the reader went on before somebody had come.
   let shown = null; // Whoever is up close: { f, friend, k }, the last being how far the sheet has come, and how it lies there.
   /** Where the sheet lies `k` of the way to somebody: how much nearer, and how far it has moved. The point that keeps still is the same all the way. */
@@ -273,7 +275,7 @@
   /** Draws somebody up close, alive. */
   function meet(f) {
     f.canvas.style.visibility = 'hidden';
-    shown.friend = PF.live(rig, f.id, { view: PF.VIEW.run, keeps: 2500, reach: 900, announcer, ...(night.matches && !f.block ? { holds: PF.lantern } : {}) });
+    shown.friend = PF.live(rig, f.id, { view: PF.VIEW.run, keeps: 2500, reach: 900, announcer, painter: painter ||= new PF.Painter(), ...(night.matches && !f.block ? { holds: PF.lantern } : {}) });
     if (f.block) return;
     rig.prepend(Object.assign(document.createElement('div'), { className: 'lit' })); shown.friend.attend($('.whose', card));
   }
@@ -290,37 +292,62 @@
     if (shown.k < 1) return; // The reader has turned back on the way.
     $('main', sheet).style.visibility = 'hidden'; near.classList.add('there'); called(id);
     rig.focus({ preventScroll: true });
+    if (!live.calm()) { painter.warm(cast.host, () => shown.friend.framed()); rehearse(f); }
   }
+  /** Which way somebody's neighbour is, 1 to the right or -1, and how the one runs off and the other comes. */
+  function course(was, f) {
+    const n = crowd.length, way = (f.i - was.i + n) % n > n / 2 ? -1 : 1, unit = close() / UNITS, [left, right] = [shown.to[0], innerWidth - shown.to[0]].map((px) => px / unit);
+    const run = PF.motion.follow(was.id, f.id, { way: -way, out: way > 0 ? left : right, back: way > 0 ? right : left, holds: night.matches ? PF.lantern : null });
+    return { way, run, off: (t) => ({ ...run.off(t), free: 1 - smooth(0, 0.2, t) }), on: (t) => ({ ...run.on(t), free: smooth(0.15, 0.7, t - run.on.lands) }) }; // `free` is how much each is their own.
+  }
+  const FRAME = 1 / 60; // Seconds: a run is only ever seen at a multiple of it, so that what is rehearsed is what is seen.
+  let drill = 0;
+  /** Whoever draws them learns the runs that the reader may ask for next, the way to the right first, while the reader looks at somebody. */
+  async function rehearse(f) {
+    const mine = ++drill, n = crowd.length; painter.forget();
+    for (const way of [1, -1]) {
+      const next = crowd[(f.i + way + n) % n], { run, off, on } = course(f, next);
+      for (const [{ id, block }, act, end] of [[f, off, run.gone], [next, on, run.on.rests]]) for (let i = 0, last = Math.floor(end / FRAME); i <= last; i += 16) {
+        await later(0); if (mine !== drill || shown?.f !== f) return;
+        const holds = night.matches && !block ? PF.lantern : null;
+        painter.rehearse(id, Array.from({ length: Math.min(16, last - i + 1) }, (_, k) => { const actor = act((i + k) * FRAME); return [live.played(actor, live.idle(holds)), actor.holds || holds]; }));
+      }
+    }
+  }
+  /** The runs are others, from somebody else, in another window or with a lantern: they are learnt in a while, if nobody runs by then. */
+  function again(ms) { clearTimeout(again.due); again.due = setTimeout(() => { if (shown?.k === 1 && !near.classList.contains('passing') && !live.calm()) rehearse(shown.f); }, ms); }
   /**
    * Goes along the rule to somebody's neighbour, who comes running on all fours as whoever is up close runs off, both the same way. A reader who goes on meanwhile does not wait for that:
-   * the rest of the run goes by fast, and the next only slides in, as everybody does where one drawing takes too long for a run.
+   * the rest of the run goes by fast, and the next only slides in, as everybody does where a picture takes too long for a run.
    */
   async function pass(id) {
-    const { f: was, friend: old } = shown, f = crowd.find((f) => f.id === id), n = crowd.length, way = (f.i - was.i + n) % n > n / 2 ? -1 : 1, moves = !live.calm(), runs = moves && !hurried && old.took < HEAVY, gone = rig, focused = document.activeElement === rig;
-    hurried = false;
+    const { f: was, friend: old } = shown, f = crowd.find((f) => f.id === id), moves = !live.calm(), runs = moves && !hurried && painter.ready && painter.pace < HEAVY, gone = rig, focused = document.activeElement === rig;
+    hurried = false; drill++;
     rig = gone.cloneNode(false); rig.style.opacity = 0; gone.after(rig); gone.removeAttribute('tabindex'); gone.ariaHidden = true; near.classList.add('passing');
     const away = () => { old.leave(); gone.remove(); };
     if (!moves) away();
     flank(id); was.canvas.style.visibility = ''; stand(f); meet(f); zoom(1); called(id); live.tell(announcer, `${FRIENDS[id].name}, up close.`); if (focused) rig.focus({ preventScroll: true });
-    const { friend } = shown, here = rig;
+    const { friend } = shown, here = rig, { way, run, off, on } = course(was, f);
     if (moves) await painted();
     if (!runs) {
-      const far = way * Math.min(5.8 * shown.scale * size.L, innerWidth * 0.7), how = { duration: 380, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'backwards' };
+      const far = way * Math.min(5.8 * shown.scale * size.L, innerWidth * 0.7), how = { duration: 380, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'backwards' }; again(500);
       here.style.opacity = ''; fill(id); near.classList.remove('passing');
       if (moves) { gone.animate([{}, { transform: `translateX(${-far}px)`, opacity: 0 }], how).finished.then(away); here.animate([{ transform: `translateX(${far}px)`, opacity: 0 }, {}], how); card.animate([{ opacity: 0 }, {}], how); }
       return;
     }
-    const unit = () => close() / UNITS, [left, right] = [shown.to[0], innerWidth - shown.to[0]].map((px) => px / unit()), run = PF.motion.follow(was.id, id, { way: -way, out: way > 0 ? left : right, back: way > 0 ? right : left, holds: night.matches ? PF.lantern : null });
+    const unit = () => close() / UNITS;
     let clock = 0, last = performance.now(), quick = false;
-    const passes = (time) => { if (time > last) { quick ||= asked().at !== 'near' || asked().who !== id; clock += (Math.min(50, time - last) / 1000) * (quick ? 6 : 1); last = time; } return clock; };
+    const passes = (time) => { if (time > last) { quick ||= asked().at !== 'near' || asked().who !== id; clock += (Math.min(50, time - last) / 1000) * (quick ? 6 : 1); last = time; } return Math.round(clock / FRAME) * FRAME; };
     const put = (el, { x, up }) => { el.style.transform = x || up ? `translate(${(x * unit()).toFixed(2)}px, ${(-up * unit()).toFixed(2)}px)` : ''; };
     card.inert = true; const faded = later(160).then(() => fill(id));
     const clear = (t) => tall() || way > 0 || shown.to[0] + (run.off(t).x - 160) * unit() > Math.max(...[...card.querySelectorAll('h2, p, a, button')].map((el) => el.getBoundingClientRect().right)); // Nobody runs over the words.
-    old.play((time) => { const t = passes(time), actor = run.off(t); if (t > run.gone) { away(); return null; } put(gone, actor); return { ...actor, free: 1 - smooth(0, 0.2, t) }; });
+    old.play((time) => { const t = passes(time), actor = off(t); if (t > run.gone) { away(); return null; } return { ...actor, shown: () => put(gone, actor) }; });
     await Promise.all([faded, new Promise((done) => {
-      friend.play((time) => { const t = passes(time), actor = run.on(t); put(here, actor); here.style.opacity = ''; if (t > run.on.lands && (clear(t) || t > run.on.rests)) done(); return t < run.on.rests && { ...actor, free: smooth(0.15, 0.7, t - run.on.lands) }; });
+      let over = false; // They have come when they are seen to have.
+      friend.play((time) => { const t = passes(time), actor = on(t); over = t >= run.on.rests; return !over && { ...actor, shown: () => { put(here, actor); here.style.opacity = ''; if (over || (t > run.on.lands && clear(t))) done(); } }; });
     })]);
     near.classList.remove('passing'); card.inert = false; hurried = asked().who !== id;
+    again(300);
   }
   async function retreat() {
     if (!shown) return;
@@ -328,7 +355,7 @@
     near.classList.remove('there'); $('main', sheet).style.visibility = ''; friend.q = [1, 0, 0, 0]; friend.spin = [0, 0, 0]; friend.hi = null; friend.play(null); friend.trace(false); live.wake();
     await go(k, 0, 460 * Math.sqrt(k));
     sheet.classList.remove('zooming'); sheet.inert = false; sheet.style.transform = ''; for (const el of sheet.children) el.style.opacity = '';
-    f.canvas.style.visibility = ''; friend.leave(); near.hidden = true; root.classList.remove('held'); shown = null; document.title = "phy's fwiends"; canonical.remove();
+    f.canvas.style.visibility = ''; friend.leave(); painter.leave(); painter = null; near.hidden = true; root.classList.remove('held'); shown = null; document.title = "phy's fwiends"; canonical.remove();
     f.rig.focus({ preventScroll: true });
   }
   addEventListener('pointerup', () => { if (shown?.friend?.dragged) near.classList.add('handled'); });
@@ -336,6 +363,31 @@
   $('.link', card).onclick = (event) => { const link = event.currentTarget; if (!navigator.clipboard) return; event.preventDefault(); navigator.clipboard.writeText(link.href).then(() => { link.textContent = 'copied'; live.tell(announcer, 'copied'); setTimeout(() => { link.textContent = 'copy a link'; }, 2000); }, () => { location.href = link.href; }); };
   $('.sticker', card).onclick = () => PF.sticker(shown.friend);
   $('.back', near).onclick = () => home();
+
+  // ---- Everybody at once
+
+  let herd = null;
+  /** Whatever moves on the sheet comes to rest. */
+  async function hush() {
+    acts.clear(); for (const [k, string] of strings) { string.canvas.remove(); strings.delete(k); } for (const f of crowd) { f.hop = f.bob = f.squash = f.stage = 0; f.look = [0, 0]; f.shut = f.perks = false; want(f); } gazing = false; run();
+    while (queue.size) await later(20);
+  }
+  async function setOff() {
+    while (!alive) await later(50); // A window that changes meanwhile has them drawn again.
+    await hush();
+    root.classList.add('held'); sheet.inert = true; document.title = "on the run · phy's fwiends"; live.tell(announcer, 'everybody runs.');
+    const lie = () => { measure(); const { left, top } = sheet.getBoundingClientRect(), { L, margin, across } = size, bent = new DOMMatrix(getComputedStyle(sheet).transform).e; return { rule: L, margin, across, head: top + L, seats: crowd.map((f) => [left - bent + column(f.i), top + ground(f.i) * L - 0.5]) }; };
+    herd = new Herd({ sheet, crowd, lie, painter: painter ||= new PF.Painter(), dark: night.matches, calm: live.calm(), lamplight: /url\("(data:[^]*)"\)/.exec(token('--lamplight'))?.[1].replaceAll('\\"', '"'), back: home });
+    $('.back', herd.stage).focus({ preventScroll: true }); herd.begin();
+  }
+  async function comeHome() {
+    await herd.end(); herd = null; painter.leave(); painter = null;
+    root.classList.remove('held'); sheet.inert = false; document.title = "phy's fwiends"; resized(); $('h1 a', sheet).focus({ preventScroll: true });
+  }
+  { // Whoever points at the title has everybody prick up their ears, one after another.
+    const title = $('h1 a', sheet), all = () => { for (const f of crowd) setTimeout(perk, (f.i % size.across) * 45 + Math.floor(f.i / size.across) * 90, f); };
+    title.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') all(); }); title.addEventListener('focus', () => { if (title.matches(':focus-visible')) all(); });
+  }
 
   // ---- The sea
 
@@ -361,10 +413,10 @@
     for (const link of sheet.querySelectorAll('.claim a, footer a:not(.boat)')) for (const at of link.getClientRects()) { pen.strokeStyle = getComputedStyle(root).getPropertyValue('--ink-2'); pen.lineWidth = 1.2; pen.beginPath(); pen.moveTo(at.left, at.bottom - 0.4); pen.quadraticCurveTo((at.left + at.right) / 2, at.bottom - 1.4, at.right, at.bottom - 0.3); pen.stroke(); }
     const texts = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT), range = document.createRange();
     while (texts.nextNode()) {
-      const node = texts.currentNode, style = getComputedStyle(node.parentElement);
+      const node = texts.currentNode, title = node.parentElement.closest('h1'), style = getComputedStyle(title || node.parentElement);
       if (!node.data.trim() || node.parentElement.closest('script, svg')) continue;
       pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`; pen.fillStyle = style.color; pen.textBaseline = 'alphabetic';
-      if (node.parentElement.tagName === 'H1') { // The title leans, and has the grain of graphite.
+      if (title) { // The title leans, and has the grain of graphite.
         const box = grid.getBoundingClientRect(), m = pen.measureText(node.data), high = size.L * 2, top = sheet.getBoundingClientRect().top + parseFloat(style.top);
         pen.save(); pen.translate(box.left, top + high); pen.rotate(-Math.PI / 180); pen.filter = 'url(#graphite)'; pen.fillText(node.data, 0, -high / 2 + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2); pen.restore(); continue;
       }
@@ -388,8 +440,7 @@
     launched = document.activeElement;
     const { rig } = crowd.find((f) => f.id === id), out = () => { const at = rig.getBoundingClientRect(); return at.top < 0 || at.bottom > innerHeight; };
     if (out()) { rig.scrollIntoView({ block: 'center', behavior: live.calm() ? 'instant' : 'smooth' }); for (let n = 0; n < 24 && out(); n++) await later(50); await later(live.calm() ? 0 : 160); } // The sea begins where the boat is.
-    acts.clear(); for (const [k, string] of strings) { string.canvas.remove(); strings.delete(k); } for (const f of crowd) { f.hop = f.bob = f.squash = f.stage = 0; f.look = [0, 0]; f.shut = false; want(f); } gazing = false; run();
-    while (queue.size) await later(20);
+    await hush();
     ring.image = await ringed();
     root.classList.add('held');
     try { helm ||= new RS.Helm({ lie, sound, announcer, calm: live.calm(), back: home, home(ids) { keep(ids); leftSea(); } }); } catch (error) { console.warn(error); root.classList.remove('held'); const why = 'the sea needs WebGL 2, which this browser has not got.'; $('.claim', sheet).textContent = why; scrollTo(0, 0); live.tell(announcer, why); return false; }
@@ -411,18 +462,18 @@
   const now = { at: 'sheet', who: null };
   let turn = Promise.resolve(), mine = 0; // `mine` counts the steps that were taken from this page, and can be taken back.
   const named = (word = '') => crowd.find(({ id }) => [id, FRIENDS[id].name].some((name) => name.toLowerCase() === word.toLowerCase()))?.id; // As the address or as the sheet writes it.
-  const asked = () => { const [name, who] = decodeURIComponent(location.hash.slice(1)).split('='); return name === 'sea' ? { at: 'sea', who: named(who) || cast.host } : named(name) ? { at: 'near', who: named(name) } : { at: 'sheet', who: null }; };
+  const asked = () => { const [name, who] = decodeURIComponent(location.hash.slice(1)).split('='); return name === 'run' ? { at: 'run', who: null } : name === 'sea' ? { at: 'sea', who: named(who) || cast.host } : named(name) ? { at: 'near', who: named(name) } : { at: 'sheet', who: null }; };
   const route = () => { turn = turn.then(async () => {
     const to = asked();
     if (to.at === now.at && to.who === now.who) return;
     if (now.at === 'near' && to.at === 'near' && shown?.k === 1) { Object.assign(now, to); await pass(to.who); return; }
-    if (now.at === 'near') await retreat(); else if (now.at === 'sea') await ashore();
+    if (now.at === 'near') await retreat(); else if (now.at === 'sea') await ashore(); else if (now.at === 'run') await comeHome();
     Object.assign(now, { at: 'sheet', who: null });
-    if (to.at === 'near') { Object.assign(now, to); await approach(to.who); } else if (to.at === 'sea') { Object.assign(now, to); if (!await putOut(to.who)) { Object.assign(now, { at: 'sheet', who: null }); clean(); } }
+    if (to.at === 'near') { Object.assign(now, to); await approach(to.who); } else if (to.at === 'run') { Object.assign(now, to); await setOff(); } else if (to.at === 'sea') { Object.assign(now, to); if (!await putOut(to.who)) { Object.assign(now, { at: 'sheet', who: null }); clean(); } }
   }).catch((error) => console.error(error)); return turn; };
   const clean = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch { location.hash = 'sheet'; } };
-  /** Back to the sheet: by the way the reader came, or, if they came by a link, at once. */
-  function home() { if (mine > 0) { mine = 0; history.back(); } else { clean(); route(); } }
+  /** Back to the sheet: by the way the reader came, or, if they came by a link, at once; and not twice. */
+  function home() { if (asked().at === 'sheet') return; if (mine > 0) { mine = 0; history.back(); } else { clean(); route(); } }
   /** The voyage has ended on the sheet by itself. */
   function leftSea() { turn = turn.then(async () => { if (now.at !== 'sea') return; await ashore(); Object.assign(now, { at: 'sheet', who: null }); mine = 0; clean(); }); }
   document.addEventListener('click', (event) => { const link = event.target.closest?.('a[href^="#"]'); if (link && !event.defaultPrevented) { if (now.at !== 'sheet') { event.preventDefault(); try { history.replaceState(null, '', link.getAttribute('href')); route(); } catch { location.hash = link.getAttribute('href'); } } else mine = 1; sound.wake(); } });
@@ -431,14 +482,15 @@
 
   function resized() {
     if (document.querySelector('.voyage.shown')) return;
-    if (shown?.friend) { const { k } = shown; stand(shown.f); zoom(k); } else measure();
+    if (herd) { herd.layout(); return; }
+    if (shown?.friend) { const { k } = shown; stand(shown.f); zoom(k); again(300); } else measure();
     if (Math.abs(size.drawn - size.L) > 0.2) { clearTimeout(resized.due); resized.due = setTimeout(draw, 160); }
   }
-  addEventListener('resize', resized); night.addEventListener('change', () => { draw(); turn = turn.then(() => { if (shown?.friend) { shown.friend.leave(); meet(shown.f); } }); }); // Whoever is running gets there first.
+  addEventListener('resize', resized); night.addEventListener('change', () => { if (now.at === 'run') home(); draw(); turn = turn.then(() => { if (shown?.friend) { shown.friend.leave(); meet(shown.f); again(300); } }); }); // Whoever is running gets there first.
   document.addEventListener('visibilitychange', () => sound.hush(document.hidden));
 
   measure();
   const drawn = draw(), begun = drawn.then(() => { if (now.at === 'sheet') { about = performance.now(); blinks ||= setTimeout(blink, 4200); return wave(); } }).then(() => later(250)).then(grained);
   route();
-  globalThis.Sheet = { crowd, size, strings, now, sound, drawn, begun, pluck, wave, lie, get helm() { return helm; }, get shown() { return shown; }, get busy() { return Boolean(frame); } };
+  globalThis.Sheet = { crowd, size, strings, now, sound, drawn, begun, pluck, wave, lie, get helm() { return helm; }, get shown() { return shown; }, get herd() { return herd; }, get busy() { return Boolean(frame); } };
 })();

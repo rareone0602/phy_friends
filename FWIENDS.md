@@ -29,15 +29,16 @@ is the source of truth for each friend's name, species, credit, order and
 consent; Claude stands last, so new fwiends go before it, and any change of
 order is checked at every width.
 
-- **The sheet:** everybody sits on a rule of one page of paper, in the cast's order.
-  It comes alive in one wave of raised paws, and then only blinks. Whoever is up
-  close is alone: on the way to a neighbour the one runs off on all fours and the
-  other comes running after, both the same way and a place apart. At sea they
-  keep their rows and columns, so nobody's way crosses anybody's. A name leads
-  to the friend up close, and the handle under it to the owner. Nobody is carried
-  or touched, and neighbours, who may be strangers, keep their 40 units
-  throughout. Each has an address to be sent by, whose preview shows them alone,
-  with their owner's credit.
+- **The sheet:** everybody sits on a rule of one page of paper, in the cast's
+  order. It comes alive in one wave of raised paws, and then only blinks.
+  Whoever is up close is alone: on the way to a neighbour the one runs off on
+  all fours and the other comes running after, both the same way and a place
+  apart. At sea, and when all of them run at once, they keep their rows and
+  columns, so nobody's way crosses anybody's. A name leads to the friend up
+  close, and the handle under it to the owner. Nobody is carried or touched, and
+  neighbours, who may be strangers, keep their 40 units throughout. Each has an
+  address to be sent by, whose preview shows them alone, with their owner's
+  credit.
 
 ## drawing a friend
 

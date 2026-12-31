@@ -1,21 +1,6 @@
 /* Every script of the pages in one file, so that a phone asks once: python3 tools/render.py bundle writes it, and nobody edits it.
    The sources, with their comments, and the licence (AGPL-3.0-only): https://github.com/rareone0602/phy_friends */
 
-// lib/style/site/graphite.js
-(function () {
-  'use strict';
-  const FILTER = '<svg class="graphite-filter" width="0" height="0" aria-hidden="true">' +
-    '<filter id="graphite" x="-2%" y="-20%" width="104%" height="140%">' +
-    '<feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/>' +
-    '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 2.1" result="grain"/>' +
-    '<feComposite in="SourceGraphic" in2="grain" operator="in" result="g"/>' +
-    '<feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="1" seed="2" result="w"/>' +
-    '<feDisplacementMap in="g" in2="w" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>' +
-    '</filter></svg>';
-  if (document.getElementById('graphite')) return;
-  (document.body || document.documentElement).insertAdjacentHTML('afterbegin', FILTER);
-})();
-
 // lib/fwiends/src/color.js
 (function (PF) {
   'use strict';
@@ -2289,7 +2274,7 @@
 
   const inPencil = (filter, inner) => `<g class="pf-slant" transform="rotate(${SLANT})"><g filter="url(#${filter})"><g class="pf-back" transform="rotate(${-SLANT})" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round">${inner}</g></g></g>`;
 
-  const VIEW = { sit: [-152, -172, 304, 312], stand: [-152, -172, 304, 366], run: [-204, -194, 408, 346] }; // Whoever runs is longer.
+  const VIEW = { sit: [-152, -172, 304, 312], stand: [-152, -172, 304, 366], run: [-204, -194, 408, 346], bound: [-184, -199, 322, 346] }; // Whoever runs is longer, and a bound to the right has less in front of it.
 
   const REACH = 225;
   const boxOf = ([x, y, w, h]) => [-x - w / 2 - REACH, PF.PIVOTS.MIDDLE[1] - y - h / 2 - REACH, 2 * REACH, 2 * REACH];
@@ -2811,7 +2796,7 @@
     return {
       fours: 1, yaw, crouch: -height(p, beat), lean: { yaw: 2.5 * wave(p, 0.1), pitch: rock, roll: 1.5 * wave(p, 0.9) * way }, arch, head: { yaw: -FACE * way, pitch: -0.72 * rock - 0.75 * arch },
       ears: { L: [7 + 7 * loose, 16 + 11 * wave(p, 0.5)], R: [7 + 7 * wave(p, 0.65), 16 + 11 * wave(p, 0.53)] }, // What is loose comes after.
-      tail: { floor: 0, roll: 12 * wave(p, 0.4), yaw: 5 * wave(p, 0.2), wave: 9, phase: gone }, legs, paws,
+      tail: { floor: 0, roll: 12 * wave(p, 0.4), yaw: 5 * wave(p, 0.2), wave: 9, phase: p }, legs, paws,
     };
   }
 
@@ -2852,7 +2837,7 @@
       const free = Math.max(1 - smooth(-READY, -0.07, s), smooth(0.2, 0.42, sat)), mouth = smooth(-0.07, 0, s) * (1 - smooth(0.13, 0.2, sat)), paw = clamp(smooth(0.02, 0.13, sat) + 1 - smooth(0, 0.08, s), 0, 1);
       if (paw) pose.arms = { L: { to: mix3(TO_MOUTH, holds.arm.to, free), k: paw } };
       return { ...place, pose: layer(pose, act(t)), holds: { ...holds, on: ['friend', 'handL', 'mouth', mouth], pose: { roll: way * (9 * k * wave(g, 0.35) - 0.35 * flop) } } };
-    }, { at, lands, rests: lands + SETTLES, stride });
+    }, { at, lands, rests: lands + SETTLES, stride, long });
   }
 
   const APART = 371; // Units between two that run one after the other: as far as they sit apart on the sheet.
@@ -2862,7 +2847,23 @@
     return { off, on, gone: at + ((out + WIDE) / STRIDE + 0.2) * BEAT };
   }
 
-  Object.assign(PF.motion, { bound, run, follow });
+  const STEPS = 18; // Drawings of a bound that is drawn once and shown again and again: one to every other frame of a film.
+  const RISES = [-0.02, 0.045, 0.09, 0.135], LANDS = [-0.135, -0.09, -0.045, 0.03, 0.09, 0.16, 0.26, 0.4, 0.6]; // Seconds from setting off, and from landing.
+  function drawings(id, { holds = null, act } = {}) {
+    const go = run(id, { to: (4 + 1 - OFF) * STRIDE, holds, act }), at = (t) => ({ t, ...go(t) });
+    return { rises: RISES.map(at), bound: Array.from({ length: STEPS }, (_, i) => at(go.long + (1 + i / STEPS) * BEAT)), lands: LANDS.map((t) => ({ ...at(go.lands + t), t })), long: go.long };
+  }
+
+  const ROOM = { left: 177, right: 131, top: 195, ground: 133, under: 15 }; // Units that anybody takes who runs to the right: about their middle, over it and down to the ground, and under that.
+  const DRIFT = 12; // Units by which each of many gains on the others, and falls back.
+  function formation({ across, count, wide, deep, head = 0, rule }) {
+    const rows = Math.ceil(count / across), loose = across < 5, pitch = loose ? 354 : 376, columns = across - 1 + (loose ? 0.5 : 0), sides = ROOM.left + ROOM.right + 2 * DRIFT + 8, ends = ROOM.top + ROOM.ground + ROOM.under;
+    const unit = Math.min(wide / (columns * APART + sides), (deep - head) / ((rows - 1) * pitch + ends)), spread = (room, least, most) => clamp(room, least, most);
+    const apart = spread((wide / unit - sides) / columns, APART, 520), down = Math.round(spread(((deep - head) / unit - ends) / (rows - 1), pitch, 512) * unit), left = (wide - (columns * apart + sides) * unit) / 2 + (ROOM.left + DRIFT + 4) * unit, first = head + (deep - head - (rows - 1) * down - ends * unit) / 2 + (ROOM.top + ROOM.ground) * unit;
+    return { unit, rule: down / Math.max(1, Math.round(down / rule)), places: Array.from({ length: count }, (_, i) => { const row = Math.floor(i / across); return [left + ((i % across) + (loose && row % 2 ? 0.5 : 0)) * apart * unit, Math.round(first) + row * down]; }) };
+  }
+
+  Object.assign(PF.motion, { bound, run, follow, drawings, formation, PACE: { BEAT, STRIDE, STEPS, OFF, DRIFT } });
 })(globalThis.PhyFriends);
 
 // lib/fwiends/src/scene.js
@@ -3054,7 +3055,34 @@
   const { grain } = PF.paint, VIEW = [-200, -245, 400, 400]; // Room for paws thrown up, for antlers and for a lantern.
   const CUT = 3; // Units of paper round a drawing on a dark sheet.
 
-  const matrix = (by) => new DOMMatrix(by.replace(/translate\(([^ )]+) ([^)]+)\)/g, 'translate($1px, $2px)').replace(/(scale|matrix)\(([^)]*)\)/g, (_, name, list) => `${name}(${list.trim().split(/[ ,]+/).join(', ')})`));
+  const matrix = (by) => { const [x, y, across = 1, down = across] = by.match(/-?[\d.]+/g).map(Number); return new DOMMatrix([across, 0, 0, down, x, y]); };
+  function shaped(id, pose, holds = null) {
+    const figure = PF.figure(id, pose), cuts = new Map(), items = holds ? PF.order.among(figure, [PF.holding({ friend: id, pose }, figure, holds, holds.friend)]) : figure.items;
+    const shape = (d, by) => { const path = new Path2D(d); if (!by) return path; const moved = new Path2D(); moved.addPath(path, matrix(by)); return moved; };
+    const { hop = 0, squash = 0 } = pose, wide = PF.specOf(id).kind === 'block' ? 0 : squash; // A block squashes itself.
+    return { hop, wide: 1 + wide * 0.5, tall: 1 - wide, ground: figure.ground, shapes: items.map(({ d, by, clip, fill, line, width = 1.1 }) => {
+      if (clip && !cuts.has(clip)) cuts.set(clip, shape(clip, by));
+      return { path: shape(d, by), cut: clip && cuts.get(clip), fill, line: line || fill, width };
+    }) };
+  }
+  function sketch(pen, { hop, wide, tall, ground, shapes }, { view = VIEW, scale: k, dark = false, grain: laid = null }) {
+    const { canvas } = pen;
+    pen.setTransform(1, 0, 0, 1, 0, 0);
+    pen.clearRect(0, 0, canvas.width, canvas.height);
+    pen.lineJoin = pen.lineCap = 'round';
+    pen.setTransform(k * wide, 0, 0, k * tall, -view[0] * k, (-view[1] - hop) * k + ground * k * (1 - tall));
+    if (dark) { pen.strokeStyle = PF.PAPER; for (const { path, cut, width } of shapes) if (!cut) { pen.lineWidth = width + 2 * CUT; pen.stroke(path); } }
+    for (const { path, cut, fill, line, width } of shapes) {
+      if (cut) { pen.save(); pen.clip(cut); }
+      if (fill) { pen.fillStyle = fill; pen.fill(path); }
+      pen.strokeStyle = line; pen.lineWidth = width; pen.stroke(path);
+      if (cut) pen.restore();
+    }
+    pen.setTransform(1, 0, 0, 1, 0, 0);
+    pen.globalCompositeOperation = 'source-atop';
+    if (laid) pen.drawImage(laid, 0, 0);
+    pen.globalCompositeOperation = 'source-over';
+  }
 
   class Sprite {
     constructor(canvas, id, { unit, dots = Math.min(2, globalThis.devicePixelRatio || 1), dark = false, holds = null }) {
@@ -3072,358 +3100,120 @@
     }
     show(canvas) { const { pen } = this; pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, canvas.width, canvas.height); pen.drawImage(canvas, 0, 0); }
 
-    draw(pose) {
-      const { pen, canvas: { width: side }, scale: k, id, holds } = this, { hop = 0, squash = 0 } = pose, figure = PF.figure(id, pose), cuts = new Map();
-      const items = holds ? PF.order.among(figure, [PF.holding({ friend: id, pose }, figure, holds, holds.friend)]) : figure.items;
-      const shape = (d, by) => { const path = new Path2D(d); if (!by) return path; const moved = new Path2D(); moved.addPath(path, matrix(by)); return moved; };
-      const block = PF.specOf(id).kind === 'block', [wide, tall] = block ? [k, k] : [k * (1 + squash * 0.5), k * (1 - squash)];
-      pen.setTransform(1, 0, 0, 1, 0, 0);
-      pen.clearRect(0, 0, side, side);
-      pen.lineJoin = pen.lineCap = 'round';
-      pen.setTransform(wide, 0, 0, tall, -VIEW[0] * k, (-VIEW[1] - hop) * k + figure.ground * (k - tall));
-      const paths = items.map(({ d, by }) => shape(d, by));
-      if (this.dark) { pen.strokeStyle = PF.PAPER; items.forEach(({ clip, width = 1.1 }, i) => { if (!clip) { pen.lineWidth = width + 2 * CUT; pen.stroke(paths[i]); } }); }
-      for (const [i, { by, clip, fill, line, width = 1.1 }] of items.entries()) {
-        const path = paths[i];
-        if (clip) { pen.save(); if (!cuts.has(clip)) cuts.set(clip, shape(clip, by)); pen.clip(cuts.get(clip)); }
-        if (fill) { pen.fillStyle = fill; pen.fill(path); }
-        pen.strokeStyle = line || fill; pen.lineWidth = width; pen.stroke(path);
-        if (clip) pen.restore();
-      }
-      pen.setTransform(1, 0, 0, 1, 0, 0);
-      pen.globalCompositeOperation = 'source-atop';
-      if (this.grain) pen.drawImage(this.grain, 0, 0);
-      pen.globalCompositeOperation = 'source-over';
-    }
+    draw(pose) { sketch(this.pen, shaped(this.id, pose, this.holds), this); }
   }
   Sprite.VIEW = VIEW;
-  PF.Sprite = Sprite;
+  Object.assign(PF, { Sprite, shaped, sketch });
 })(globalThis.PhyFriends);
 
-// lib/fwiends/src/live.js
+// lib/fwiends/src/painter.js
 (function (PF) {
   'use strict';
-  const { RAD, clamp, mix, smooth, quat, unturn } = PF.space, { blend, during, layer, whip } = PF.motion;
-  const residents = new Set();
-  const asked = matchMedia('(prefers-reduced-motion: reduce)'), calm = () => asked.matches;
-  const HI = { hop: 1300, twirl: 1500, shy: 2100, laptop: 3600 }; // Milliseconds each takes,
-  const SAYS = { hop: ['hops', 'smiles'], twirl: ['twirls', 'smiles'], shy: ['goes shy', 'goes shy'], laptop: ['gets out its laptop and types', 'winks'] }; // and how it is told, moving and still.
-  const RUN = 4500; // Milliseconds within which another hi counts as the same run.
-  const DIZZY = { after: 600, lasts: 2100 }; // Degrees turned by hand, and milliseconds.
-  const STROKE = { from: 190, to: 340, fades: 750 }; // Units rubbed over the head, more than going by it once covers, and the milliseconds in which they are forgotten.
-  const RUB = 700; // Milliseconds within which a finger put down on the head turns back, if it is there to stroke.
-  const DOZE = { after: 90000, spread: 45000, falls: 4200, perks: 1000 }; // Milliseconds left alone, up to how many more, nodding off, and waking.
-  const NOD = PF.motion.track([0, 0], [0.3, 0.62], [0.4, 0.12], [0.55, 0.18], [1, 1]); // How far its head has sunk on the way: it catches itself once.
-  const STILL = [1, 0, 0, 0];
-  const REACH = 460; // Pixels from which a friend notices the pointer.
-  const STEADY = { yaw: 0.15, pitch: 0.15, x: 0.01, y: 0.01 }; // What is less than this from where it looks already, it does not turn to: degrees, and shares of the way its eyes go.
-  const STEP = 15; // Degrees that an arrow key turns it.
-  const BUDGET = 7; // Milliseconds of a frame for drawing those the reader does not have in hand.
+  const MOST = 4; // Workers.
+  const FINE = 7; // Milliseconds from one picture to the next, above which they are drawn with half as many dots across.
+  const BUDGET = 7; // Milliseconds of a frame for drawing, where the page does it itself.
+  const partOf = (id, pose, holds) => id + PF.paint.keyOf([pose, holds]);
+  const sized = ({ view, scale }) => [view[2], view[3]].map((v) => Math.round(v * scale));
 
-  class Resident {
-    constructor(host, id, { reach = REACH, announcer = null, view, keeps = 0, holds = null } = {}) {
-      Object.assign(this, { host, id, reach, announcer, keeps, holds, plays: null, took: 0, let: -1e9, ends: new AbortController() }); // `let` is when it was let go of.
-      this.hellos = ['hop', 'twirl', PF.specs[id].kind === 'block' ? 'laptop' : 'shy'];
-      this.drawing = new PF.Drawing(host, id, { view, holds });
-      this.drawing.svg.style.willChange = 'transform'; // A layer of its own: when one friend moves, only that one is rastered again.
-      this.house = PF.specs[id].kind !== 'block';
-      this.goal = { yaw: 0, pitch: 0, x: 0, y: 0, smile: 0, warm: 0, side: 0 }; // Where it looks, how it smiles, and a hand on its head: how much of one, and on which side.
-      this.now = { ...this.goal };
-      this.q = STILL; this.spin = [0, 0, 0]; this.turned = 0; // Turned by hand: how, how fast (degrees a millisecond) and how far in all.
-      this.nextBlink = performance.now() + 1500 + Math.random() * 6000;
-      this.hi = null; this.count = 0; this.lastHi = -1e9;
-      this.rubbed = 0; this.left = performance.now(); this.lag = Math.random() * DOZE.spread; this.dozes = null; this.woke = -1e9; this.sunk = 0; // Left alone since, asleep since, awake since, and how far its head has sunk.
-      this.listen();
-      this.pose = {}; this.drawn = 0; this.seen = true;
-      sight.observe(host);
-      residents.add(this);
-      this.paint();
-    }
-
-    get inHand() { return this.plays || this.held || this.q !== STILL || Boolean(this.hi); }
-    waited(time) { return this.inHand ? Infinity : time - this.drawn; }
-    get due() { return this.q === STILL ? this.nextBlink : Math.min(this.nextBlink, this.let + this.keeps); }
-
-    leave() { this.ends.abort(); residents.delete(this); sight.unobserve(this.host); this.breathing?.cancel(); this.host.innerHTML = ''; }
-
-    listen() {
-      const { host, ends: { signal } } = this;
-      host.addEventListener('click', () => { if (performance.now() - (this.dragged || -1e9) > 80) this.greet(); }, { signal });
-      host.addEventListener('keydown', (e) => {
-        const way = { ArrowLeft: [-STEP, 0], ArrowRight: [STEP, 0], ArrowUp: [0, -STEP], ArrowDown: [0, STEP] }[e.key];
-        if (way && this.keeps && !calm()) { this.stir(); this.spin = [0, 0, 0]; this.q = quat.dragged(this.q, ...way); this.let = performance.now(); wake(); } else if (e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault();
-        if (!way && !e.repeat) this.greet();
-      }, { signal });
-      this.handle();
-    }
-
-    handle() {
-      const { host, ends: { signal } } = this;
-      let from = null;
-      host.style.touchAction = 'pan-y'; // A finger that moves across turns the friend, and one that moves down scrolls the page, unless the page itself is held still.
-      host.addEventListener('pointerdown', (e) => { if (!e.button) from = { x: e.clientX, y: e.clientY, time: e.timeStamp, id: e.pointerId, way: [0, 0], rubs: e.pointerType === 'touch' && this.house && this.over(e.clientX, e.clientY) ? e.timeStamp + RUB : 0 }; }, { signal });
-      addEventListener('pointermove', (e) => {
-        if (from?.id !== e.pointerId) return;
-        if (this.rubs) { this.feel(e.clientX, e.clientY); wake(); return; }
-        if (calm()) return;
-        const dx = e.clientX - from.x, dy = e.clientY - from.y, far = Math.hypot(dx, dy) * 0.9;
-        if (!this.held && far < 6) return;
-        if (e.timeStamp < from.rubs && dx * from.way[0] + dy * from.way[1] < -4) { this.held = false; this.rubs = true; this.let = -1e9; this.spin = [0, 0, 0]; this.rubbed = STROKE.from; return; }
-        this.held = true;
-        this.stir();
-        const axis = [-dy, dx, 0], dt = Math.max(8, e.timeStamp - from.time);
-        if (far) this.q = quat.dragged(this.q, dx, dy, 0.9);
-        this.spin = this.spin.map((v, i) => mix(v, (axis[i] * 0.9) / dt, 0.5));
-        this.turned += far;
-        from = { ...from, x: e.clientX, y: e.clientY, time: e.timeStamp, way: [dx, dy] };
-        wake();
-      }, { passive: true, signal });
-      const drop = (e) => {
-        if (from?.id !== e.pointerId) return;
-        if (this.held || this.rubs) this.dragged = performance.now();
-        if (this.held) { this.let = this.dragged; if (this.turned > DIZZY.after) { this.reels = this.dragged; this.let = -1e9; } } // Dizzy, it comes round at once.
-        from = this.hand = null; this.held = this.rubs = false; this.turned = 0; this.goal.side = 0;
-        wake();
-      };
-      addEventListener('pointerup', drop, { signal });
-      addEventListener('pointercancel', drop, { signal });
-    }
-
-    attend(element) {
-      const start = () => { this.stir(); this.look(...middle(element.getBoundingClientRect(), 0.5), 1); this.goal.smile = PF.specs[this.id].kind === 'block' ? 0 : 1; this.fond = element; wake(); };
-      const stop = () => { if (this.fond !== element) return; this.fond = null; this.rest(); wake(); };
-      const until = { signal: this.ends.signal };
-      element.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') start(); }, until);
-      element.addEventListener('pointerleave', stop, until);
-      element.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) start(); }, until);
-      element.addEventListener('focusout', stop, until);
-    }
-
-    rest() { if (!this.fond) for (const k of Object.keys(this.goal)) this.goal[k] = 0; }
-
-    play(act) { this.plays = act; this.drawing.holds = this.holds; wake(); }
-
-    trace(on) { this.drawing.trace(on); this.key = null; wake(); }
-
-    greet() {
-      const now = performance.now();
-      if (this.hi && now - this.hi.at < 260) return;
-      this.let = -1e9; // It comes round to answer.
-      this.count = now - this.lastHi < RUN ? (this.count % 3) + 1 : 1;
-      this.lastHi = now;
-      this.stir();
-      this.hi = { at: now, kind: this.hellos[this.count - 1] };
-      if (this.announcer) tell(this.announcer, `${PF.cast.friends[this.id].name} ${SAYS[this.hi.kind][calm() ? 1 : 0]}.`);
-      wake();
-    }
-
-    stir() {
-      this.left = performance.now();
-      if (this.dozes === null) return;
-      this.dozes = null; this.woke = this.left; this.nextBlink = this.left + 600;
-      this.breathing?.cancel(); this.breathing = null;
-      wake();
-    }
-
-    feel(x, y) {
-      const box = this.host.getBoundingClientRect(), [cx, cy] = middle(box, 0.45);
-      if (Math.hypot(x - cx, y - cy) < this.reach) this.stir();
-      const was = this.hand;
-      this.hand = null;
-      if (this.held || x < box.left || x > box.right || y > box.bottom || y < box.top - box.height) return; // A friend that leaps is above its place.
-      this.hand = this.over(x, y);
-      if (!this.hand) return;
-      const [u, v] = this.hand;
-      if (was) this.rubbed = Math.min(STROKE.to * 1.3, this.rubbed + Math.hypot(u - was[0], v - was[1]) * (this.rubs ? 2 : 1)); // A finger goes over less of it than a pointer does.
-      this.goal.side = u / 90;
-    }
-
-    over(x, y) {
-      const { view, at: { head, crown }, svg } = this.drawing, on = svg.getBoundingClientRect(), unit = on.width / view[2];
-      const [u, v] = [(x - on.left) / unit + view[0] - head[0], (y - on.top) / unit + view[1] - head[1]];
-      return Math.abs(u) > 90 || v > 8 || v < crown[1] - head[1] - 45 ? null : [u, v];
-    }
-
-    look(x, y, all = 0) {
-      const [cx, cy] = middle(this.host.getBoundingClientRect(), 0.45), dx = x - cx, dy = y - cy;
-      const heed = Math.max(all, 1 - smooth(this.reach * 0.6, this.reach, Math.hypot(dx, dy)));
-      this.aim({
-        yaw: clamp(dx / 7, -26, 26) * heed, pitch: clamp(-dy / 14, -10, 10) * heed,
-        x: clamp(dx / 120, -1, 1) * heed, y: clamp(dy / 120, -1, 1) * heed,
-      });
-    }
-
-    aim(goal) { if (!this.fond && Object.keys(STEADY).some((k) => Math.abs(goal[k] - this.goal[k]) >= STEADY[k])) Object.assign(this.goal, goal); }
-
-    step(time, dt) {
-      const { now, goal } = this, still = calm();
-      let moving = false;
-      this.rubbed *= Math.exp(-dt / STROKE.fades);
-      goal.warm = smooth(STROKE.from, STROKE.to, this.rubbed);
-      for (const k of Object.keys(goal)) {
-        const want = still && (k === 'yaw' || k === 'pitch') ? 0 : goal[k];
-        now[k] = Math.abs(want - now[k]) < 0.01 ? want : mix(now[k], want, 1 - Math.exp(-dt / (k === 'x' || k === 'y' ? 60 : k === 'warm' ? 220 : 130))); // The eyes go first, then the head.
-        if (now[k] !== want) moving = true;
-      }
-      let blink = 0;
-      if (time > this.nextBlink) {
-        const t = (time - this.nextBlink) / 170;
-        if (t < 1) blink = Math.sin(t * Math.PI);
-        else this.nextBlink = time + 2600 + Math.random() * 5200;
-        moving = true;
-      }
-      if (this.turning(dt)) moving = true;
-      if (!this.house || still) this.stir();
-      if (this.drowse(time, dt)) moving = true;
-      const perk = during(time - this.woke, 60, DOZE.perks, 200);
-      let pose = { ...this.loose(), head: { yaw: now.yaw, pitch: now.pitch - 5 * this.sunk }, look: [now.x, now.y], blink: Math.round(blink * 20) / 20 };
-      if (now.warm > 0.02 && !still) { // The head leans into the hand, the ear under it gives and the other perks up, and the tail waves.
-        const k = now.warm, sway = 4 * Math.sin(time / 230), lean = now.side * k, ear = (side) => [k * (sway * side + 12 * Math.max(0, now.side * side) - 3), 0];
-        pose = layer(pose, { head: { yaw: 5 * lean, roll: 6 * lean + 0.4 * k * sway }, tail: { wave: 10 * k, phase: time / 1150 } });
-        pose.ears = { L: ear(1), R: ear(-1) };
-        moving = true;
-      }
-      if (this.drawing.holds?.arm) pose.arms = { L: this.drawing.holds.arm };
-      const felt = [['pleased', now.smile * (1 - now.warm)], ['warm', now.warm], ['sleepy', this.sunk], ['curious', perk]].filter(([, k]) => k > 0.02);
-      if (felt.length) Object.assign(pose, { feel: felt, mark: { k: 0 } });
-      const reeling = (time - this.reels) / DIZZY.lasts;
-      if (reeling < 1) {
-        const k = smooth(0, 0.1, reeling) * (1 - smooth(0.8, 1, reeling)), w = reeling * 13;
-        Object.assign(pose, { feel: 'dizzy', strength: k, mark: {}, lean: { roll: 6 * k * Math.sin(w) } });
-        pose.head = { yaw: 12 * k * Math.cos(w), roll: 12 * k * Math.sin(w) };
-        moving = true;
-      } else if (this.hi) {
-        const t = (time - this.hi.at) / HI[this.hi.kind];
-        if (t >= 1) this.hi = null; else Object.assign(pose, { mark: {} }, greeting(this.hi.kind, t, still));
-        const proud = this.hi?.kind === 'twirl' && this.house && !still ? smooth(0.7, 0.78, t) : 0; // Of a turn, once it has landed.
-        if (proud) pose.feel = [['happy', pose.strength * (1 - proud)], ['proud', pose.strength * proud]];
-        moving = true;
-      }
-      const does = this.plays?.(time);
-      if (does) {
-        pose = { ...blend(does.pose, pose, does.free || 0), blink: pose.blink }; moving = true;
-        if (does.holds) this.drawing.holds = does.holds;
-      } else if (this.plays) { this.plays = null; this.drawing.holds = this.holds; }
-      this.pose = pose;
-      return moving;
-    }
-
-    drowse(time, dt) {
-      if (this.dozes === null) {
-        this.sunk = this.sunk > 0.02 ? this.sunk * Math.exp(-dt / 60) : 0;
-        const busy = this.fond || this.held || this.hi || this.q !== STILL || this.now.warm;
-        if (!busy && time > this.nextBlink && time - this.left > DOZE.after + this.lag) this.dozes = time;
-        return time - this.woke < DOZE.perks;
-      }
-      const t = (time - this.dozes) / DOZE.falls;
-      this.sunk = NOD(t);
-      this.nextBlink = Infinity;
-      if (t < 1) return true;
-      this.breathing ||= this.drawing.svg.animate({ scale: ['1 1', '1.004 1.016'] }, { duration: 2100, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
-      return false;
-    }
-
-    turning(dt) {
-      if (this.held) { this.spin = this.spin.map((v) => v * Math.exp(-dt / 90)); return true; }
-      if (this.q === STILL) return false;
-      const speed = Math.hypot(...this.spin);
-      if (speed > 1e-4) this.q = quat.mul(quat.about(this.spin, speed * dt), this.q);
-      this.spin = this.spin.map((v) => v * Math.exp(-dt / 320));
-      if (performance.now() - this.let < this.keeps) return speed > 1e-3;
-      this.q = quat.slerp(this.q, STILL, 1 - Math.exp((-dt / 200) * (1 - smooth(0.1, 0.8, speed))));
-      if (speed < 0.01 && Math.hypot(...quat.log(this.q)) < 0.3) { this.q = STILL; this.spin = [0, 0, 0]; }
-      return true;
-    }
-
-    loose() {
-      if (this.q === STILL) return {};
-      const spin = unturn(quat.rows(this.q), this.spin).map((v) => v * 1000 * RAD);
-      const { ears, tail } = PF.motion.trail([0, 0, 0], spin), whips = 16 * Math.tanh(Math.hypot(...spin) / 5);
-      return { q: this.q, ears, tail: { ...tail, wave: whips, phase: performance.now() / 600 } };
-    }
-
-    paint() {
-      const key = JSON.stringify(this.pose, (_, v) => (typeof v === 'number' ? Math.round(v * 20) / 20 : v));
-      if (key !== this.key) { this.key = key; this.drawn = performance.now(); this.drawing.draw(this.pose); this.took = mix(this.took || performance.now() - this.drawn, performance.now() - this.drawn, 0.3); }
-    }
-  }
-
-  const sight = new IntersectionObserver((entries) => {
-    for (const { target, isIntersecting } of entries) for (const r of residents) if (r.host === target) { r.seen = isIntersecting; r.stir(); }
-    wake();
-  }, { rootMargin: '80px' });
-
-  const middle = (box, down) => [box.left + box.width / 2, box.top + box.height * down];
-  function tell(region, words) {
-    region.textContent = '';
-    setTimeout(() => { region.textContent = words; }, 60);
-  }
-
-  function greeting(kind, t, still = false) {
-    const strength = smooth(0, 0.12, t) * (1 - smooth(0.86, 1, t));
-    const leap = (from, to, height) => height * Math.sin(clamp((t - from) / (to - from), 0, 1) * Math.PI);
-    if (kind === 'shy') {
-      const away = still ? 0 : -44 * smooth(0, 0.2, t) * (1 - smooth(0.8, 1, t));
-      return { feel: 'shy', strength, yaw: away, look: [t > 0.45 && t < 0.75 ? 1 : -0.6, 0] };
-    }
-    if (kind === 'laptop') { // It winks, hops round to sit side-on, types, folds the laptop away and hops back.
-      if (still) return { wink: during(t, 0, 0.4, 0.05), look: [0, 0] };
-      const types = during(t, 0.32, 0.76, 0.02), beat = Math.sin(t * 95);
-      return {
-        wink: during(t, 0.01, 0.13, 0.03), yaw: 62 * (smooth(0.14, 0.24, t) - smooth(0.86, 0.96, t)), hop: leap(0.14, 0.24, 18) + leap(0.86, 0.96, 18),
-        laptop: smooth(0.2, 0.32, t) * (1 - smooth(0.76, 0.86, t)), look: [0, 0.9 * during(t, 0.24, 0.84, 0.04)],
-        arms: { L: 16 * types * beat, R: -16 * types * beat }, squash: 0.012 * types * Math.abs(beat),
-      };
-    }
-    const feel = { feel: 'happy', strength, look: [0, 0] };
-    if (still) return feel;
-    const twirls = kind === 'twirl', lands = twirls ? 0.68 : 0.48;
-    const jump = clamp((t - 0.08) / (lands - 0.08), 0, 1), hop = Math.sin(jump * Math.PI) * (twirls ? 30 : 20);
-    const land = jump === 1 ? Math.max(0, 1 - (t - lands) / 0.14) : 0;
-    return {
-      ...feel, tail: { ...whip(((t - 0.12) * HI[kind]) / 1000, { fades: HI[kind] / 2600 }), floor: hop }, hop, squash: 0.05 * Math.sin(clamp(land, 0, 1) * Math.PI) + 0.05 * Math.sin(clamp(t / 0.08, 0, 1) * Math.PI),
-      ...(twirls && { yaw: 360 * smooth(0, 1, jump) }),
+  if (!globalThis.document) { // This is a worker.
+    const grains = {}, known = new Map(); let canvas = null;
+    globalThis.onmessage = ({ data: { n, key, grain, forget, part, id, pose, as } }) => {
+      if (grain) { grains[key] = grain; return; }
+      if (forget) { known.clear(); return; }
+      if (!as.scale) { known.set(part, PF.shaped(id, pose, as.holds)); postMessage({ n }); return; }
+      const from = performance.now(), [width, height] = sized(as);
+      if (canvas?.width !== width || canvas.height !== height) canvas = new OffscreenCanvas(width, height);
+      PF.sketch(canvas.getContext('2d'), known.get(part) || PF.shaped(id, pose, as.holds), { ...as, grain: grains[key] });
+      const picture = canvas.transferToImageBitmap();
+      postMessage({ n, picture, took: performance.now() - from }, [picture]);
     };
+    return;
   }
 
-  let frame = 0, timer = 0, last = 0, slow = false, heard = false;
-  function wake() {
-    clearTimeout(timer);
-    if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
-  }
-  function tick(time) {
-    const dt = Math.min(60, Math.max(1, time - last));
-    last = time;
-    frame = 0;
-    let moving = false;
-    const seen = [...residents].filter((r) => r.seen || r.plays); // Whoever comes running is out of sight at first.
-    for (const r of seen) if (r.step(time, dt)) moving = true;
-    const from = performance.now(), budget = slow ? 0 : BUDGET;
-    for (const r of seen.slice().sort((a, b) => b.waited(from) - a.waited(from) || 0)) {
-      if (!r.inHand && performance.now() - from >= budget) { moving = true; break; }
-      r.paint();
+  const here = document.currentScript?.src, SOURCE = /bundle\.js/.test(here) ? here : null;
+
+  class Painter {
+    constructor(source = SOURCE) {
+      Object.assign(this, { hands: [], jobs: [], drills: [], given: new Map(), grains: {}, parts: new Map(), n: 0, took: 0, dots: Math.min(2, devicePixelRatio || 1), spare: [], ready: false, left: false }); // `took` is how many milliseconds a picture takes of late, `dots` how many of its pixels go to one of the page, across, and `ready` whether everybody has painted one.
+      const count = source && globalThis.OffscreenCanvas ? Math.max(1, Math.min(MOST, (navigator.hardwareConcurrency || 2) - 1)) : 0;
+      try { for (let i = 0; i < count; i++) this.hire(new Worker(source)); } catch { /* The page does it itself. */ }
     }
-    slow = !slow && performance.now() - from > 2 * BUDGET;
-    if (moving) frame = requestAnimationFrame(tick);
-    else if (seen.some((r) => r.dozes === null)) timer = setTimeout(wake, Math.max(30, Math.min(...seen.map((r) => r.due)) - performance.now()));
+
+    hire(worker) {
+      const hand = { worker, has: new Set(), at: 0 }; // The grains it has been sent, and how many jobs it is at.
+      this.hands.push(hand);
+      worker.onmessage = ({ data: { n, picture, took } }) => {
+        const { job } = this.given.get(n); this.given.delete(n); hand.at--;
+        if (picture) { this.timed(took); job.done(picture); }
+        this.next();
+      };
+      worker.onerror = (event) => { // Whoever cannot do it leaves its jobs to the others.
+        event.preventDefault(); if (!this.hands.includes(hand)) return;
+        worker.terminate(); this.hands.splice(this.hands.indexOf(hand), 1);
+        for (const [n, { job, hand: by }] of this.given) if (by === hand) { this.given.delete(n); if (job.done) this.jobs.unshift(job); }
+        for (const [part, by] of this.parts) if (by === hand) this.parts.delete(part);
+        this.next();
+      };
+    }
+
+    timed(took) { this.took = this.took ? this.took * 0.8 + took * 0.2 : took; }
+    get pace() { return this.took / Math.max(1, this.hands.length); }
+
+    async paint(id, pose, { view, scale, dark = false, holds = null }) {
+      const as = { view, scale, dark, holds }, [w, h] = sized(as), key = `${scale.toFixed(4)} ${w} ${h}`, grain = await (this.grains[key] ||= PF.paint.grain(scale, [-w / 2, -h / 2, w, h]).then((canvas) => createImageBitmap(canvas)));
+      return new Promise((done) => { if (!this.left) this.jobs.push({ id, pose, as, key, grain, done }); this.next(); });
+    }
+
+    rehearse(id, poses) {
+      for (const [pose, holds] of poses) { const part = partOf(id, pose, holds); if (this.hands.length && !this.parts.has(part)) { this.parts.set(part, null); this.drills.push({ id, pose, as: { holds }, part }); } }
+      this.next();
+    }
+    forget() { this.drills = []; this.parts.clear(); for (const { worker } of this.hands) worker.postMessage({ forget: true }); }
+
+    next() {
+      const least = () => this.hands.reduce((a, b) => (b.at < a.at ? b : a));
+      while (this.jobs.length && this.hands.length) {
+        const job = this.jobs[0], { id, pose, as, key, grain } = job, part = this.parts.size ? partOf(id, pose, as.holds) : null, hand = this.parts.get(part) || least(), n = this.n + 1;
+        if (hand.at > 1) return; // One in hand, and one that waits for it.
+        this.jobs.shift(); this.n = n; hand.at++; this.given.set(n, { job, hand });
+        if (!hand.has.has(key)) { hand.has.add(key); hand.worker.postMessage({ key, grain }); }
+        hand.worker.postMessage({ n, key, part, id, pose, as });
+      }
+      while (this.drills.length && this.hands.length) {
+        const hand = least(); if (hand.at) return;
+        const job = this.drills.shift(), n = ++this.n;
+        hand.at++; this.given.set(n, { job, hand }); this.parts.set(job.part, hand);
+        hand.worker.postMessage({ n, ...job });
+      }
+      if (this.jobs.length) this.due ||= requestAnimationFrame(() => { this.due = 0; this.draw(); });
+    }
+
+    draw() {
+      const until = performance.now() + BUDGET;
+      while (this.jobs.length && performance.now() < until) {
+        const { id, pose, as, grain, done } = this.jobs.shift(), from = performance.now(), canvas = this.spare.pop() || Object.assign(document.createElement('canvas'), { close: () => this.spare.push(canvas) }), [width, height] = sized(as);
+        if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+        PF.sketch(canvas.getContext('2d'), PF.shaped(id, pose, as.holds), { ...as, grain });
+        this.timed(performance.now() - from); done(canvas);
+      }
+      this.next();
+    }
+
+    async warm(id, as) {
+      const round = () => Promise.all(Array.from({ length: Math.max(1, this.hands.length) }, async (_, i) => (await this.paint(id, PF.motion.bound(i / 8), as())).close()));
+      await round(); this.took = 0; await round();
+      if (this.pace > FINE && this.dots > 1) { this.dots = 1; await round(); }
+      this.ready = true;
+    }
+
+    leave() {
+      this.left = true; for (const { worker } of this.hands) worker.terminate();
+      for (const grain of Object.values(this.grains)) grain.then((picture) => picture.close(), () => {}); for (const canvas of this.spare) canvas.width = 0;
+      this.hands = []; this.jobs = []; this.drills = []; this.given.clear(); this.parts.clear(); this.spare = [];
+    }
   }
 
-  PF.live = function live(host, id, options) {
-    if (!heard) {
-      heard = true;
-      addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') { if (![...residents].some((r) => r.held)) for (const r of residents) { r.look(e.clientX, e.clientY); if (r.house && r.seen) r.feel(e.clientX, e.clientY); } wake(); } }, { passive: true });
-      document.documentElement.addEventListener('pointerleave', () => { for (const r of residents) r.rest(); wake(); });
-      const resheet = () => residents.forEach((r) => r.drawing.sheet());
-      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', resheet);
-      addEventListener('resize', resheet);
-    }
-    const resident = new Resident(host, id, options);
-    wake();
-    return resident;
-  };
-
-  Object.assign(PF.live, { greeting, HI, DOZE, calm, wake, tell });
+  PF.Painter = Painter;
 })(globalThis.PhyFriends);
 
 // lib/fwiends/src/wave.js
@@ -5117,6 +4907,385 @@ PhyFriends.define('claude', {
   });
 })(globalThis.PhyFriends);
 
+if (globalThis.document) {
+
+// lib/style/site/graphite.js
+(function () {
+  'use strict';
+  const FILTER = '<svg class="graphite-filter" width="0" height="0" aria-hidden="true">' +
+    '<filter id="graphite" x="-2%" y="-20%" width="104%" height="140%">' +
+    '<feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/>' +
+    '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.4 2.1" result="grain"/>' +
+    '<feComposite in="SourceGraphic" in2="grain" operator="in" result="g"/>' +
+    '<feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="1" seed="2" result="w"/>' +
+    '<feDisplacementMap in="g" in2="w" scale="1.5" xChannelSelector="R" yChannelSelector="G"/>' +
+    '</filter></svg>';
+  if (document.getElementById('graphite')) return;
+  (document.body || document.documentElement).insertAdjacentHTML('afterbegin', FILTER);
+})();
+
+// lib/fwiends/src/live.js
+(function (PF) {
+  'use strict';
+  const { RAD, clamp, mix, smooth, quat, unturn } = PF.space, { blend, during, layer, whip } = PF.motion;
+  const residents = new Set();
+  const asked = matchMedia('(prefers-reduced-motion: reduce)'), calm = () => asked.matches;
+  const HI = { hop: 1300, twirl: 1500, shy: 2100, laptop: 3600 }; // Milliseconds each takes,
+  const SAYS = { hop: ['hops', 'smiles'], twirl: ['twirls', 'smiles'], shy: ['goes shy', 'goes shy'], laptop: ['gets out its laptop and types', 'winks'] }; // and how it is told, moving and still.
+  const RUN = 4500; // Milliseconds within which another hi counts as the same run.
+  const DIZZY = { after: 600, lasts: 2100 }; // Degrees turned by hand, and milliseconds.
+  const STROKE = { from: 190, to: 340, fades: 750 }; // Units rubbed over the head, more than going by it once covers, and the milliseconds in which they are forgotten.
+  const RUB = 700; // Milliseconds within which a finger put down on the head turns back, if it is there to stroke.
+  const DOZE = { after: 90000, spread: 45000, falls: 4200, perks: 1000 }; // Milliseconds left alone, up to how many more, nodding off, and waking.
+  const NOD = PF.motion.track([0, 0], [0.3, 0.62], [0.4, 0.12], [0.55, 0.18], [1, 1]); // How far its head has sunk on the way: it catches itself once.
+  const STILL = [1, 0, 0, 0];
+  const REACH = 460; // Pixels from which a friend notices the pointer.
+  const STEADY = { yaw: 0.15, pitch: 0.15, x: 0.01, y: 0.01 }; // What is less than this from where it looks already, it does not turn to: degrees, and shares of the way its eyes go.
+  const STEP = 15; // Degrees that an arrow key turns it.
+  const BUDGET = 7; // Milliseconds of a frame for drawing those the reader does not have in hand.
+  const AHEAD = [40, 120], MOST = 4, APART = 12; // Milliseconds by which pictures are asked for before they are due, how many at a time, and how long one is after the last.
+
+  const played = ({ pose: does, free = 0 }, pose) => ({ ...blend(does, pose, free), blink: pose.blink });
+  const idle = (holds) => ({ head: { yaw: 0, pitch: 0 }, look: [0, 0], blink: 0, ...(holds?.arm ? { arms: { L: holds.arm } } : {}) });
+
+  class Resident {
+    constructor(host, id, { reach = REACH, announcer = null, view, keeps = 0, holds = null, painter = null } = {}) {
+      Object.assign(this, { host, id, reach, announcer, keeps, holds, painter, reel: null, plays: null, took: 0, let: -1e9, ends: new AbortController() }); // `let` is when it was let go of.
+      this.hellos = ['hop', 'twirl', PF.specs[id].kind === 'block' ? 'laptop' : 'shy'];
+      this.drawing = new PF.Drawing(host, id, { view, holds });
+      this.drawing.svg.style.willChange = 'transform'; // A layer of its own: when one friend moves, only that one is rastered again.
+      this.house = PF.specs[id].kind !== 'block';
+      this.goal = { yaw: 0, pitch: 0, x: 0, y: 0, smile: 0, warm: 0, side: 0 }; // Where it looks, how it smiles, and a hand on its head: how much of one, and on which side.
+      this.now = { ...this.goal };
+      this.q = STILL; this.spin = [0, 0, 0]; this.turned = 0; // Turned by hand: how, how fast (degrees a millisecond) and how far in all.
+      this.nextBlink = performance.now() + 1500 + Math.random() * 6000;
+      this.hi = null; this.count = 0; this.lastHi = -1e9;
+      this.rubbed = 0; this.left = performance.now(); this.lag = Math.random() * DOZE.spread; this.dozes = null; this.woke = -1e9; this.sunk = 0; // Left alone since, asleep since, awake since, and how far its head has sunk.
+      this.listen();
+      this.pose = {}; this.drawn = 0; this.seen = true;
+      sight.observe(host);
+      residents.add(this);
+      this.paint();
+    }
+
+    get inHand() { return this.plays || this.reel || this.held || this.q !== STILL || Boolean(this.hi); }
+    waited(time) { return this.inHand ? Infinity : time - this.drawn; }
+    get due() { return this.q === STILL ? this.nextBlink : Math.min(this.nextBlink, this.let + this.keeps); }
+
+    leave() { this.ends.abort(); residents.delete(this); this.reel?.pictures.forEach(({ picture }) => picture.close()); this.reel = null; sight.unobserve(this.host); this.breathing?.cancel(); this.host.innerHTML = ''; }
+
+    listen() {
+      const { host, ends: { signal } } = this;
+      host.addEventListener('click', () => { if (performance.now() - (this.dragged || -1e9) > 80) this.greet(); }, { signal });
+      host.addEventListener('keydown', (e) => {
+        const way = { ArrowLeft: [-STEP, 0], ArrowRight: [STEP, 0], ArrowUp: [0, -STEP], ArrowDown: [0, STEP] }[e.key];
+        if (way && this.keeps && !calm()) { this.stir(); this.spin = [0, 0, 0]; this.q = quat.dragged(this.q, ...way); this.let = performance.now(); wake(); } else if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        if (!way && !e.repeat) this.greet();
+      }, { signal });
+      this.handle();
+    }
+
+    handle() {
+      const { host, ends: { signal } } = this;
+      let from = null;
+      host.style.touchAction = 'pan-y'; // A finger that moves across turns the friend, and one that moves down scrolls the page, unless the page itself is held still.
+      host.addEventListener('pointerdown', (e) => { if (!e.button) from = { x: e.clientX, y: e.clientY, time: e.timeStamp, id: e.pointerId, way: [0, 0], rubs: e.pointerType === 'touch' && this.house && this.over(e.clientX, e.clientY) ? e.timeStamp + RUB : 0 }; }, { signal });
+      addEventListener('pointermove', (e) => {
+        if (from?.id !== e.pointerId) return;
+        if (this.rubs) { this.feel(e.clientX, e.clientY); wake(); return; }
+        if (calm()) return;
+        const dx = e.clientX - from.x, dy = e.clientY - from.y, far = Math.hypot(dx, dy) * 0.9;
+        if (!this.held && far < 6) return;
+        if (e.timeStamp < from.rubs && dx * from.way[0] + dy * from.way[1] < -4) { this.held = false; this.rubs = true; this.let = -1e9; this.spin = [0, 0, 0]; this.rubbed = STROKE.from; return; }
+        this.held = true;
+        this.stir();
+        const axis = [-dy, dx, 0], dt = Math.max(8, e.timeStamp - from.time);
+        if (far) this.q = quat.dragged(this.q, dx, dy, 0.9);
+        this.spin = this.spin.map((v, i) => mix(v, (axis[i] * 0.9) / dt, 0.5));
+        this.turned += far;
+        from = { ...from, x: e.clientX, y: e.clientY, time: e.timeStamp, way: [dx, dy] };
+        wake();
+      }, { passive: true, signal });
+      const drop = (e) => {
+        if (from?.id !== e.pointerId) return;
+        if (this.held || this.rubs) this.dragged = performance.now();
+        if (this.held) { this.let = this.dragged; if (this.turned > DIZZY.after) { this.reels = this.dragged; this.let = -1e9; } } // Dizzy, it comes round at once.
+        from = this.hand = null; this.held = this.rubs = false; this.turned = 0; this.goal.side = 0;
+        wake();
+      };
+      addEventListener('pointerup', drop, { signal });
+      addEventListener('pointercancel', drop, { signal });
+    }
+
+    attend(element) {
+      const start = () => { this.stir(); this.look(...middle(element.getBoundingClientRect(), 0.5), 1); this.goal.smile = PF.specs[this.id].kind === 'block' ? 0 : 1; this.fond = element; wake(); };
+      const stop = () => { if (this.fond !== element) return; this.fond = null; this.rest(); wake(); };
+      const until = { signal: this.ends.signal };
+      element.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') start(); }, until);
+      element.addEventListener('pointerleave', stop, until);
+      element.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) start(); }, until);
+      element.addEventListener('focusout', stop, until);
+    }
+
+    rest() { if (!this.fond) for (const k of Object.keys(this.goal)) this.goal[k] = 0; }
+
+    play(act) {
+      this.plays = act; this.drawing.holds = this.holds;
+      if (act && this.painter) { this.reel?.pictures.forEach(({ picture }) => picture.close()); this.reel = { ahead: clamp(2 * this.painter.took, ...AHEAD), canvas: this.reel?.canvas || null, pictures: [], asked: 0, last: -1e9, at: -1e9 }; }
+      wake();
+    }
+
+    framed() { const { svg, view, holds } = this.drawing; return { view, scale: Math.round(svg.clientWidth * this.painter.dots) / view[2], dark: matchMedia('(prefers-color-scheme: dark)').matches, holds }; }
+
+    film(time, does) {
+      const { reel, drawing: { svg }, painter, id, host } = this, due = time + reel.ahead; if (does) reel.does = does;
+      if (does && reel.asked < MOST && due - reel.last >= APART) {
+        reel.asked++; reel.last = due;
+        painter.paint(id, this.pose, this.framed()).then((picture) => {
+          reel.asked--;
+          if (this.reel !== reel || due < reel.at) { picture.close(); return; }
+          reel.pictures.push({ due, picture, shown: does.shown }); reel.pictures.sort((a, b) => a.due - b.due); wake();
+        }, () => { reel.asked--; });
+      }
+      let next = null;
+      while (reel.pictures[0]?.due <= time + 4) { next?.picture.close(); next = reel.pictures.shift(); }
+      if (next) {
+        const { picture } = next, { width, height } = picture, canvas = (reel.canvas ||= host.appendChild(Object.assign(document.createElement('canvas'), { ariaHidden: true })));
+        if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+        const pen = canvas.getContext('2d'); pen.clearRect(0, 0, width, height); pen.drawImage(picture, 0, 0); picture.close();
+        svg.style.visibility = 'hidden'; reel.at = next.due; next.shown?.();
+      }
+      if (this.plays || reel.asked || reel.pictures.length) return;
+      this.reel = null; this.key = null; this.paint(); reel.canvas?.remove(); svg.style.visibility = ''; reel.does?.shown?.(); // The last of them may have come too late to be seen, and that is where the friend is now.
+    }
+
+    trace(on) { this.drawing.trace(on); this.key = null; wake(); }
+
+    greet() {
+      const now = performance.now();
+      if (this.hi && now - this.hi.at < 260) return;
+      this.let = -1e9; // It comes round to answer.
+      this.count = now - this.lastHi < RUN ? (this.count % 3) + 1 : 1;
+      this.lastHi = now;
+      this.stir();
+      this.hi = { at: now, kind: this.hellos[this.count - 1] };
+      if (this.announcer) tell(this.announcer, `${PF.cast.friends[this.id].name} ${SAYS[this.hi.kind][calm() ? 1 : 0]}.`);
+      wake();
+    }
+
+    stir() {
+      this.left = performance.now();
+      if (this.dozes === null) return;
+      this.dozes = null; this.woke = this.left; this.nextBlink = this.left + 600;
+      this.breathing?.cancel(); this.breathing = null;
+      wake();
+    }
+
+    feel(x, y) {
+      const box = this.host.getBoundingClientRect(), [cx, cy] = middle(box, 0.45);
+      if (Math.hypot(x - cx, y - cy) < this.reach) this.stir();
+      const was = this.hand;
+      this.hand = null;
+      if (this.held || x < box.left || x > box.right || y > box.bottom || y < box.top - box.height) return; // A friend that leaps is above its place.
+      this.hand = this.over(x, y);
+      if (!this.hand) return;
+      const [u, v] = this.hand;
+      if (was) this.rubbed = Math.min(STROKE.to * 1.3, this.rubbed + Math.hypot(u - was[0], v - was[1]) * (this.rubs ? 2 : 1)); // A finger goes over less of it than a pointer does.
+      this.goal.side = u / 90;
+    }
+
+    over(x, y) {
+      const { view, at: { head, crown }, svg } = this.drawing, on = svg.getBoundingClientRect(), unit = on.width / view[2];
+      const [u, v] = [(x - on.left) / unit + view[0] - head[0], (y - on.top) / unit + view[1] - head[1]];
+      return Math.abs(u) > 90 || v > 8 || v < crown[1] - head[1] - 45 ? null : [u, v];
+    }
+
+    look(x, y, all = 0) {
+      const [cx, cy] = middle(this.host.getBoundingClientRect(), 0.45), dx = x - cx, dy = y - cy;
+      const heed = Math.max(all, 1 - smooth(this.reach * 0.6, this.reach, Math.hypot(dx, dy)));
+      this.aim({
+        yaw: clamp(dx / 7, -26, 26) * heed, pitch: clamp(-dy / 14, -10, 10) * heed,
+        x: clamp(dx / 120, -1, 1) * heed, y: clamp(dy / 120, -1, 1) * heed,
+      });
+    }
+
+    aim(goal) { if (!this.fond && Object.keys(STEADY).some((k) => Math.abs(goal[k] - this.goal[k]) >= STEADY[k])) Object.assign(this.goal, goal); }
+
+    step(time, dt) {
+      const { now, goal } = this, still = calm();
+      let moving = false;
+      this.rubbed *= Math.exp(-dt / STROKE.fades);
+      goal.warm = smooth(STROKE.from, STROKE.to, this.rubbed);
+      for (const k of Object.keys(goal)) {
+        const want = still && (k === 'yaw' || k === 'pitch') ? 0 : goal[k];
+        now[k] = Math.abs(want - now[k]) < 0.01 ? want : mix(now[k], want, 1 - Math.exp(-dt / (k === 'x' || k === 'y' ? 60 : k === 'warm' ? 220 : 130))); // The eyes go first, then the head.
+        if (now[k] !== want) moving = true;
+      }
+      let blink = 0;
+      if (time > this.nextBlink) {
+        const t = (time - this.nextBlink) / 170;
+        if (t < 1) blink = Math.sin(t * Math.PI);
+        else this.nextBlink = time + 2600 + Math.random() * 5200;
+        moving = true;
+      }
+      if (this.turning(dt)) moving = true;
+      if (!this.house || still) this.stir();
+      if (this.drowse(time, dt)) moving = true;
+      const perk = during(time - this.woke, 60, DOZE.perks, 200);
+      let pose = { ...this.loose(), head: { yaw: now.yaw, pitch: now.pitch - 5 * this.sunk }, look: [now.x, now.y], blink: Math.round(blink * 20) / 20 };
+      if (now.warm > 0.02 && !still) { // The head leans into the hand, the ear under it gives and the other perks up, and the tail waves.
+        const k = now.warm, sway = 4 * Math.sin(time / 230), lean = now.side * k, ear = (side) => [k * (sway * side + 12 * Math.max(0, now.side * side) - 3), 0];
+        pose = layer(pose, { head: { yaw: 5 * lean, roll: 6 * lean + 0.4 * k * sway }, tail: { wave: 10 * k, phase: time / 1150 } });
+        pose.ears = { L: ear(1), R: ear(-1) };
+        moving = true;
+      }
+      if (this.drawing.holds?.arm) pose.arms = { L: this.drawing.holds.arm };
+      const felt = [['pleased', now.smile * (1 - now.warm)], ['warm', now.warm], ['sleepy', this.sunk], ['curious', perk]].filter(([, k]) => k > 0.02);
+      if (felt.length) Object.assign(pose, { feel: felt, mark: { k: 0 } });
+      const reeling = (time - this.reels) / DIZZY.lasts;
+      if (reeling < 1) {
+        const k = smooth(0, 0.1, reeling) * (1 - smooth(0.8, 1, reeling)), w = reeling * 13;
+        Object.assign(pose, { feel: 'dizzy', strength: k, mark: {}, lean: { roll: 6 * k * Math.sin(w) } });
+        pose.head = { yaw: 12 * k * Math.cos(w), roll: 12 * k * Math.sin(w) };
+        moving = true;
+      } else if (this.hi) {
+        const t = (time - this.hi.at) / HI[this.hi.kind];
+        if (t >= 1) this.hi = null; else Object.assign(pose, { mark: {} }, greeting(this.hi.kind, t, still));
+        const proud = this.hi?.kind === 'twirl' && this.house && !still ? smooth(0.7, 0.78, t) : 0; // Of a turn, once it has landed.
+        if (proud) pose.feel = [['happy', pose.strength * (1 - proud)], ['proud', pose.strength * proud]];
+        moving = true;
+      }
+      const does = this.plays?.(time + (this.reel?.ahead ?? 0));
+      if (does) {
+        pose = played(does, pose); moving = true;
+        if (does.holds) this.drawing.holds = does.holds;
+      } else if (this.plays) { this.plays = null; this.drawing.holds = this.holds; }
+      this.pose = pose;
+      this.does = does;
+      if (this.reel) moving = true;
+      return moving;
+    }
+
+    drowse(time, dt) {
+      if (this.dozes === null) {
+        this.sunk = this.sunk > 0.02 ? this.sunk * Math.exp(-dt / 60) : 0;
+        const busy = this.fond || this.held || this.hi || this.q !== STILL || this.now.warm;
+        if (!busy && time > this.nextBlink && time - this.left > DOZE.after + this.lag) this.dozes = time;
+        return time - this.woke < DOZE.perks;
+      }
+      const t = (time - this.dozes) / DOZE.falls;
+      this.sunk = NOD(t);
+      this.nextBlink = Infinity;
+      if (t < 1) return true;
+      this.breathing ||= this.drawing.svg.animate({ scale: ['1 1', '1.004 1.016'] }, { duration: 2100, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+      return false;
+    }
+
+    turning(dt) {
+      if (this.held) { this.spin = this.spin.map((v) => v * Math.exp(-dt / 90)); return true; }
+      if (this.q === STILL) return false;
+      const speed = Math.hypot(...this.spin);
+      if (speed > 1e-4) this.q = quat.mul(quat.about(this.spin, speed * dt), this.q);
+      this.spin = this.spin.map((v) => v * Math.exp(-dt / 320));
+      if (performance.now() - this.let < this.keeps) return speed > 1e-3;
+      this.q = quat.slerp(this.q, STILL, 1 - Math.exp((-dt / 200) * (1 - smooth(0.1, 0.8, speed))));
+      if (speed < 0.01 && Math.hypot(...quat.log(this.q)) < 0.3) { this.q = STILL; this.spin = [0, 0, 0]; }
+      return true;
+    }
+
+    loose() {
+      if (this.q === STILL) return {};
+      const spin = unturn(quat.rows(this.q), this.spin).map((v) => v * 1000 * RAD);
+      const { ears, tail } = PF.motion.trail([0, 0, 0], spin), whips = 16 * Math.tanh(Math.hypot(...spin) / 5);
+      return { q: this.q, ears, tail: { ...tail, wave: whips, phase: performance.now() / 600 } };
+    }
+
+    paint(time) {
+      if (this.reel) { this.film(time, this.does); return; }
+      const key = JSON.stringify(this.pose, (_, v) => (typeof v === 'number' ? Math.round(v * 20) / 20 : v));
+      if (key !== this.key) { this.key = key; this.drawn = performance.now(); this.drawing.draw(this.pose); this.took = mix(this.took || performance.now() - this.drawn, performance.now() - this.drawn, 0.3); }
+      this.does?.shown?.();
+    }
+  }
+
+  const sight = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) for (const r of residents) if (r.host === target) { r.seen = isIntersecting; r.stir(); }
+    wake();
+  }, { rootMargin: '80px' });
+
+  const middle = (box, down) => [box.left + box.width / 2, box.top + box.height * down];
+  function tell(region, words) {
+    region.textContent = '';
+    setTimeout(() => { region.textContent = words; }, 60);
+  }
+
+  function greeting(kind, t, still = false) {
+    const strength = smooth(0, 0.12, t) * (1 - smooth(0.86, 1, t));
+    const leap = (from, to, height) => height * Math.sin(clamp((t - from) / (to - from), 0, 1) * Math.PI);
+    if (kind === 'shy') {
+      const away = still ? 0 : -44 * smooth(0, 0.2, t) * (1 - smooth(0.8, 1, t));
+      return { feel: 'shy', strength, yaw: away, look: [t > 0.45 && t < 0.75 ? 1 : -0.6, 0] };
+    }
+    if (kind === 'laptop') { // It winks, hops round to sit side-on, types, folds the laptop away and hops back.
+      if (still) return { wink: during(t, 0, 0.4, 0.05), look: [0, 0] };
+      const types = during(t, 0.32, 0.76, 0.02), beat = Math.sin(t * 95);
+      return {
+        wink: during(t, 0.01, 0.13, 0.03), yaw: 62 * (smooth(0.14, 0.24, t) - smooth(0.86, 0.96, t)), hop: leap(0.14, 0.24, 18) + leap(0.86, 0.96, 18),
+        laptop: smooth(0.2, 0.32, t) * (1 - smooth(0.76, 0.86, t)), look: [0, 0.9 * during(t, 0.24, 0.84, 0.04)],
+        arms: { L: 16 * types * beat, R: -16 * types * beat }, squash: 0.012 * types * Math.abs(beat),
+      };
+    }
+    const feel = { feel: 'happy', strength, look: [0, 0] };
+    if (still) return feel;
+    const twirls = kind === 'twirl', lands = twirls ? 0.68 : 0.48;
+    const jump = clamp((t - 0.08) / (lands - 0.08), 0, 1), hop = Math.sin(jump * Math.PI) * (twirls ? 30 : 20);
+    const land = jump === 1 ? Math.max(0, 1 - (t - lands) / 0.14) : 0;
+    return {
+      ...feel, tail: { ...whip(((t - 0.12) * HI[kind]) / 1000, { fades: HI[kind] / 2600 }), floor: hop }, hop, squash: 0.05 * Math.sin(clamp(land, 0, 1) * Math.PI) + 0.05 * Math.sin(clamp(t / 0.08, 0, 1) * Math.PI),
+      ...(twirls && { yaw: 360 * smooth(0, 1, jump) }),
+    };
+  }
+
+  let frame = 0, timer = 0, last = 0, slow = false, heard = false;
+  function wake() {
+    clearTimeout(timer);
+    if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
+  }
+  function tick(time) {
+    const dt = Math.min(60, Math.max(1, time - last));
+    last = time;
+    frame = 0;
+    let moving = false;
+    const seen = [...residents].filter((r) => r.seen || r.plays || r.reel); // Whoever comes running is out of sight at first.
+    for (const r of seen) if (r.step(time, dt)) moving = true;
+    const from = performance.now(), budget = slow ? 0 : BUDGET;
+    for (const r of seen.slice().sort((a, b) => b.waited(from) - a.waited(from) || 0)) {
+      if (!r.inHand && performance.now() - from >= budget) { moving = true; break; }
+      r.paint(time);
+    }
+    slow = !slow && performance.now() - from > 2 * BUDGET;
+    if (moving) frame = requestAnimationFrame(tick);
+    else if (seen.some((r) => r.dozes === null)) timer = setTimeout(wake, Math.max(30, Math.min(...seen.map((r) => r.due)) - performance.now()));
+  }
+
+  PF.live = function live(host, id, options) {
+    if (!heard) {
+      heard = true;
+      addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') { if (![...residents].some((r) => r.held)) for (const r of residents) { r.look(e.clientX, e.clientY); if (r.house && r.seen) r.feel(e.clientX, e.clientY); } wake(); } }, { passive: true });
+      document.documentElement.addEventListener('pointerleave', () => { for (const r of residents) r.rest(); wake(); });
+      const resheet = () => residents.forEach((r) => r.drawing.sheet());
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', resheet);
+      addEventListener('resize', resheet);
+    }
+    const resident = new Resident(host, id, options);
+    wake();
+    return resident;
+  };
+
+  Object.assign(PF.live, { played, idle, greeting, HI, DOZE, calm, wake, tell });
+})(globalThis.PhyFriends);
+
 // pieces/ruled_sea/gl.js
 (function (RS) {
   'use strict';
@@ -6682,6 +6851,161 @@ PhyFriends.define('claude', {
   };
 })();
 
+// pieces/herd.js
+(function () {
+  'use strict';
+  const PF = globalThis.PhyFriends, { clamp, mix, smooth } = PF.space, { PACE, drawings, formation } = PF.motion;
+  const LAMP = [-174, -117, 383, 287]; // Where the light of a lantern lies, about whoever has it.
+  const FINEST = 0.8; // Pixels to a unit, at the most, of what is only seen in motion.
+  const GATHERS = 0.9, SPEEDS = 0.7, RETURNS = 1.3; // Seconds in which they close up, in which the paper comes up to speed, and in which the sheet comes round.
+  const HEAD = 46; // Pixels at the top for the way back.
+  const chance = (i, n) => { const v = Math.sin((i + 1) * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
+
+  class Herd {
+    constructor({ sheet, crowd, lie, painter, dark, calm, lamplight, back }) {
+      Object.assign(this, { sheet, lie, painter, dark, calm, back, lamplight, clock: 0, last: 0, off: null, home: null, gone: 0, over: false, waiting: [], allowed: 4, pictures: [] });
+      this.dots = Math.min(2, devicePixelRatio || 1);
+      this.runners = crowd.map(({ id, canvas, block }, i) => ({ id, i, block, seat: canvas, foot: PF.specOf(id).ground ?? PF.GROUND.sit, late: 0.24 * chance(i, 1), rate: 1 + 0.05 * (chance(i, 2) - 0.5), sway: [4 + 3 * chance(i, 3), chance(i, 4)], phase: 0, ready: null }));
+      this.paper = document.body.appendChild(Object.assign(document.createElement('section'), { className: 'herd', ariaHidden: true, innerHTML: '<div class="ground"></div>' + '<div class="leaf"><b></b></div>'.repeat(3) }));
+      this.stage = document.body.appendChild(Object.assign(document.createElement('section'), { className: 'runners', ariaLabel: 'everybody, on the run', innerHTML: '<canvas aria-hidden="true"></canvas><button type="button" class="back">phy\'s fwiends</button>' }));
+      this.leaves = [...this.paper.querySelectorAll('.leaf')]; this.canvas = this.stage.firstElementChild; this.pen = this.canvas.getContext('2d');
+      this.stage.onclick = () => back();
+      this.layout();
+    }
+
+    layout() {
+      const { runners, canvas, dots } = this, lie = (this.sheets = this.lie()), [wide, deep] = [innerWidth, innerHeight], unit = lie.rule / 64, ys = lie.seats.map(([, y]) => y);
+      const all = Math.min(...ys) > 200 * unit + 8 && Math.max(...ys) < deep - 8;
+      this.form = all ? { unit, rule: lie.rule, places: lie.seats } : formation({ across: lie.across, count: runners.length, wide, deep, head: HEAD, rule: lie.rule });
+      Object.assign(this, { wide, deep, unit, moves: !all });
+      Object.assign(canvas, { width: Math.round(wide * dots), height: Math.round(deep * dots) });
+      this.speed = (this.form.unit * PACE.STRIDE) / PACE.BEAT; // Pixels of paper a second.
+      this.paper.style.setProperty('--margin-at', `${lie.margin}px`);
+      if (this.calm && this.off !== null) { this.gone = wide; this.draw(); }
+    }
+
+    made(runner, shots, view, unit) {
+      const scale = Math.round(view[2] * unit) / view[2];
+      return Promise.all(shots.map(async ({ t, pose, up, holds }) => {
+        await new Promise((turn) => { this.waiting.push(turn); });
+        const picture = await this.painter.paint(runner.id, pose, { view, scale, dark: this.dark, holds });
+        if (this.over) picture.close(); else this.pictures.push(picture);
+        return { t, up, view, picture };
+      }));
+    }
+
+    async begin() {
+      const { runners, dots, dark, form } = this, act = (runner) => (runner.block && dark ? (t) => ({ laptop: Math.max(1 - smooth(-0.13, -0.03, t), 0) }) : undefined), fine = Math.min(this.painter.dots, dots);
+      this.draw(); document.documentElement.classList.add('running'); this.run();
+      if (dark) this.lamp = await this.light(); if (this.over) return;
+      for (const runner of runners) runner.shots = drawings(runner.id, { holds: dark && !runner.block ? PF.lantern : null, act: act(runner) });
+      if (this.calm) { // They are seen in the middle of it, and nothing moves.
+        await Promise.all(runners.map(async (runner) => { runner.bound = await this.made(runner, [runner.shots.bound[Math.floor(PACE.STEPS * (0.28 + 0.12 * chance(runner.i, 5)))]], PF.VIEW.bound, form.unit * fine); }));
+        if (!this.over) { this.off = 0; this.clock = 9; this.gone = this.wide; this.draw(); cancelAnimationFrame(this.frame); } return;
+      }
+      const some = async (runner, odd) => { (await this.made(runner, runner.shots.bound.filter((_, n) => n % 2 === odd), PF.VIEW.bound, Math.min(FINEST, form.unit * fine))).forEach((shot, n) => { runner.bound[2 * n + odd] = shot; }); };
+      await Promise.all(runners.map(async (runner) => {
+        runner.bound = []; [runner.rises] = await Promise.all([this.made(runner, runner.shots.rises, PF.VIEW.run, this.unit * fine), some(runner, 0)]);
+        runner.ready = this.clock;
+      }));
+      if (this.over) return;
+      this.off = this.clock + 0.2; // Whoever was the last to crouch has done so.
+      await Promise.all(runners.map((runner) => some(runner, 1)));
+      if (!this.over) for (const runner of runners) this.made(runner, runner.shots.lands, PF.VIEW.run, this.unit * fine).then((lands) => { runner.lands = lands; });
+    }
+
+    async light() {
+      const image = new Image(), [, , w, h] = LAMP, canvas = Object.assign(document.createElement('canvas'), { width: Math.round(w * this.unit * this.dots), height: Math.round(h * this.unit * this.dots) });
+      image.src = this.lamplight; try { await image.decode(); canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height); } catch { /* They do without. */ }
+      return canvas;
+    }
+
+    run() { this.last = performance.now(); const step = (now) => { this.frame = 0; if (this.over) return; this.step(clamp((now - this.last) / 1000, 0, 0.05)); this.last = now; if (!this.over) this.frame = requestAnimationFrame(step); }; this.frame ||= requestAnimationFrame(step); }
+
+    allow(took) {
+      this.allowed = took > 0.025 ? Math.max(1, this.allowed / 2) : Math.min(12, this.allowed + 0.2);
+      for (let i = 0; i < this.allowed && this.waiting.length && this.painter.jobs.length < 8; i++) this.waiting.shift()();
+    }
+
+    step(dt) {
+      const { runners, wide } = this; this.clock += dt; this.allow(dt);
+      const s = this.off === null ? -1 : this.clock - this.off;
+      if (this.home) {
+        const { at, from, far, speed } = this.home, u = clamp((this.clock - at) / RETURNS, 0, 1);
+        this.gone = from + far * (3 * u * u - 2 * u ** 3) + speed * RETURNS * (u - 2 * u * u + u ** 3); // From the speed they have to none.
+      } else if (s > 0) {
+        this.gone += this.speed * smooth(0.1, 0.1 + SPEEDS, s) * dt;
+        if (this.gone > wide * runners.length) { this.gone = wide * runners.length; if (!this.enough) { this.enough = true; this.back(); } }
+      }
+      for (const runner of runners) if (s > runner.late + runner.shots.long && !runner.down) runner.phase += (dt * (runner.pace ?? runner.rate)) / PACE.BEAT;
+      this.draw();
+      if (this.home && this.clock > this.home.at + this.home.lasts) this.finish();
+    }
+
+    shown(runner) {
+      const { clock, off, home } = this, { rises, bound, lands, late, ready, shots } = runner, at = (list, t) => list.findLast((shot) => shot.t <= t) || list[0];
+      if (this.calm) return bound?.[0];
+      if (home && lands) { const t = clock - home.at - runner.lands0; if (t >= -shots.long) { runner.down = true; return at(lands, t); } }
+      if (ready === null) return null;
+      const s = off === null ? -1 : clock - off - late;
+      if (s < shots.long) return at(rises, s);
+      const n = Math.floor((runner.phase - Math.floor(runner.phase)) * PACE.STEPS) % PACE.STEPS; return bound[n] || bound[n - 1];
+    }
+
+    draw() {
+      const { pen, canvas, dots, runners, form, sheets, unit, wide, clock, home, lamp, moves } = this, s = this.off === null ? -1 : clock - this.off, back = home ? clock - home.at : 0;
+      const k = this.calm && this.off !== null ? 1 : moves ? smooth(0, GATHERS, s) * (1 - smooth(0.25, RETURNS, back)) : 0, now = mix(unit, form.unit, k), free = smooth(0.6, 2.6, s) * (1 - smooth(0, 0.8 * RETURNS, back));
+      pen.setTransform(dots, 0, 0, dots, 0, 0); pen.clearRect(0, 0, wide, this.deep);
+      const places = runners.map((runner) => { const [a, b] = [sheets.seats[runner.i], form.places[runner.i]]; return [mix(a[0], b[0], k) + free * PACE.DRIFT * now * Math.sin(2 * Math.PI * (clock / runner.sway[0] + runner.sway[1])), mix(a[1], b[1], k)]; });
+      if (lamp) runners.forEach(({ block }, i) => { if (!block) pen.drawImage(lamp, places[i][0] + LAMP[0] * now, places[i][1] + (LAMP[1] - 133) * now, LAMP[2] * now, LAMP[3] * now); });
+      runners.forEach((runner, i) => {
+        const shot = this.shown(runner), { picture, up, view } = shot || { picture: runner.seat, up: 0, view: PF.Sprite.VIEW }, on = (v) => Math.round(v * dots) / dots;
+        pen.drawImage(picture, on(places[i][0] + view[0] * now), on(places[i][1] - (runner.foot - view[1] + up) * now), view[2] * now, view[3] * now);
+      });
+      this.lay(k, mix(sheets.seats[0][1], form.places[0][1], k), mix(sheets.rule, form.rule, k));
+    }
+
+    lay(k, ground, rule) {
+      const { paper, sheet, leaves, wide, gone, home, moves } = this, first = Math.floor(gone / wide), target = home ? home.from + home.far : Infinity, at = home && gone >= wide ? target - gone : -gone;
+      const set = (name, value) => { if (this[name] !== value) { this[name] = value; paper.style.setProperty(name, value); } };
+      set('--apart', `${rule.toFixed(2)}px`); set('--at-y', `${(ground % rule).toFixed(2)}px`); set('--blank', `${Math.max(0, mix(this.sheets.head, 0, k)).toFixed(1)}px`);
+      paper.firstElementChild.style.transform = `translateX(${-(gone % 220).toFixed(2)}px)`; // As wide as the tile of its grain.
+      leaves.forEach((leaf, i) => {
+        const page = first + i, x = Math.min(page * wide, target) - gone, number = page * wide < target && page ? String(page + 1) : '';
+        leaf.style.transform = `translateX(${x.toFixed(2)}px)`; leaf.style.visibility = x < wide && (page - 1) * wide < target ? '' : 'hidden';
+        if (leaf.firstElementChild.textContent !== number) leaf.firstElementChild.textContent = number;
+      });
+      sheet.style.transform = at ? `translateX(${at.toFixed(2)}px)` : ''; sheet.style.visibility = this.calm || at <= -wide || at >= wide ? 'hidden' : '';
+      if (moves) sheet.style.opacity = 1 - smooth(0, 0.3, k);
+      sheet.classList.toggle('left', this.off !== null && this.clock > this.off && !(home && this.clock > home.at + 0.8 * RETURNS)); // Nobody runs over another's name.
+      this.stage.classList.toggle('there', !home && gone > 170);
+    }
+
+    end() {
+      if (this.over) return Promise.resolve();
+      const { runners, wide, clock, off, gone } = this;
+      return new Promise((done) => {
+        this.done = done;
+        if (this.calm || off === null || clock < off) { this.finish(); return; }
+        this.home = { at: clock, from: gone, far: gone < wide ? 2 * wide - gone : wide, speed: this.speed * smooth(0.1, 0.1 + SPEEDS, clock - off), lasts: RETURNS + 0.9 };
+        for (const runner of runners) { // It hurries or takes its time, to leave the ground for the last time when it should.
+          runner.lands0 = RETURNS + 0.16 * chance(runner.i, 6); const started = Math.max(0, off + runner.late + runner.shots.long - clock), time = runner.lands0 - runner.shots.long - started, wants = (1.35 * time) / PACE.BEAT;
+          runner.pace = ((Math.max(1, Math.round(runner.phase + wants - PACE.OFF)) + PACE.OFF - runner.phase) * PACE.BEAT) / time;
+        }
+      });
+    }
+
+    finish() {
+      const { sheet } = this; this.over = true; cancelAnimationFrame(this.frame);
+      Object.assign(sheet.style, { transform: '', visibility: '', opacity: '' }); sheet.classList.remove('left'); document.documentElement.classList.remove('running');
+      this.paper.remove(); this.stage.remove(); for (const picture of this.pictures) picture.close();
+      this.done();
+    }
+  }
+
+  globalThis.Herd = Herd;
+})();
+
 // pieces/sheet.js
 (() => {
   'use strict';
@@ -6692,7 +7016,7 @@ PhyFriends.define('claude', {
   const UNITS = 64; // Of a friend, to a rule.
   const ONS = 1000 / 12; // A drawing is new at most every other frame of a film.
   const BUDGET = 7; // Milliseconds of a frame for drawing.
-  const HEAVY = 14; // Milliseconds that one drawing takes where two friends are too many to run.
+  const HEAVY = 20; // Milliseconds from one picture of a run to the next, where two friends are too many to run.
   const WAVE = 9; // Places a second.
   const ABOUT = 9000; // Milliseconds after the reader's last move in which the others still blink.
   const later = (ms) => new Promise((done) => { setTimeout(done, ms); });
@@ -6878,6 +7202,7 @@ PhyFriends.define('claude', {
     + '<nav class="beside" aria-label="neighbours"><a></a><a></a></nav><p class="hint" aria-hidden="true"></p><button type="button" class="back">phy\'s fwiends</button>' }));
   const canonical = Object.assign(document.createElement('link'), { rel: 'canonical' }), addressOf = (id) => `https://rareone0602.github.io/phy_friends/fwiends/${FRIENDS[id].name.toLowerCase()}`; // Where a friend has a preview of their own (tools/render.py, link_page), which an address after a # cannot have.
   let rig = $('.rig', near); const card = $('.card', near), how = $('.how', near), hint = $('.hint', near);
+  let painter = null; // Draws whoever runs, away from the page: from when somebody is up close, or everybody runs, until nobody does.
   let hurried = false; // Whether the reader went on before somebody had come.
   let shown = null; // Whoever is up close: { f, friend, k }, the last being how far the sheet has come, and how it lies there.
   function zoomed(k) {
@@ -6931,7 +7256,7 @@ PhyFriends.define('claude', {
   }
   function meet(f) {
     f.canvas.style.visibility = 'hidden';
-    shown.friend = PF.live(rig, f.id, { view: PF.VIEW.run, keeps: 2500, reach: 900, announcer, ...(night.matches && !f.block ? { holds: PF.lantern } : {}) });
+    shown.friend = PF.live(rig, f.id, { view: PF.VIEW.run, keeps: 2500, reach: 900, announcer, painter: painter ||= new PF.Painter(), ...(night.matches && !f.block ? { holds: PF.lantern } : {}) });
     if (f.block) return;
     rig.prepend(Object.assign(document.createElement('div'), { className: 'lit' })); shown.friend.attend($('.whose', card));
   }
@@ -6948,33 +7273,55 @@ PhyFriends.define('claude', {
     if (shown.k < 1) return; // The reader has turned back on the way.
     $('main', sheet).style.visibility = 'hidden'; near.classList.add('there'); called(id);
     rig.focus({ preventScroll: true });
+    if (!live.calm()) { painter.warm(cast.host, () => shown.friend.framed()); rehearse(f); }
   }
+  function course(was, f) {
+    const n = crowd.length, way = (f.i - was.i + n) % n > n / 2 ? -1 : 1, unit = close() / UNITS, [left, right] = [shown.to[0], innerWidth - shown.to[0]].map((px) => px / unit);
+    const run = PF.motion.follow(was.id, f.id, { way: -way, out: way > 0 ? left : right, back: way > 0 ? right : left, holds: night.matches ? PF.lantern : null });
+    return { way, run, off: (t) => ({ ...run.off(t), free: 1 - smooth(0, 0.2, t) }), on: (t) => ({ ...run.on(t), free: smooth(0.15, 0.7, t - run.on.lands) }) }; // `free` is how much each is their own.
+  }
+  const FRAME = 1 / 60; // Seconds: a run is only ever seen at a multiple of it, so that what is rehearsed is what is seen.
+  let drill = 0;
+  async function rehearse(f) {
+    const mine = ++drill, n = crowd.length; painter.forget();
+    for (const way of [1, -1]) {
+      const next = crowd[(f.i + way + n) % n], { run, off, on } = course(f, next);
+      for (const [{ id, block }, act, end] of [[f, off, run.gone], [next, on, run.on.rests]]) for (let i = 0, last = Math.floor(end / FRAME); i <= last; i += 16) {
+        await later(0); if (mine !== drill || shown?.f !== f) return;
+        const holds = night.matches && !block ? PF.lantern : null;
+        painter.rehearse(id, Array.from({ length: Math.min(16, last - i + 1) }, (_, k) => { const actor = act((i + k) * FRAME); return [live.played(actor, live.idle(holds)), actor.holds || holds]; }));
+      }
+    }
+  }
+  function again(ms) { clearTimeout(again.due); again.due = setTimeout(() => { if (shown?.k === 1 && !near.classList.contains('passing') && !live.calm()) rehearse(shown.f); }, ms); }
   async function pass(id) {
-    const { f: was, friend: old } = shown, f = crowd.find((f) => f.id === id), n = crowd.length, way = (f.i - was.i + n) % n > n / 2 ? -1 : 1, moves = !live.calm(), runs = moves && !hurried && old.took < HEAVY, gone = rig, focused = document.activeElement === rig;
-    hurried = false;
+    const { f: was, friend: old } = shown, f = crowd.find((f) => f.id === id), moves = !live.calm(), runs = moves && !hurried && painter.ready && painter.pace < HEAVY, gone = rig, focused = document.activeElement === rig;
+    hurried = false; drill++;
     rig = gone.cloneNode(false); rig.style.opacity = 0; gone.after(rig); gone.removeAttribute('tabindex'); gone.ariaHidden = true; near.classList.add('passing');
     const away = () => { old.leave(); gone.remove(); };
     if (!moves) away();
     flank(id); was.canvas.style.visibility = ''; stand(f); meet(f); zoom(1); called(id); live.tell(announcer, `${FRIENDS[id].name}, up close.`); if (focused) rig.focus({ preventScroll: true });
-    const { friend } = shown, here = rig;
+    const { friend } = shown, here = rig, { way, run, off, on } = course(was, f);
     if (moves) await painted();
     if (!runs) {
-      const far = way * Math.min(5.8 * shown.scale * size.L, innerWidth * 0.7), how = { duration: 380, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'backwards' };
+      const far = way * Math.min(5.8 * shown.scale * size.L, innerWidth * 0.7), how = { duration: 380, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'backwards' }; again(500);
       here.style.opacity = ''; fill(id); near.classList.remove('passing');
       if (moves) { gone.animate([{}, { transform: `translateX(${-far}px)`, opacity: 0 }], how).finished.then(away); here.animate([{ transform: `translateX(${far}px)`, opacity: 0 }, {}], how); card.animate([{ opacity: 0 }, {}], how); }
       return;
     }
-    const unit = () => close() / UNITS, [left, right] = [shown.to[0], innerWidth - shown.to[0]].map((px) => px / unit()), run = PF.motion.follow(was.id, id, { way: -way, out: way > 0 ? left : right, back: way > 0 ? right : left, holds: night.matches ? PF.lantern : null });
+    const unit = () => close() / UNITS;
     let clock = 0, last = performance.now(), quick = false;
-    const passes = (time) => { if (time > last) { quick ||= asked().at !== 'near' || asked().who !== id; clock += (Math.min(50, time - last) / 1000) * (quick ? 6 : 1); last = time; } return clock; };
+    const passes = (time) => { if (time > last) { quick ||= asked().at !== 'near' || asked().who !== id; clock += (Math.min(50, time - last) / 1000) * (quick ? 6 : 1); last = time; } return Math.round(clock / FRAME) * FRAME; };
     const put = (el, { x, up }) => { el.style.transform = x || up ? `translate(${(x * unit()).toFixed(2)}px, ${(-up * unit()).toFixed(2)}px)` : ''; };
     card.inert = true; const faded = later(160).then(() => fill(id));
     const clear = (t) => tall() || way > 0 || shown.to[0] + (run.off(t).x - 160) * unit() > Math.max(...[...card.querySelectorAll('h2, p, a, button')].map((el) => el.getBoundingClientRect().right)); // Nobody runs over the words.
-    old.play((time) => { const t = passes(time), actor = run.off(t); if (t > run.gone) { away(); return null; } put(gone, actor); return { ...actor, free: 1 - smooth(0, 0.2, t) }; });
+    old.play((time) => { const t = passes(time), actor = off(t); if (t > run.gone) { away(); return null; } return { ...actor, shown: () => put(gone, actor) }; });
     await Promise.all([faded, new Promise((done) => {
-      friend.play((time) => { const t = passes(time), actor = run.on(t); put(here, actor); here.style.opacity = ''; if (t > run.on.lands && (clear(t) || t > run.on.rests)) done(); return t < run.on.rests && { ...actor, free: smooth(0.15, 0.7, t - run.on.lands) }; });
+      let over = false; // They have come when they are seen to have.
+      friend.play((time) => { const t = passes(time), actor = on(t); over = t >= run.on.rests; return !over && { ...actor, shown: () => { put(here, actor); here.style.opacity = ''; if (over || (t > run.on.lands && clear(t))) done(); } }; });
     })]);
     near.classList.remove('passing'); card.inert = false; hurried = asked().who !== id;
+    again(300);
   }
   async function retreat() {
     if (!shown) return;
@@ -6982,7 +7329,7 @@ PhyFriends.define('claude', {
     near.classList.remove('there'); $('main', sheet).style.visibility = ''; friend.q = [1, 0, 0, 0]; friend.spin = [0, 0, 0]; friend.hi = null; friend.play(null); friend.trace(false); live.wake();
     await go(k, 0, 460 * Math.sqrt(k));
     sheet.classList.remove('zooming'); sheet.inert = false; sheet.style.transform = ''; for (const el of sheet.children) el.style.opacity = '';
-    f.canvas.style.visibility = ''; friend.leave(); near.hidden = true; root.classList.remove('held'); shown = null; document.title = "phy's fwiends"; canonical.remove();
+    f.canvas.style.visibility = ''; friend.leave(); painter.leave(); painter = null; near.hidden = true; root.classList.remove('held'); shown = null; document.title = "phy's fwiends"; canonical.remove();
     f.rig.focus({ preventScroll: true });
   }
   addEventListener('pointerup', () => { if (shown?.friend?.dragged) near.classList.add('handled'); });
@@ -6990,6 +7337,29 @@ PhyFriends.define('claude', {
   $('.link', card).onclick = (event) => { const link = event.currentTarget; if (!navigator.clipboard) return; event.preventDefault(); navigator.clipboard.writeText(link.href).then(() => { link.textContent = 'copied'; live.tell(announcer, 'copied'); setTimeout(() => { link.textContent = 'copy a link'; }, 2000); }, () => { location.href = link.href; }); };
   $('.sticker', card).onclick = () => PF.sticker(shown.friend);
   $('.back', near).onclick = () => home();
+
+
+  let herd = null;
+  async function hush() {
+    acts.clear(); for (const [k, string] of strings) { string.canvas.remove(); strings.delete(k); } for (const f of crowd) { f.hop = f.bob = f.squash = f.stage = 0; f.look = [0, 0]; f.shut = f.perks = false; want(f); } gazing = false; run();
+    while (queue.size) await later(20);
+  }
+  async function setOff() {
+    while (!alive) await later(50); // A window that changes meanwhile has them drawn again.
+    await hush();
+    root.classList.add('held'); sheet.inert = true; document.title = "on the run · phy's fwiends"; live.tell(announcer, 'everybody runs.');
+    const lie = () => { measure(); const { left, top } = sheet.getBoundingClientRect(), { L, margin, across } = size, bent = new DOMMatrix(getComputedStyle(sheet).transform).e; return { rule: L, margin, across, head: top + L, seats: crowd.map((f) => [left - bent + column(f.i), top + ground(f.i) * L - 0.5]) }; };
+    herd = new Herd({ sheet, crowd, lie, painter: painter ||= new PF.Painter(), dark: night.matches, calm: live.calm(), lamplight: /url\("(data:[^]*)"\)/.exec(token('--lamplight'))?.[1].replaceAll('\\"', '"'), back: home });
+    $('.back', herd.stage).focus({ preventScroll: true }); herd.begin();
+  }
+  async function comeHome() {
+    await herd.end(); herd = null; painter.leave(); painter = null;
+    root.classList.remove('held'); sheet.inert = false; document.title = "phy's fwiends"; resized(); $('h1 a', sheet).focus({ preventScroll: true });
+  }
+  { // Whoever points at the title has everybody prick up their ears, one after another.
+    const title = $('h1 a', sheet), all = () => { for (const f of crowd) setTimeout(perk, (f.i % size.across) * 45 + Math.floor(f.i / size.across) * 90, f); };
+    title.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') all(); }); title.addEventListener('focus', () => { if (title.matches(':focus-visible')) all(); });
+  }
 
 
   let helm = null;
@@ -7012,10 +7382,10 @@ PhyFriends.define('claude', {
     for (const link of sheet.querySelectorAll('.claim a, footer a:not(.boat)')) for (const at of link.getClientRects()) { pen.strokeStyle = getComputedStyle(root).getPropertyValue('--ink-2'); pen.lineWidth = 1.2; pen.beginPath(); pen.moveTo(at.left, at.bottom - 0.4); pen.quadraticCurveTo((at.left + at.right) / 2, at.bottom - 1.4, at.right, at.bottom - 0.3); pen.stroke(); }
     const texts = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT), range = document.createRange();
     while (texts.nextNode()) {
-      const node = texts.currentNode, style = getComputedStyle(node.parentElement);
+      const node = texts.currentNode, title = node.parentElement.closest('h1'), style = getComputedStyle(title || node.parentElement);
       if (!node.data.trim() || node.parentElement.closest('script, svg')) continue;
       pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`; pen.fillStyle = style.color; pen.textBaseline = 'alphabetic';
-      if (node.parentElement.tagName === 'H1') { // The title leans, and has the grain of graphite.
+      if (title) { // The title leans, and has the grain of graphite.
         const box = grid.getBoundingClientRect(), m = pen.measureText(node.data), high = size.L * 2, top = sheet.getBoundingClientRect().top + parseFloat(style.top);
         pen.save(); pen.translate(box.left, top + high); pen.rotate(-Math.PI / 180); pen.filter = 'url(#graphite)'; pen.fillText(node.data, 0, -high / 2 + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2); pen.restore(); continue;
       }
@@ -7038,8 +7408,7 @@ PhyFriends.define('claude', {
     launched = document.activeElement;
     const { rig } = crowd.find((f) => f.id === id), out = () => { const at = rig.getBoundingClientRect(); return at.top < 0 || at.bottom > innerHeight; };
     if (out()) { rig.scrollIntoView({ block: 'center', behavior: live.calm() ? 'instant' : 'smooth' }); for (let n = 0; n < 24 && out(); n++) await later(50); await later(live.calm() ? 0 : 160); } // The sea begins where the boat is.
-    acts.clear(); for (const [k, string] of strings) { string.canvas.remove(); strings.delete(k); } for (const f of crowd) { f.hop = f.bob = f.squash = f.stage = 0; f.look = [0, 0]; f.shut = false; want(f); } gazing = false; run();
-    while (queue.size) await later(20);
+    await hush();
     ring.image = await ringed();
     root.classList.add('held');
     try { helm ||= new RS.Helm({ lie, sound, announcer, calm: live.calm(), back: home, home(ids) { keep(ids); leftSea(); } }); } catch (error) { console.warn(error); root.classList.remove('held'); const why = 'the sea needs WebGL 2, which this browser has not got.'; $('.claim', sheet).textContent = why; scrollTo(0, 0); live.tell(announcer, why); return false; }
@@ -7060,17 +7429,17 @@ PhyFriends.define('claude', {
   const now = { at: 'sheet', who: null };
   let turn = Promise.resolve(), mine = 0; // `mine` counts the steps that were taken from this page, and can be taken back.
   const named = (word = '') => crowd.find(({ id }) => [id, FRIENDS[id].name].some((name) => name.toLowerCase() === word.toLowerCase()))?.id; // As the address or as the sheet writes it.
-  const asked = () => { const [name, who] = decodeURIComponent(location.hash.slice(1)).split('='); return name === 'sea' ? { at: 'sea', who: named(who) || cast.host } : named(name) ? { at: 'near', who: named(name) } : { at: 'sheet', who: null }; };
+  const asked = () => { const [name, who] = decodeURIComponent(location.hash.slice(1)).split('='); return name === 'run' ? { at: 'run', who: null } : name === 'sea' ? { at: 'sea', who: named(who) || cast.host } : named(name) ? { at: 'near', who: named(name) } : { at: 'sheet', who: null }; };
   const route = () => { turn = turn.then(async () => {
     const to = asked();
     if (to.at === now.at && to.who === now.who) return;
     if (now.at === 'near' && to.at === 'near' && shown?.k === 1) { Object.assign(now, to); await pass(to.who); return; }
-    if (now.at === 'near') await retreat(); else if (now.at === 'sea') await ashore();
+    if (now.at === 'near') await retreat(); else if (now.at === 'sea') await ashore(); else if (now.at === 'run') await comeHome();
     Object.assign(now, { at: 'sheet', who: null });
-    if (to.at === 'near') { Object.assign(now, to); await approach(to.who); } else if (to.at === 'sea') { Object.assign(now, to); if (!await putOut(to.who)) { Object.assign(now, { at: 'sheet', who: null }); clean(); } }
+    if (to.at === 'near') { Object.assign(now, to); await approach(to.who); } else if (to.at === 'run') { Object.assign(now, to); await setOff(); } else if (to.at === 'sea') { Object.assign(now, to); if (!await putOut(to.who)) { Object.assign(now, { at: 'sheet', who: null }); clean(); } }
   }).catch((error) => console.error(error)); return turn; };
   const clean = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch { location.hash = 'sheet'; } };
-  function home() { if (mine > 0) { mine = 0; history.back(); } else { clean(); route(); } }
+  function home() { if (asked().at === 'sheet') return; if (mine > 0) { mine = 0; history.back(); } else { clean(); route(); } }
   function leftSea() { turn = turn.then(async () => { if (now.at !== 'sea') return; await ashore(); Object.assign(now, { at: 'sheet', who: null }); mine = 0; clean(); }); }
   document.addEventListener('click', (event) => { const link = event.target.closest?.('a[href^="#"]'); if (link && !event.defaultPrevented) { if (now.at !== 'sheet') { event.preventDefault(); try { history.replaceState(null, '', link.getAttribute('href')); route(); } catch { location.hash = link.getAttribute('href'); } } else mine = 1; sound.wake(); } });
   addEventListener('hashchange', route);
@@ -7078,14 +7447,17 @@ PhyFriends.define('claude', {
 
   function resized() {
     if (document.querySelector('.voyage.shown')) return;
-    if (shown?.friend) { const { k } = shown; stand(shown.f); zoom(k); } else measure();
+    if (herd) { herd.layout(); return; }
+    if (shown?.friend) { const { k } = shown; stand(shown.f); zoom(k); again(300); } else measure();
     if (Math.abs(size.drawn - size.L) > 0.2) { clearTimeout(resized.due); resized.due = setTimeout(draw, 160); }
   }
-  addEventListener('resize', resized); night.addEventListener('change', () => { draw(); turn = turn.then(() => { if (shown?.friend) { shown.friend.leave(); meet(shown.f); } }); }); // Whoever is running gets there first.
+  addEventListener('resize', resized); night.addEventListener('change', () => { if (now.at === 'run') home(); draw(); turn = turn.then(() => { if (shown?.friend) { shown.friend.leave(); meet(shown.f); again(300); } }); }); // Whoever is running gets there first.
   document.addEventListener('visibilitychange', () => sound.hush(document.hidden));
 
   measure();
   const drawn = draw(), begun = drawn.then(() => { if (now.at === 'sheet') { about = performance.now(); blinks ||= setTimeout(blink, 4200); return wave(); } }).then(() => later(250)).then(grained);
   route();
-  globalThis.Sheet = { crowd, size, strings, now, sound, drawn, begun, pluck, wave, lie, get helm() { return helm; }, get shown() { return shown; }, get busy() { return Boolean(frame); } };
+  globalThis.Sheet = { crowd, size, strings, now, sound, drawn, begun, pluck, wave, lie, get helm() { return helm; }, get shown() { return shown; }, get herd() { return herd; }, get busy() { return Boolean(frame); } };
 })();
+
+}

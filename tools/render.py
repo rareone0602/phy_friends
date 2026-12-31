@@ -127,7 +127,7 @@ MODES = {'light': ((1440, 900), {}), 'dark': ((1440, 900), {'prefers_color_schem
          'phone': ((390, 844), {}), 'reduced': ((1440, 900), {'prefers_reduced_motion': 'reduce'})}
 CHECKS_JS = """(() => {
   const ROOT = '%s/';
-  const missing = (link) => link.length > 1 && !document.getElementById(link.slice(1)) && !(window.Sheet && (link.startsWith('#sea') || PhyFriends.cast.order.includes(link.slice(1)))); // The sheet goes by the address (pieces/sheet.js).
+  const missing = (link) => link.length > 1 && !document.getElementById(link.slice(1)) && !(window.Sheet && (link.startsWith('#sea') || link === '#run' || PhyFriends.cast.order.includes(link.slice(1)))); // The sheet goes by the address (pieces/sheet.js).
   return {
     // What the site or the repository's main branch publishes is a file here too.
     local: [...document.querySelectorAll('[href], [src], [property="og:image"]')].map(e => e.getAttribute('href') || e.getAttribute('src') || e.content).filter(link => link && !link.startsWith('#'))
@@ -275,7 +275,42 @@ def sheet(chrome, still):
     wait(chrome, 1800)
     if chrome.evaluate("[location.hash, document.querySelector('.near').hidden, Sheet.now.at, document.querySelectorAll('.near .rig').length, document.querySelectorAll('.near svg').length, Sheet.crowd.filter((f) => f.canvas.style.visibility).length].join()") != ',true,sheet,1,0,0':
         problems.append('Escape does not lead back to the sheet')
+    return problems + herd(chrome, still)
+
+
+# How many of them are seen to run, and how many are seen to be elsewhere in their bound a little later.
+HERD_JS = """(async () => {
+  const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+  for (let n = 0; n < 400 && !(Sheet.herd?.off !== null && Sheet.herd?.clock > Sheet.herd?.off + 1.2); n++) await pause(50);
+  const { herd } = Sheet; if (!herd) return ['nobody'];
+  const looks = () => herd.runners.map(({ i }) => { const { unit, places } = herd.form, [x, y] = places[i], { dots, pen } = herd, [l, t, w, h] = [x - 120 * unit, y - 250 * unit, 240 * unit, 240 * unit].map((v) => Math.round(v * dots)); return pen.getImageData(l, t, w, h).data; });
+  const one = looks(); await pause(230); const other = looks(), seen = one.filter((data) => data.filter((v, i) => i % 4 === 3 && v > 200).length > data.length / 16).length;
+  return [herd.runners.length, seen, one.filter((data, i) => data.some((v, k) => v !== other[i][k])).length, herd.form.places.filter(([x, y]) => x > 0 && x < innerWidth && y > 0 && y < innerHeight).length];
+})()"""
+
+
+def herd(chrome, still):
+    """Presses the title, which has everybody run at once, and calls them back. Returns what went wrong."""
+    problems = []
+    chrome.evaluate("scrollTo(0, 0)")
+    chrome.click(*chrome.evaluate("(() => { const b = document.querySelector('h1 a').getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()"))
+    many = len(json.loads(chrome.evaluate("JSON.stringify(Sheet.crowd.map(({ id }) => id))")))
+    if (ran := chrome.evaluate(HERD_JS)) != [many, many, 0 if still else many, many]:
+        problems.append(f'of {many} friends, those who run, are seen, move and are in the window as everybody runs are {ran}')
+    chrome.key('Escape', 'Escape')
+    chrome.evaluate("(async () => { for (let n = 0; n < 120 && Sheet.now.at !== 'sheet'; n++) await new Promise((done) => setTimeout(done, 50)); })()")
+    if left := chrome.evaluate("[location.hash, Sheet.now.at, document.querySelectorAll('.herd, .runners').length, document.documentElement.className, document.querySelector('.sheet').style.cssText, document.activeElement.getAttribute('href')].join()") not in (f',sheet,0,{name},,#run' for name in ('live', '')):
+        problems.append(f'everybody runs, and does not come home: {left}')
     return problems
+
+
+def crowded():
+    """What is wrong as everybody runs on a phone, drawn by workers, as the site has it: a page that a reader opens from disk has none."""
+    with HeadlessChrome(390, 844) as chrome:
+        chrome.open('index.html')
+        chrome.evaluate('Sheet.begun.then(() => 0)')
+        problems = [] if chrome.evaluate('(() => { const painter = new PhyFriends.Painter(), n = painter.hands.length; painter.leave(); return n; })()') else ['nobody is drawn away from the page']
+        return [f'index.html, everybody on the run: {problem}' for problem in problems + herd(chrome, False) + chrome.take_errors()]
 
 
 VOYAGE_JS = """(async () => {
@@ -396,7 +431,7 @@ def pages():
     from concurrent.futures import ProcessPoolExecutor
     stubs = sorted(path.stem for path in (ROOT / 'fwiends').glob('*.html'))
     with ProcessPoolExecutor(4) as pool:
-        jobs = [pool.submit(check, page, mode) for page in sorted(PAGES, key=lambda page: '?' not in page) for mode in MODES] + [pool.submit(moved)] + [pool.submit(sent, stubs[k::3]) for k in range(3)]  # The longest first.
+        jobs = [pool.submit(check, page, mode) for page in sorted(PAGES, key=lambda page: '?' not in page) for mode in MODES] + [pool.submit(moved), pool.submit(crowded)] + [pool.submit(sent, stubs[k::3]) for k in range(3)]  # The longest first.
         return [problem for job in jobs for problem in job.result()]
 
 
@@ -436,11 +471,11 @@ def site():
 
 
 def scripts():
-    """Every script of the published pages, in the order in which they run. load.js says which are the library's."""
+    """Every script of the published pages, in the order in which they run: the library and the cast, which a worker runs too (painter.js), and what only a page can. load.js says which are the library's."""
     names = re.search(r"const parts = \[(.*?)\]", (ROOT / 'lib/fwiends/load.js').read_text()).group(1).replace("'", '').split(', ')
     sea = [f'ruled_sea/{name}' for name in ('gl', 'sea', 'crew', 'weather', 'fleet', 'sound', 'voyage', 'helm')]
-    return ['lib/style/site/graphite.js', *[f'lib/fwiends/src/{name}.js' for name in names], 'lib/fwiends/characters/cast.js', *[f'lib/fwiends/characters/{i}/{i}.js' for i in specs()], 'lib/fwiends/props.js',
-            *[f'pieces/{name}.js' for name in (*sea, 'sticker', 'disc', 'sheet')]]
+    return ([*[f'lib/fwiends/src/{name}.js' for name in names if name != 'live'], 'lib/fwiends/characters/cast.js', *[f'lib/fwiends/characters/{i}/{i}.js' for i in specs()], 'lib/fwiends/props.js'],
+            ['lib/style/site/graphite.js', 'lib/fwiends/src/live.js', *[f'pieces/{name}.js' for name in (*sea, 'sticker', 'disc', 'herd', 'sheet')]])
 
 
 def link_page(i, friend, host):
@@ -489,7 +524,9 @@ def bundled():
     banner = ('/* Every script of the pages in one file, so that a phone asks once: python3 tools/render.py bundle writes it, and nobody edits it.\n'
               '   The sources, with their comments, and the licence (AGPL-3.0-only): https://github.com/rareone0602/phy_friends */\n')
     bare = lambda text: re.sub(r'(?m)^[ \t]*(/\*[\s\S]*?\*/|//.*)[ \t]*\n', '', text)  # Comments that have lines of their own.
-    return {'index.html': page[:head] + ''.join(rows) + page[tail:], 'bundle.js': banner + ''.join(f'\n// {path}\n{bare((ROOT / path).read_text())}' for path in scripts()), **links}
+    said = lambda paths: ''.join(f'\n// {path}\n{bare((ROOT / path).read_text())}' for path in paths)
+    shared, own = scripts()
+    return {'index.html': page[:head] + ''.join(rows) + page[tail:], 'bundle.js': banner + said(shared) + '\nif (globalThis.document) {\n' + said(own) + '\n}\n', **links}
 
 
 def bundle():
